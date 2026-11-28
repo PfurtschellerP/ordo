@@ -807,7 +807,7 @@ fn UnitCard(
         <li class="unit-card" data-unit=name.clone()>
             <div class="card-head">
                 <h3 class="unit-card__name"><crate::shell::ui::Icon name="truck" />{name.clone()}</h3>
-                <crate::shell::ui::EditButton id=crew_button(&name) label=crew_label
+                <crate::shell::ui::EditButton id=crew_button(&name) label=crew_label icon_only=true
                     icon=if editable { "pencil" } else { "users" } word=text::crew() on_click=on_crew />
             </div>
             <p class="unit-card__details">

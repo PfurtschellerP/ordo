@@ -34,8 +34,9 @@ Chosen: option 1, decided by the product owner on 2026-11-27 (steps 1 to 3 now, 
   Auftrag of one's own or one's unit cancelled, one's roles changed. They are derived from
   the replica, so they also arise offline and after a reload; messages from before the
   device first showed the incident count as read.
-* The panel has *Jetzt* and *Neu*, "Alle gelesen", and the latest read messages. The bell
-  counts the conditions and the unread messages.
+* The panel has *Jetzt* and *Neu*. A message is cleared out with its ✕ or "Alle gelesen";
+  read, it leaves the panel (feedback of 2026-11-28). The bell counts the conditions and
+  the unread messages.
 * Severity is a shape (triangle, square, circle), its colour and its word.
 * An urgent notice, new on the page, also shows at the page's edge for a few seconds,
   announced to screen readers; under *Dieses Gerät* a person may add a tone and a

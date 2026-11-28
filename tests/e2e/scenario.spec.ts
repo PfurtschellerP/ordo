@@ -1193,6 +1193,12 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~qr-pairing~1]
     await qrPair(ben, phone, server, "ben@example.org");
     await openIncident(ben, INCIDENT);
+    // [itest->dsn~notification-centre~1]
+    // ADR-0107: the transport waiting with the highest priority shows at the page's edge,
+    // once, for a few seconds (no reload here: WebKit in Playwright drops the map's offline
+    // copy on a reload).
+    await expect(ben.locator(".urgent-edge"), "an urgent notice at the page's edge").toContainText("Transport ohne Einsatzmittel: RTW für UHS Eingang");
+    await expect(ben.locator(".urgent-edge"), "it leaves by itself").toHaveText("", { timeout: 15_000 });
     await phone.context().close();
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Personal");
@@ -1425,10 +1431,6 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator("#attention-panel .attention__scope"), "what needs attention now").toHaveText(["Jetzt"]);
     await expect(ben.locator("#attention-panel .notice-item[data-severity=urgent] .severity"), "urgent, by its word").toHaveAccessibleName("dringend");
     await ben.keyboard.press("Escape");
-    // Once per page: a page opened anew shows it again, for a few seconds.
-    await ben.reload();
-    await expect(ben.locator(".urgent-edge"), "and at the page's edge").toContainText("Transport ohne Einsatzmittel: RTW für UHS Eingang");
-    await expect(ben.locator(".urgent-edge"), "it leaves by itself").toHaveText("", { timeout: 15_000 });
     await openWorkspace(ben, "Führung");
     const waitingTile = ben.locator("[aria-labelledby=tile-transports]");
     await expect(waitingTile.locator("#overview-transports-waiting"), "the overview counts it").toHaveText("1");
@@ -1439,7 +1441,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~auftrag-card~1]
     // ADR-0104: Disposition holds the Aufträge and the staff requests, as tabs; the units'
     // status is set, and an Auftrag given to one, in Führung – Lage.
-    await expect(ben.locator("#main [role=tablist]").first().getByRole("tab"), "Aufträge first").toHaveText(["Aufträge", "Personal anfordern"]);
+    await expect(ben.locator("#main [role=tablist]").first().getByRole("tab"), "Aufträge first").toHaveText(["Aufträge", "Personalanforderungen"]);
     await expect(ben.locator(".unit-status__item"), "no unit list on Disposition").toHaveCount(0);
     const glance = await setUnitStatus(ben, "RTW 83/1", "3 – Einsatz übernommen");
     await expect(glance.locator(".unit-glance__status"), "the status is set in Lage").toContainText("3 – Einsatz übernommen");
@@ -1876,6 +1878,11 @@ test("ORDO in the browser", async ({ browser }) => {
     expect(first.y + first.height, "the first above the second").toBeLessThanOrEqual(second.y);
     expect(Math.abs(other.x - top.x), "another top at the left, like the first").toBeLessThan(2);
     expect(other.y, "below the first top's tree").toBeGreaterThan(second.y + second.height);
+    // Three levels beside the map, in view without scrolling (feedback of 2026-11-28).
+    await create("Unterabschnitt", "Nord-West", "Einsatzabschnitt Nord");
+    const [nord, third, region] = [await card("Einsatzabschnitt Nord"), await card("Unterabschnitt Nord-West"), (await ben.locator(".org-chart").boundingBox())!];
+    expect(third.x, "the third level right of the second").toBeGreaterThan(nord.x + nord.width);
+    expect(third.x + third.width, "and in view").toBeLessThanOrEqual(region.x + region.width + 1);
     await expect(sanel.locator(".position__leader--open"), "led: no warning").toHaveCount(0);
     await expect(ben.locator(".position__card", { hasText: "Einsatzabschnitt Nord" }).locator(".position__leader"), "not led: said in words and with an icon").toHaveClass(/position__leader--open/);
     await expect(ben.getByRole("region", { name: "Führungsstruktur als Organigramm" }), "a wide chart scrolls by keyboard").toHaveAttribute("tabindex", "0");
@@ -2567,7 +2574,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(news.first(), "a message, unread").toHaveClass(/notice-item--unread/);
     await expect(news.first()).toContainText("DE-0077 übernommen von UHS Eingang");
     await medic.locator("#attention-read").click();
-    await expect(news.first(), "read").not.toHaveClass(/notice-item--unread/);
+    await expect(news, "read: cleared out").toHaveCount(0);
     await medic.keyboard.press("Escape");
     await expect(medic.locator(".detail .notice"), "and the record with it: the patient is no longer the crew's").toContainText("nicht (mehr) bei Ihrem Einsatzmittel");
     await expect(medic.locator(".patient-card[data-tag='DE-0077']"), "gone from the crew's list").toHaveCount(0);
@@ -2639,7 +2646,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await openWorkspace(ben, "Führung");
     await openView(ben, "Disposition");
     await expect(ben.locator("#attention-button"), "the bell rings").toHaveAccessibleName(/^Hinweise: [1-9]/);
-    await pageTab(ben, "Personal anfordern"); // a tab of its own (ADR-0104)
+    await pageTab(ben, "Personalanforderungen"); // a tab of its own (ADR-0104)
     const board = ben.locator("[aria-labelledby=staff-board-title]");
     const request = board.locator(".report-card", { hasText: "UHS Eingang fordert Notfallsanitäter/in an" });
     await request.getByLabel("Wer kommt?").fill("petra@localhost");

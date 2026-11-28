@@ -639,7 +639,7 @@ pub(crate) fn uhs_items(
                                 {editable.then({
                                     let id = id.clone();
                                     move || view! {
-                                    <crate::shell::ui::EditButton id=button.clone() icon="pencil" word=text::uhs_details()
+                                    <crate::shell::ui::EditButton id=button.clone() icon="pencil" word=text::uhs_details() icon_only=true
                                         label=text::uhs_details_label(&name)
                                         on_click=Callback::new(move |()| {
                                             draft.fill(&name, capacity, &details);

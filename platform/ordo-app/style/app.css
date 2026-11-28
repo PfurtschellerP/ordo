@@ -443,7 +443,8 @@
   .attention__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ordo-space-2); }
   .attention__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ordo-space-2); }
   .attention__scope { margin: var(--ordo-space-2) 0 0; font-size: var(--ordo-font-size-1); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ordo-color-text-secondary); }
-  .notice-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: var(--ordo-space-2); }
+  .notice-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--ordo-space-2); }
+  .attention__hint { margin: 0; font-size: var(--ordo-font-size-1); }
   .notice-item--unread { font-weight: var(--ordo-font-weight-bold); }
   .notice-item__when { color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-1); white-space: nowrap; }
   .severity { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; flex: none; }
@@ -1339,7 +1340,8 @@
   }
   .position__card > * { grid-column: 1; }
   .position__card > .position__actions { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
-  .position__leader { display: flex; align-items: center; gap: var(--ordo-space-1); color: var(--ordo-color-text-secondary); }
+  .position__leader { display: flex; align-items: flex-start; gap: var(--ordo-space-1); color: var(--ordo-color-text-secondary); hyphens: manual; }
+  .position__leader > .icon { margin-block-start: 0.15em; }
   .position__leader--open { color: var(--ordo-color-feedback-warning-text); font-weight: var(--ordo-font-weight-bold); }
   .position__below {
     display: grid; gap: var(--ordo-space-2); min-width: 0;
@@ -1355,7 +1357,8 @@
   }
   @container card (min-width: 36rem) {
     .org-chart { overflow-x: auto; padding-block-end: var(--ordo-space-2); }
-    .org-chart .position { grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); column-gap: var(--tree-gap); }
+    /* Three levels fit beside the map (feedback of 2026-11-28); deeper ones scroll. */
+    .org-chart .position { grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr); column-gap: var(--tree-gap); }
     .org-chart .position__below { margin: 0; padding: 0; border: 0; }
     .org-chart .position__members { padding-block-start: calc(var(--stub) - 1rem); }
     /* From a position's card to the bar of what is under it … */
@@ -1802,11 +1805,6 @@
   .edit-dialog__header { justify-content: space-between; border-block-end: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   .edit-dialog__footer { justify-content: flex-end; border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   .edit-dialog__title { margin: 0; font-size: var(--ordo-font-size-4); }
-  /* The header's tooltips open below, inside the dialog: above, its edge (or the screen's
-     on a phone) would cut them off (feedback of 2026-11-28). */
-  .edit-dialog__header .icon-button[data-tip]:is(:hover, :focus-visible)::after {
-    inset-block-end: auto; inset-block-start: calc(100% + var(--ordo-space-1));
-  }
   .edit-dialog__body {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     display: grid; gap: var(--ordo-space-5); align-content: start;
@@ -1937,4 +1935,20 @@
     .app-header { border-block-end-color: CanvasText; }
     .app-header__workspace::before, .launcher__item[data-package]::before { background: CanvasText; }
   }
+}
+
+/* An item's head in the list of Einsatzmittel (feedback of 2026-11-28): its icon centred
+   beside the name with a gap, the name wrapping, the ✎ at the top right in its place. */
+@layer components {
+  .unit-list .card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; flex-wrap: nowrap; }
+  .unit-card__name, .uhs-card__name { display: flex; align-items: center; gap: var(--ordo-space-2); margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .unit-card__name > .icon, .uhs-card__name > .icon { flex: none; }
+  .unit-kinds { margin-block-end: var(--ordo-space-3); }
+}
+
+@layer components {
+  /* Where there is no room above or to the left, a tooltip opens below or grows to the
+     right; the app decides as it is about to show (place_tooltips). */
+  [data-tip][data-tip-below]:is(:hover, :focus-visible)::after { inset-block-end: auto; inset-block-start: calc(100% + var(--ordo-space-1)); }
+  [data-tip][data-tip-start]:is(:hover, :focus-visible)::after { inset-inline-end: auto; inset-inline-start: 0; }
 }

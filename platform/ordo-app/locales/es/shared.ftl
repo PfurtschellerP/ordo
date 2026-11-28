@@ -187,7 +187,7 @@ pin-dialog-title = Marcador: { $task }
 task-more-label = Más pasos: { $task }
 task-no-units = Ninguna otra unidad en el lugar.
 tab-tasks = Misiones
-tab-staff-requests = Solicitar personal
+tab-staff-requests = Solicitudes de personal
 
 ## Map object cards (MAP-11).
 map-details = Detalles

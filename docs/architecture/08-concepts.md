@@ -1504,9 +1504,10 @@ replica: a patient of a holder the person writes taken by another, an Auftrag of
 person or their unit cancelled, each *Info*); `attention::notify` adds the app's own (the
 person's roles in the incident changed). Messages are read per device, by ID (`localStorage`,
 per incident); those older than the device's first look at the incident count as read.
-The panel shows *Jetzt* (conditions, most urgent first) and *Neu* (messages, newest first,
-unread in bold, the last five read ones), each item with its severity as a shape (triangle,
-square, circle), its colour and its word as the shape's name, and "Alle gelesen". The bell
+The panel shows *Jetzt* (conditions, most urgent first, with one line saying they leave by
+themselves once dealt with) and *Neu* (unread messages, newest first; each cleared with its
+✕, all with "Alle gelesen", and then gone), each item with its severity as a shape
+(triangle, square, circle), its colour and its word as the shape's name. The bell
 counts conditions and unread messages, as text. An urgent notice new on the page shows for
 eight seconds at the page's edge (`role="alert"`); with *Ton und Vibration bei dringenden
 Hinweisen* on under *Dieses Gerät*, the device vibrates and gives a short tone.
@@ -1779,7 +1780,9 @@ More icons and fewer words, by rules (agreed with the product owner on 2026-11-1
   *Gerät sperren*): those keep their words.
 * **A name with the item.** Every icon button's accessible name says the action and the
   item ("Bearbeiten: RTW 83/1"); a tooltip shows the same name on hover and on keyboard
-  focus, not only as a browser `title`. The target is at least 44 × 44 px.
+  focus, not only as a browser `title`, above the item, or below it where the screen or
+  the scrolling area around it leaves no room above, and growing to the right where the
+  left has none (`shell::ui::place_tooltips`). The target is at least 44 × 44 px.
 * **One icon, one meaning**, from the Lucide set (`design/assets/icons/lucide/`):
   map-pin = show on the map, info = details, pencil = edit, trash-2 = remove or dissolve,
   x = withdraw or close, plus = add, undo-2 = undo, ellipsis = more actions,

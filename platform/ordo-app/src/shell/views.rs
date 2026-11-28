@@ -953,6 +953,7 @@ fn Workspace(
         menu: open,
         help: key_help,
     };
+    crate::shell::ui::place_tooltips();
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
         if (ev.ctrl_key() || ev.meta_key()) && !ev.alt_key() && ev.key().eq_ignore_ascii_case("k") {
             ev.prevent_default();

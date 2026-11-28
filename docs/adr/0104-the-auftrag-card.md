@@ -37,7 +37,7 @@ Auftrag*, decision 4).
 * **The foot** has the one next step; the others are in the "⋯" menu, a popover over the
   page (a sheet at the bottom on phones); ending steps come last, set apart.
 * **One dialog per list**, not per card, as for every edit dialog (chapter 8.6).
-* *Disposition* gets the tabs *Aufträge* and *Personal anfordern*; the unit list leaves it,
+* *Disposition* gets the tabs *Aufträge* and *Personalanforderungen* (the UHS request, the command sends); the unit list leaves it,
   their status is set in *Lage*.
 * The transport card follows the same anatomy in a second step: the destination as a chip
   with a dialog listing the hospitals with their reported free places.

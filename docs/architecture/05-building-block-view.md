@@ -479,7 +479,7 @@ per kind of object (the pin, the units to assign), so the list may update under 
 pin's dialog shows it on a small map made when the dialog opens and moves or removes it;
 the assigning dialog lists the units present that are not on the Auftrag, the available
 first, one button each. The crew keeps the small map on its own card, with the link to the
-maps app. *Disposition* has the tabs *Aufträge* and *Personal anfordern*; the units' status
+maps app. *Disposition* has the tabs *Aufträge* and *Personalanforderungen*; the units' status
 is set in *Lage*.
 
 Covers:

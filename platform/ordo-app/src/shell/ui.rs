@@ -83,6 +83,64 @@ pub fn Icon(name: &'static str) -> impl IntoView {
 }
 
 // [impl->dsn~icon-rules~1]
+/// Places every tooltip (`data-tip`) where it has room (feedback of 2026-11-28): above its
+/// item, or below where the screen or the scrolling area around it leaves no room above;
+/// growing to the left, or to the right where the left has no room. Decided as the
+/// pointer comes over an item or the keyboard focus reaches it; called once for the app.
+pub fn place_tooltips() {
+    use wasm_bindgen::JsCast;
+    let place = |ev: &web_sys::Event| {
+        let Some(item) = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+            .and_then(|e| e.closest("[data-tip]").ok().flatten())
+        else {
+            return;
+        };
+        let tip = item.get_attribute("data-tip").unwrap_or_default();
+        let r = item.get_bounding_client_rect();
+        // The area the tooltip must stay in: the nearest ancestor that clips, else the screen.
+        let mut top = 0.0;
+        let mut left = 0.0;
+        let mut parent = item.parent_element();
+        while let Some(p) = parent {
+            if let Some(style) =
+                web_sys::window().and_then(|w| w.get_computed_style(&p).ok().flatten())
+            {
+                let clips = |v: String| v != "visible" && !v.is_empty();
+                if clips(style.get_property_value("overflow-x").unwrap_or_default())
+                    || clips(style.get_property_value("overflow-y").unwrap_or_default())
+                {
+                    let b = p.get_bounding_client_rect();
+                    top = b.top();
+                    left = b.left();
+                    break;
+                }
+            }
+            parent = p.parent_element();
+        }
+        // About the tooltip's size: one line of small text with its padding.
+        let (height, width) = (36.0, 16.0 + 7.5 * tip.chars().count() as f64);
+        let below = r.top() - height < top;
+        let start = r.right() - width < left;
+        let _ = if below {
+            item.set_attribute("data-tip-below", "")
+        } else {
+            item.remove_attribute("data-tip-below")
+        };
+        let _ = if start {
+            item.set_attribute("data-tip-start", "")
+        } else {
+            item.remove_attribute("data-tip-start")
+        };
+    };
+    let over = window_event_listener(leptos::ev::pointerover, move |ev| place(&ev));
+    let focus = window_event_listener(leptos::ev::focusin, move |ev| place(&ev));
+    // For the app's whole life.
+    std::mem::forget((over, focus));
+}
+
+// [impl->dsn~icon-rules~1]
 /// A button for an action repeated on many items (the icon rules): its icon, a short word
 /// where its container is wide enough, and the action with the item as accessible name and
 /// as a tooltip on hover and keyboard focus.
@@ -318,14 +376,28 @@ pub fn EditButton(
     icon: &'static str,
     /// The visible word, e.g. "Ort und Personal".
     word: &'static str,
+    /// Only the icon, its name as tooltip (the icon rules): at a card's head, so a long
+    /// title wraps and the button keeps its place (feedback of 2026-11-28).
+    #[prop(optional)]
+    icon_only: bool,
     on_click: Callback<()>,
 ) -> impl IntoView {
+    if icon_only {
+        return view! {
+            <button id=id type="button" class="button button--small icon-button"
+                aria-haspopup="dialog" aria-label=label.clone() data-tip=label on:click=move |_| on_click.run(())>
+                <Icon name=icon /><span class="icon-button__word" aria-hidden="true">{word}</span>
+            </button>
+        }
+        .into_any();
+    }
     view! {
         <button id=id type="button" class="button button--small button--quiet button--with-icon"
             aria-haspopup="dialog" aria-label=label on:click=move |_| on_click.run(())>
             <Icon name=icon />{word}
         </button>
     }
+    .into_any()
 }
 
 // [impl->dsn~edit-dialog~3]

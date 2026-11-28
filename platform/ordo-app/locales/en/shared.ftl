@@ -187,7 +187,7 @@ pin-dialog-title = Pin: { $task }
 task-more-label = More steps: { $task }
 task-no-units = No other unit on scene.
 tab-tasks = Tasks
-tab-staff-requests = Request staff
+tab-staff-requests = Staff requests
 
 ## Map object cards (MAP-11).
 map-details = Details

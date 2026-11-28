@@ -191,16 +191,8 @@ fn gather(core: Handle, local: &[Notice], read: &BTreeSet<String>) -> Gathered {
         })
         .collect();
     messages.sort_by_key(|(n, _)| std::cmp::Reverse(n.at));
-    // The latest read ones stay in view for a while, the unread ones all.
-    let mut kept_read = 0;
-    messages.retain(|(_, seen)| {
-        if *seen {
-            kept_read += 1;
-            kept_read <= 5
-        } else {
-            true
-        }
-    });
+    // A message stays until read, then leaves (the concept's "Neu until read").
+    messages.retain(|(_, seen)| !seen);
     Gathered {
         conditions,
         messages,
@@ -276,6 +268,23 @@ pub fn AttentionBell(
     };
     let item = move |n: Notice, unread: Option<bool>| {
         let id = n.id.clone();
+        // A message is cleared on its own with ✕, read.
+        let dismiss = unread.map(|_| {
+            let (id, title) = (n.id.clone(), n.title.clone());
+            let label = text::attention_dismiss_label(&title);
+            view! {
+                <button type="button" class="button button--small icon-button notice-item__dismiss"
+                    aria-label=label.clone() data-tip=label
+                    on:click=move |_| {
+                        if let Some(i) = incident() {
+                            mark_read(&i, [id.clone()]);
+                            read.set(read_ids(&i));
+                        }
+                    }>
+                    <crate::shell::ui::Icon name="x" />
+                </button>
+            }
+        });
         let follow = n.route.clone().map(crate::shell::views::follow_route);
         let on_click = move |ev: leptos::ev::MouseEvent| {
             if let Some(i) = incident() {
@@ -296,6 +305,7 @@ pub fn AttentionBell(
                     None => view! { <span>{n.title}</span> }.into_any(),
                 }}
                 {when.map(|w| view! { <span class="notice-item__when">{w}</span> })}
+                {dismiss}
             </li>
         }
     };
@@ -328,6 +338,7 @@ pub fn AttentionBell(
                     view! {
                         {(!g.conditions.is_empty()).then(|| view! {
                             <h3 class="attention__scope">{text::attention_now()}</h3>
+                            <p class="hint attention__hint">{text::attention_now_hint()}</p>
                             <ul class="attention__list">
                                 {g.conditions.into_iter().map(|n| item(n, None)).collect_view()}
                             </ul>

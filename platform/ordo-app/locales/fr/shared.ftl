@@ -187,7 +187,7 @@ pin-dialog-title = Repère : { $task }
 task-more-label = Autres étapes : { $task }
 task-no-units = Aucun autre moyen sur place.
 tab-tasks = Missions
-tab-staff-requests = Demander du personnel
+tab-staff-requests = Demandes de personnel
 
 ## Map object cards (MAP-11).
 map-details = Détails
