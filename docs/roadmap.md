@@ -458,7 +458,8 @@ From a practitioner's test of the same version (2026-11-11), before the map edit
         menu (done 2026-11-28: the hospitals' free places and a new map region in dialogs,
         account rows with icon actions, the incident's name in the phone's menu); (7) the notification centre, steps 1 to 3 (m82, done 2026-11-28,
         [ADR-0107](adr/0107-notification-centre.md)); (8) accents per package after a
-        mock-up of two pages.
+        mock-up of two pages (m83, done 2026-11-28, in the frame only,
+        [ADR-0108](adr/0108-accent-per-package-in-the-frame.md)).
 
 Backlog (product owner, 2026-11-17): an incident role for crew members without a medical
 role (e.g. drivers), to get the crew workspace; push notifications for the bell's items.

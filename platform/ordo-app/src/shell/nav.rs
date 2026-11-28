@@ -86,6 +86,9 @@ pub struct Workspace {
     pub views: &'static [View],
     /// Not in the launcher: opened from elsewhere (e.g. the person's menu).
     pub hidden: bool,
+    /// The package's accent in the frame (ADR-0108): `med`, `command` or `admin`, the
+    /// design tokens `color.package.*`. It follows the launcher's group, not the module.
+    pub accent: &'static str,
 }
 
 pub(crate) const fn view(

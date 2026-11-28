@@ -1746,6 +1746,28 @@ Needs: impl, utest
 
 Tags: must, m0
 
+#### Package accent
+`dsn~package-accent~1`
+
+Each package has an accent colour, used in the frame only
+([ADR-0108](../adr/0108-accent-per-package-in-the-frame.md)): Sanität petrol, Einsatzleitung
+blue, Administration violet, as the design tokens `color.package.{med,command,admin}`
+(background and the text on it) in every theme, each pair in the contrast check. A
+workspace names its accent (`Workspace::accent`, the launcher's group); the shell sets it
+on the root element (`data-package`), and the style sheet colours the line under the
+header, the package's word in the header's path with a small square, the chosen view in
+the sidebar and the bottom bar, and the squares before the workspaces in the menu. Content
+stays neutral: colour there means status and triage, and icons stay one-colour. In forced
+colours the frame uses the system colours.
+
+Covers:
+
+* [req~ux-11~2](../requirements/07-quality.md#ux-11--header-and-reach-for-both-hands)
+
+Needs: impl, itest
+
+Tags: should, m83
+
 #### Icon rules
 `dsn~icon-rules~1`
 

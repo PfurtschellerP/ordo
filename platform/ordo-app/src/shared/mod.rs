@@ -60,6 +60,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             },
         ],
         hidden: false,
+        accent: "med",
     },
     // The incident command (ADR-0061): what is set up before and adjusted during it …
     nav::Workspace {
@@ -140,6 +141,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             },
         ],
         hidden: false,
+        accent: "command",
     },
     // … and leading it while it runs (the menu follows the order of the work).
     nav::Workspace {
@@ -220,6 +222,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             },
         ],
         hidden: false,
+        accent: "command",
     },
     // [impl->dsn~incident-log~1]
     // Everyone in the incident; each device shows only what its user may read (LOG-6).
@@ -237,6 +240,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             "notebook-text",
         )],
         hidden: false,
+        accent: "command",
     },
 ];
 

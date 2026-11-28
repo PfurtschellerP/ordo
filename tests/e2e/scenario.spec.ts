@@ -226,9 +226,16 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator(".views__item"), "administration: accounts, permissions, devices, login").toHaveText(["Konten", "Berechtigungen", "Geräte", "Anmeldung"]);
     await shot(dora, "administration", false);
     await expect(dora.locator("#incident-name"), "the header names the incident").toHaveText(INCIDENT);
+    // [itest->dsn~package-accent~1]
+    // ADR-0108: the package's colour in the frame only: the header's line follows it.
+    const line = () => dora.locator(".app-header").evaluate((e) => getComputedStyle(e).borderBottomColor);
+    await expect(dora.locator("html"), "the administration's accent").toHaveAttribute("data-package", "admin");
+    const adminLine = await line();
     // [itest->dsn~map-region~2]
     // MAP-8: the planner cuts the incident's map region (ADR-0062).
     await openWorkspace(dora, "Vorbereitung");
+    await expect(dora.locator("html"), "the incident command's accent").toHaveAttribute("data-package", "command");
+    expect(await line(), "another colour for another package").not.toBe(adminLine);
     // The map region is prepared with the map, on Vorbereitung – Struktur (ADR-0095).
     await openView(dora, "Struktur");
     // [itest->dsn~command-and-space~2]

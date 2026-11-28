@@ -903,6 +903,18 @@ fn Workspace(
     };
     // [impl->dsn~header-layout~3]
     // The path, "Führung › Lage" (ADR-0102); the package for screen readers and search.
+    // [impl->dsn~package-accent~1]
+    // The open workspace's package colours the frame (ADR-0108): the header's line, the
+    // package's word, the chosen view.
+    Effect::new(move || {
+        let accent = current
+            .get()
+            .and_then(nav::workspace)
+            .map_or("command", |w| w.accent);
+        if let Some(root) = document().document_element() {
+            let _ = root.set_attribute("data-package", accent);
+        }
+    });
     let title = move || match current.get().and_then(nav::workspace) {
         Some(w) => {
             let view = current_view
@@ -1105,6 +1117,7 @@ fn Workspace(
                                                             <button
                                                                 type="button"
                                                                 class="launcher__item"
+                                                                data-package=w.accent
                                                                 aria-disabled=move || reason().is_some().to_string()
                                                                 aria-current=move || (current.get() == Some(w.id)).then_some("true")
                                                                 aria-describedby=reason_id.clone()

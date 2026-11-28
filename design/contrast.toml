@@ -295,3 +295,45 @@ bg = "color.surface.default"
 min = 3.0
 criterion = "1.4.11"
 purpose = "Connection icon: offline"
+
+[[pair]]
+fg = "color.package.med.text"
+bg = "color.package.med.background"
+min = 4.5
+criterion = "1.4.3"
+purpose = "The chosen view's label on the accent of Sanität (ADR-0108)"
+
+[[pair]]
+fg = "color.package.med.background"
+bg = "color.surface.raised"
+min = 4.5
+criterion = "1.4.3"
+purpose = "The package's word in the header's path, and its line, in the accent of Sanität"
+
+[[pair]]
+fg = "color.package.command.text"
+bg = "color.package.command.background"
+min = 4.5
+criterion = "1.4.3"
+purpose = "The chosen view's label on the accent of Einsatzleitung (ADR-0108)"
+
+[[pair]]
+fg = "color.package.command.background"
+bg = "color.surface.raised"
+min = 4.5
+criterion = "1.4.3"
+purpose = "The package's word in the header's path, and its line, in the accent of Einsatzleitung"
+
+[[pair]]
+fg = "color.package.admin.text"
+bg = "color.package.admin.background"
+min = 4.5
+criterion = "1.4.3"
+purpose = "The chosen view's label on the accent of Administration (ADR-0108)"
+
+[[pair]]
+fg = "color.package.admin.background"
+bg = "color.surface.raised"
+min = 4.5
+criterion = "1.4.3"
+purpose = "The package's word in the header's path, and its line, in the accent of Administration"

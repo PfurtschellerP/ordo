@@ -50,6 +50,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[nav::Workspace {
         ),
     ],
     hidden: false,
+    accent: "med",
 }];
 
 use crate::shell::registry::{Package, PageArgs, Section};

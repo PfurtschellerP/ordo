@@ -162,6 +162,33 @@
           "$value": "{color.neutral.0}"
         }
       }
+    },
+    "package": {
+      "$description": "The package's accent in the frame only: the line under the header, the package's word in the path, the chosen view, the menu (ADR-0108). Never in content, where colour means status and triage.",
+      "med": {
+        "background": {
+          "$value": "{color.teal.600}"
+        },
+        "text": {
+          "$value": "{color.neutral.0}"
+        }
+      },
+      "command": {
+        "background": {
+          "$value": "{color.blue.600}"
+        },
+        "text": {
+          "$value": "{color.neutral.0}"
+        }
+      },
+      "admin": {
+        "background": {
+          "$value": "{color.violet.600}"
+        },
+        "text": {
+          "$value": "{color.neutral.0}"
+        }
+      }
     }
   }
 }

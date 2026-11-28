@@ -1915,3 +1915,26 @@
     .gallery__example { padding: var(--ordo-space-2); }
   }
 }
+
+/* The package's accent, in the frame only (ADR-0108): the line under the header, the
+   package's word in the path with its square, the chosen view, the menu's squares. Content
+   keeps colour for status and triage. */
+@layer components {
+  :root { --ordo-package: var(--ordo-color-package-command-background); --ordo-package-text: var(--ordo-color-package-command-text); }
+  :root[data-package="med"] { --ordo-package: var(--ordo-color-package-med-background); --ordo-package-text: var(--ordo-color-package-med-text); }
+  :root[data-package="admin"] { --ordo-package: var(--ordo-color-package-admin-background); --ordo-package-text: var(--ordo-color-package-admin-text); }
+  .app-header { border-block-end: var(--ordo-size-border-thick) solid var(--ordo-package); }
+  .app-header__workspace { color: var(--ordo-package); }
+  .app-header__workspace::before, .launcher__item[data-package]::before {
+    content: ""; display: inline-block; inline-size: 0.6em; block-size: 0.6em; margin-inline-end: 0.35em;
+    border-radius: 2px; background: var(--ordo-package); vertical-align: 0.05em;
+  }
+  .launcher__item[data-package="med"]::before { background: var(--ordo-color-package-med-background); }
+  .launcher__item[data-package="command"]::before { background: var(--ordo-color-package-command-background); }
+  .launcher__item[data-package="admin"]::before { background: var(--ordo-color-package-admin-background); }
+  .views__item[aria-current="page"] { background: var(--ordo-package); color: var(--ordo-package-text); }
+  @media (forced-colors: active) {
+    .app-header { border-block-end-color: CanvasText; }
+    .app-header__workspace::before, .launcher__item[data-package]::before { background: CanvasText; }
+  }
+}

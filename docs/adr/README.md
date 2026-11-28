@@ -112,5 +112,6 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0105](0105-uhs-among-the-einsatzmittel.md) | The UHS among the Einsatzmittel, in one list | accepted | 2026-11-28 |
 | [0106](0106-command-structure-from-left-to-right.md) | The command structure from left to right | accepted | 2026-11-28 |
 | [0107](0107-notification-centre.md) | The bell as the notification centre | accepted | 2026-11-28 |
+| [0108](0108-accent-per-package-in-the-frame.md) | An accent per package, in the frame only | accepted | 2026-11-28 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

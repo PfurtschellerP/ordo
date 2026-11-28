@@ -63,6 +63,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             },
         ],
         hidden: false,
+        accent: "admin",
     },
     // [impl->dsn~licence-notices~2]
     // Version, licences and source code, for everyone (LIC-1): no permission needed.
@@ -80,6 +81,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             "info",
         )],
         hidden: false,
+        accent: "admin",
     },
     // The person's profile and own devices, for everyone (SEC-4, ADR-0100): opened from
     // the person's menu. The ID stays for the old links to the devices.
@@ -118,6 +120,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             ),
         ],
         hidden: true,
+        accent: "admin",
     },
 ];
 
