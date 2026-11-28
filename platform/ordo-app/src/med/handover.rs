@@ -729,7 +729,10 @@ pub(crate) fn ScanHandover(taking: RwSignal<Option<(String, String)>>) -> impl I
                 }>
                 <crate::shell::ui::Icon name="scan-line" />{text::scan_handover()}
             </label>
-            <p id="scan-handover-hint" class="hint">{move || if busy.get() { text::scan_reading() } else { text::scan_handover_hint() }}</p>
+            // The hint for screen readers; while reading, for everyone.
+            <p id="scan-handover-hint" class="hint" class:visually-hidden=move || !busy.get()>
+                {move || if busy.get() { text::scan_reading() } else { text::scan_handover_hint() }}
+            </p>
             <p role="alert" class="error">{move || error.get()}</p>
         </div>
     }

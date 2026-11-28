@@ -472,6 +472,9 @@
   }
   .launcher__panel[hidden] { display: none; }
   .launcher__title { grid-column: 1 / -1; font-size: var(--ordo-font-size-4); margin: 0; }
+  /* The incident's name in the menu, only where the header has no room for it. */
+  .launcher__incident { grid-column: 1 / -1; margin: 0; font-weight: var(--ordo-font-weight-bold); overflow-wrap: anywhere; }
+  @media (min-width: 30.0625rem) { .launcher__incident { display: none; } }
   .launcher__package { display: grid; gap: var(--ordo-space-3); align-content: start; }
   .launcher__package h3 { font-size: var(--ordo-font-size-3); margin: 0; }
   .launcher__package ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ordo-space-3); }
@@ -620,6 +623,7 @@
   .roster__roles { list-style: none; margin: 0; padding: 0; flex: 1 1 14rem; display: grid; gap: var(--ordo-space-1); }
   .roster__role { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-2); color: var(--ordo-color-text-secondary); }
   .roster__role .button { margin-inline-start: auto; }
+  .roster__actions { margin-inline-start: auto; gap: var(--ordo-space-1); }
   /* The plan of a UHS's places (UHS-14): zones by triage category, a tile per place. */
   .place-plan__zone { margin-block: var(--ordo-space-3); }
   .place-plan__zone-title {
@@ -765,6 +769,25 @@
     white-space: nowrap; cursor: pointer;
   }
   .tabs__tab[aria-selected="true"] { color: var(--ordo-color-text-primary); border-block-end-color: var(--ordo-color-text-link); }
+  /* An item's sections (the record) as a segmented switch, not a further row of page tabs
+     (ADR-0103): the chosen one filled and in bold, not by colour alone. */
+  .tabs--segmented {
+    display: inline-flex; gap: 0; max-inline-size: 100%; padding: 2px;
+    border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); border-radius: var(--ordo-radius-medium);
+    background: var(--ordo-color-surface-sunken); justify-self: start;
+  }
+  .tabs--segmented .tabs__tab {
+    min-height: calc(var(--ordo-size-touch-target) - 4px); padding: 0 var(--ordo-space-3);
+    border: 0; border-radius: calc(var(--ordo-radius-medium) - 2px); font-weight: var(--ordo-font-weight-regular);
+  }
+  .tabs--segmented .tabs__tab[aria-selected="true"] {
+    background: var(--ordo-color-surface-raised); color: var(--ordo-color-text-primary);
+    font-weight: var(--ordo-font-weight-bold); box-shadow: 0 0 0 var(--ordo-size-border-thin) var(--ordo-color-border-strong);
+  }
+  /* Choices about a list in one row above it (e.g. which UHS, scanning a handover). */
+  .list-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ordo-space-2) var(--ordo-space-3); }
+  .list-toolbar > * { margin: 0; }
+  .list-toolbar .scan-handover { display: grid; gap: var(--ordo-space-1); }
   .tabs__panel { display: grid; gap: var(--ordo-space-4); min-width: 0; }
   .tabs__panel[hidden] { display: none; }
   .quick-actions { display: flex; flex-wrap: wrap; gap: var(--ordo-space-2); }
@@ -1496,10 +1519,6 @@
   .object-chip:hover { border-color: var(--ordo-color-text-link); }
   .object-chip--empty { border-style: dashed; color: var(--ordo-color-text-link); }
   .object-chip--empty .object-chip__value { font-weight: var(--ordo-font-weight-bold); }
-  .hospital-card__edit > summary { list-style: none; cursor: pointer; display: inline-flex; }
-  .hospital-card__edit > summary::-webkit-details-marker { display: none; }
-  .hospital-card__edit > summary::marker { content: ""; }
-  .hospital-card__edit[open] > summary { margin-block-end: var(--ordo-space-2); }
   .item-row {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
     column-gap: var(--ordo-space-3); padding: var(--ordo-space-2) 0;
@@ -1550,9 +1569,6 @@
   .profile-part__group { border: 0; padding: 0; margin: 0; min-width: 0; }
   .profile-part__sign-out { display: grid; gap: var(--ordo-space-2); justify-items: start; padding-block-start: var(--ordo-space-3); border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   .appearance-chips { margin-block: var(--ordo-space-2); }
-  .map-region__new > summary { cursor: pointer; }
-  .map-region__new > summary h3 { display: inline; }
-  .map-region__new[open] > summary { margin-block-end: var(--ordo-space-3); }
   .places__totals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ordo-space-2) var(--ordo-space-5); font-weight: var(--ordo-font-weight-bold); }
   .places__lage { grid-column: 1 / -1; display: grid; gap: var(--ordo-space-2); }
   .places__requests { margin: 0; display: flex; flex-wrap: wrap; gap: var(--ordo-space-2); }

@@ -1078,6 +1078,12 @@ fn Workspace(
                     </DisclosureButton>
                     <div id="launcher-panel" class="launcher__panel" hidden=move || !open.get()>
                         <h2 class="launcher__title">{text::launcher()}</h2>
+                        // [impl->dsn~header-layout~3]
+                        // On phones, where the header has no room for it, the incident's
+                        // name stands at the top of the menu (ADR-0102).
+                        <p class="launcher__incident" hidden=move || incident_name.with(String::is_empty)>
+                            <span class="visually-hidden">{text::incident()} ": "</span>{incident_name}
+                        </p>
                         {nav::packages()
                             .into_iter()
                             .map(|(package, workspaces)| {

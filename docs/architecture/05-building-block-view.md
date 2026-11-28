@@ -1993,7 +1993,9 @@ the same in the rail, the bar, the header's path and the palette; no two views s
 in any language, so the crew's views are *Meine Transporte* and *Meine Patienten*
 ([ADR-0103](../adr/0103-one-name-per-view-and-navigation-rules.md)). A workspace with one
 view shows no list of views: the page takes the rail's width, the phone's bar keeps the
-menu. A workspace has at most four views, so the bar holds five places with the menu; unit
+menu. The sections of one item (the patient record's *Übersicht · Verlauf · Doku ·
+Übergabe*) are a segmented switch, so they never read as a further level of tabs; choices
+about a list (which UHS, scanning a handover) stand in one row above it. A workspace has at most four views, so the bar holds five places with the menu; unit
 tests check every workspace and every name. On every screen the connection state is a disclosure button:
 an icon whose shape differs per state and whose colour repeats it — connected and all
 sent (green), sending or connecting (blue), offline (amber: inputs are kept, not lost) —

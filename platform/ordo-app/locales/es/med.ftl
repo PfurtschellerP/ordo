@@ -232,6 +232,7 @@ hospital-save = Guardar hospital
 hospital-edit = Editar
 hospital-name-missing = Indique el nombre del hospital.
 capacity-legend = Admisión libre (pacientes)
+capacity-title = Admisión libre: { $name }
 capacity-save = Guardar admisión
 capacity-none = Admisión: no comunicada
 capacity-numbers = Indique la admisión con números enteros.

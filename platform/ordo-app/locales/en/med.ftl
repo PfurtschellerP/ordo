@@ -232,6 +232,7 @@ hospital-save = Save hospital
 hospital-edit = Edit
 hospital-name-missing = Please give the name of the hospital.
 capacity-legend = Free admission (patients)
+capacity-title = Free admission: { $name }
 capacity-save = Save admission
 capacity-none = Admission: not reported
 capacity-numbers = Please give the admission as whole numbers.

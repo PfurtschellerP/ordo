@@ -711,6 +711,14 @@ fn HospitalBoard(
     board: Memo<TransportBoard>,
 ) -> impl IntoView {
     let sent = Memo::new(move |_| board.with(TransportBoard::sent_to_hospitals));
+    // [impl->dsn~edit-dialog~3]
+    // One dialog for the list (ADR-0102): the free places a hospital reports.
+    let editing = RwSignal::new(None::<String>);
+    let edited = Memo::new(move |_| {
+        let id = editing.get()?;
+        hospitals.with(|h| h.hospitals.get(&id).cloned())
+    });
+    let close = Callback::new(move |()| editing.set(None));
     view! {
         <section aria-labelledby="hospitals-title" class="card">
             <h2 id="hospitals-title">{text::hospitals_title()}</h2>
@@ -726,13 +734,23 @@ fn HospitalBoard(
                             .into_iter()
                             .map(|hospital| {
                                 let n = sent.get(&hospital.entry.hospital).copied().unwrap_or(0);
-                                view! { <HospitalCard core revision hospital sent=n /> }
+                                let id = hospital.entry.hospital.clone();
+                                let on_edit = Callback::new(move |()| editing.set(Some(id.clone())));
+                                view! { <HospitalCard hospital sent=n core on_edit /> }
                             })
                             .collect_view()}
                     </ul>
                 }
                 .into_any()
             }}
+            <crate::shell::ui::EditDialog id="capacity" open=Signal::derive(move || edited.with(Option::is_some))
+                on_close=close
+                title=Signal::derive(move || edited.with(|h| h.as_ref().map(|h| text::capacity_title(&h.entry.name)).unwrap_or_default()))
+                back=Signal::derive(move || editing.with(|id| id.as_deref().map(capacity_button).unwrap_or_default()))>
+                {move || edited.get().map(|hospital| view! {
+                    <div class="edit-dialog__part"><CapacityForm core revision hospital done=close /></div>
+                })}
+            </crate::shell::ui::EditDialog>
         </section>
     }
 }
@@ -871,9 +889,10 @@ fn capacity_line(core: Handle, hospital: &Hospital) -> String {
 #[component]
 fn HospitalCard(
     core: Handle,
-    revision: RwSignal<u64>,
     hospital: Hospital,
     sent: usize,
+    /// Opens the list's dialog for the free places it reports.
+    on_edit: Callback<()>,
 ) -> impl IntoView {
     let offers = offers(&hospital.entry);
     let (id, title) = (hospital.entry.hospital.clone(), hospital.entry.name.clone());
@@ -887,19 +906,29 @@ fn HospitalCard(
             })}</p>
             <p class="hospital-card__sent"><strong>{text::sent(sent)}</strong></p>
             // [impl->dsn~building-blocks~1]
-            // Entered when the hospital reports (ADR-0102): folded until then.
-            <details class="hospital-card__edit">
-                <summary class="button button--small"><crate::shell::ui::Icon name="pencil" />{text::capacity_legend()}</summary>
-                <CapacityForm core revision hospital=hospital.clone() />
-            </details>
+            // Entered when the hospital reports (ADR-0102), in the list's dialog.
+            <crate::shell::ui::EditButton id=capacity_button(&hospital.entry.hospital) icon="pencil" word=text::capacity_legend()
+                label=text::capacity_title(&hospital.entry.name) on_click=on_edit />
         </li>
     }
+}
+
+/// The ID of a hospital card's button for its free places.
+fn capacity_button(hospital: &str) -> String {
+    format!("capacity-{}-button", core::slug(hospital))
 }
 
 /// Entering the capacity a hospital reports, per category of the profile; empty fields
 /// are "not reported".
 #[component]
-fn CapacityForm(core: Handle, revision: RwSignal<u64>, hospital: Hospital) -> impl IntoView {
+fn CapacityForm(
+    core: Handle,
+    revision: RwSignal<u64>,
+    hospital: Hospital,
+    /// Called once saved.
+    #[prop(optional)]
+    done: Option<Callback<()>>,
+) -> impl IntoView {
     let id = hospital.entry.hospital.clone();
     let name = hospital.entry.name.clone();
     let fields: Vec<(TriageCategory, RwSignal<String>)> = HOSPITALS
@@ -942,6 +971,9 @@ fn CapacityForm(core: Handle, revision: RwSignal<u64>, hospital: Hospital) -> im
             };
             if core::set_capacity(core, revision, &set, &name).is_ok() {
                 message.set(None);
+                if let Some(done) = done {
+                    done.run(());
+                }
             }
         }
     };

@@ -238,6 +238,8 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator("#map-region-title")).toHaveText("Kartengrundlage");
     const region = dora.locator(".map-region__state");
     await expect(region).toHaveText("Für diesen Einsatz ist noch keine Kartengrundlage erstellt.");
+    // ADR-0102: "+ Kartengrundlage" at the card's head opens the form in a dialog.
+    await dora.locator("#region-new-open").click();
     // [itest->dsn~address-search~1]
     // MAP-9: the centre from an address (ADR-0066), searched only when asked.
     await dora.locator("#region-address").fill("Rathausplatz Augsburg");
@@ -255,6 +257,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await dora.locator("#region-lon").fill("10,9");
     await dora.locator("#region-radius").fill("10");
     await dora.getByRole("button", { name: "Kartengrundlage erstellen" }).click();
+    await expect(dora.locator("#region-new-dialog"), "sent: the dialog closes, the card tells the progress").toBeHidden();
     await expect(region, "the server cuts it and reports when it is ready").toHaveText(/^Kartengrundlage bereit \(\d+,\d MB\)\. Umkreis 10 km um 48\.37000, 10\.90000\./, { timeout: 30_000 });
     await audit(dora, "Map region");
     await openView(dora, "Personal");
@@ -2195,11 +2198,13 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(hospital).toContainText("Unfallchirurgie · Schockraum · Stroke Unit");
     await expect(hospital.getByRole("button", { name: /^Bearbeiten/ }), "no editing in Führung").toHaveCount(0);
     await expect(hospital.locator(".hospital-card__capacity")).toHaveText("Aufnahme: nicht gemeldet");
-    // ADR-0102: entered when the hospital reports, folded until then.
-    await hospital.locator(".hospital-card__edit > summary").click();
-    await hospital.getByLabel("SK I", { exact: true }).fill("2");
-    await hospital.getByLabel("SK II", { exact: true }).fill("3");
-    await hospital.getByRole("button", { name: "Aufnahme speichern: Klinikum Mitte" }).click();
+    // ADR-0102: entered when the hospital reports, in the list's dialog.
+    await hospital.getByRole("button", { name: "Freie Aufnahme: Klinikum Mitte" }).click();
+    const capacity = ben.locator("#capacity-dialog");
+    await capacity.getByLabel("SK I", { exact: true }).fill("2");
+    await capacity.getByLabel("SK II", { exact: true }).fill("3");
+    await capacity.getByRole("button", { name: "Aufnahme speichern: Klinikum Mitte" }).click();
+    await expect(capacity, "saved: the dialog closes").toBeHidden();
     await expect(hospital.locator(".hospital-card__capacity"), "capacity per category, with who and when").toHaveText(/^Aufnahme: SK I 2 · SK II 3 · SK III – \(Stand .+, Ben Weber\)$/);
     await expect(hospital.locator(".hospital-card__sent")).toHaveText("Transportiert: 0");
 

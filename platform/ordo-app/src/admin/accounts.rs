@@ -204,8 +204,12 @@ fn AccountItem(
         <li class="roster__entry" data-account=email.clone()>
             <span class="roster__person">{name.clone()}</span>
             <span class="roster__id">{email.clone()}</span>
-            <div class="row">
-                <button id=reset_id.clone() type="button" class="button button--small" aria-label=reset_label disabled=move || pending.busy()
+            // [impl->dsn~icon-rules~1]
+            // [impl->dsn~building-blocks~1]
+            // Repeated on every row: icons at the row's end, their names as tooltips (ADR-0102).
+            <div class="row roster__actions">
+                <button id=reset_id.clone() type="button" class="button button--small icon-button" aria-label=reset_label.clone()
+                    data-tip=reset_label disabled=move || pending.busy()
                     aria-expanded={
                         let is_resetting = is_resetting.clone();
                         move || is_resetting().to_string()
@@ -218,9 +222,10 @@ fn AccountItem(
                             after_render(move || focus(&password_id));
                         }
                     }>
-                    {text::account_set_password()}
+                    <crate::shell::ui::Icon name="key-round" />
                 </button>
-                <button id=delete_id.clone() type="button" class="button button--small" aria-label=delete_label disabled=move || pending.busy()
+                <button id=delete_id.clone() type="button" class="button button--small icon-button" aria-label=delete_label.clone()
+                    data-tip=delete_label disabled=move || pending.busy()
                     on:click={
                         let (email, confirm_id) = (email.clone(), confirm_id.clone());
                         move |_| {
@@ -229,7 +234,7 @@ fn AccountItem(
                             after_render(move || focus(&confirm_id));
                         }
                     }>
-                    {text::account_delete()}
+                    <crate::shell::ui::Icon name="trash-2" />
                 </button>
             </div>
             <Show when=is_resetting.clone()>

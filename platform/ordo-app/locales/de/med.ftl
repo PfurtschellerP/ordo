@@ -232,6 +232,7 @@ hospital-save = Klinik speichern
 hospital-edit = Bearbeiten
 hospital-name-missing = Bitte den Namen der Klinik angeben.
 capacity-legend = Freie Aufnahme (Patienten)
+capacity-title = Freie Aufnahme: { $name }
 capacity-save = Aufnahme speichern
 capacity-none = Aufnahme: nicht gemeldet
 capacity-numbers = Bitte die Aufnahme als ganze Zahlen angeben.

@@ -92,6 +92,9 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     );
     let radius = RwSignal::new("10".to_owned());
     let error = RwSignal::new(None::<&'static str>);
+    // [impl->dsn~building-blocks~1]
+    // "+ Kartengrundlage" at the card's head, the form in the dialog (ADR-0102).
+    let adding = RwSignal::new(false);
     let submit = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         let (Some(la), Some(lo), Some(r)) = (
@@ -110,6 +113,7 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             return;
         }
         error.set(None);
+        adding.set(false);
         core::cut_map_region(
             core,
             MapRegionRequest {
@@ -126,24 +130,11 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     };
     view! {
         <section class="card map-region" aria-labelledby="map-region-title">
-            <h2 id="map-region-title">{text::map_region_title()}</h2>
-            <p class="map-region__state" role="status">
-                {move || region.get().map_or_else(|| text::map_loading().to_owned(), |r| state_line(&r))}
-            </p>
-            {move || {
-                region.get().filter(|r| r.state == MapRegionState::Running).map(|r| {
-                    let (done, total) = (r.done.unwrap_or(0), r.total.unwrap_or(0).max(1));
-                    view! {
-                        <progress class="map-region__progress" max=total value=done aria-label=text::map_region_progress()></progress>
-                    }
-                })
-            }}
-            // [impl->dsn~building-blocks~1]
-            // Calm (ADR-0102): open while there is no region yet, folded once there is.
-            <details class="map-region__new" prop:open=move || {
-                region.get().is_none_or(|r| matches!(r.state, MapRegionState::None | MapRegionState::Failed))
-            }>
-            <summary><h3>{text::map_region_new()}</h3></summary>
+            <div class="section-head">
+                <h2 id="map-region-title" class="section-head__title">{text::map_region_title()}</h2>
+                <div class="section-head__action">
+                    <crate::shell::ui::CreateButton id="region-new" word=text::map_region_title() title=text::map_region_new() open=adding>
+                        <div class="edit-dialog__part">
             <p class="hint">{text::map_region_hint()}</p>
             // [impl->dsn~address-search~1]
             <crate::shell::address::AddressSearch core revision id="region"
@@ -172,7 +163,21 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     <button type="submit" class="button button--primary" disabled=running>{text::map_region_cut()}</button>
                 </div>
             </form>
-            </details>
+                        </div>
+                    </crate::shell::ui::CreateButton>
+                </div>
+            </div>
+            <p class="map-region__state" role="status">
+                {move || region.get().map_or_else(|| text::map_loading().to_owned(), |r| state_line(&r))}
+            </p>
+            {move || {
+                region.get().filter(|r| r.state == MapRegionState::Running).map(|r| {
+                    let (done, total) = (r.done.unwrap_or(0), r.total.unwrap_or(0).max(1));
+                    view! {
+                        <progress class="map-region__progress" max=total value=done aria-label=text::map_region_progress()></progress>
+                    }
+                })
+            }}
         </section>
     }
 }

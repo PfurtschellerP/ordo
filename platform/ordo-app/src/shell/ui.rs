@@ -500,6 +500,10 @@ pub fn TabList(
     /// Tabs not offered now (their parts show anyway), skipped by the arrow keys.
     #[prop(optional, into)]
     hidden: Signal<Vec<&'static str>>,
+    /// The sections of one item (a record), drawn as a segmented switch so they never read
+    /// as a further level of the page's tabs (ADR-0103).
+    #[prop(optional)]
+    segmented: bool,
 ) -> impl IntoView {
     let keys: Vec<&'static str> = tabs.iter().map(|(k, ..)| *k).collect();
     let tab_id = {
@@ -528,7 +532,7 @@ pub fn TabList(
         }
     };
     view! {
-        <div role="tablist" class="tabs" aria-label=label on:keydown=keydown>
+        <div role="tablist" class="tabs" class:tabs--segmented=segmented aria-label=label on:keydown=keydown>
             {tabs
                 .into_iter()
                 .map(|(key, text, short)| {

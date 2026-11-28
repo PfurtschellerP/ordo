@@ -270,9 +270,13 @@ pub fn PatientsView(
         <div class="master-detail" data-open=move || record.get().is_some().to_string()>
             <div class="master">
                 // What needs attention stays above the tabs (chapter 8.6.5, *Tabs*).
-                {(scope == Scope::Uhs).then(|| view! { <UhsChooser core revision working /> })}
+                // [impl->dsn~compact-navigation~3]
+                // Which UHS and scanning a handover in one row above the list (ADR-0103).
+                <div class="list-toolbar">
+                    {(scope == Scope::Uhs).then(|| view! { <UhsChooser core revision working /> })}
+                    <crate::med::handover::ScanHandover taking />
+                </div>
                 <crate::med::handover::IncomingHandovers core revision nav register />
-                <crate::med::handover::ScanHandover taking />
                 <Parts id="patients-parts" label=crate::text::page_tabs() parts=master_parts chosen=part mode=TabsMode::Always />
             </div>
             <div class="detail">
@@ -1292,7 +1296,7 @@ fn PatientRecord(
                     <p class="notice record__read-only" role="note">{text::record_read_only(&uhs)}</p>
                 })}
                 <crate::med::handover::HandoverNotice core revision tag=t_notice register />
-                <TabList id="record" label=text::record_tabs() tabs=crate::med::record::tabs() chosen />
+                <TabList id="record" label=text::record_tabs() tabs=crate::med::record::tabs() chosen segmented=true />
             </header>
             <Show when=writable>
                 <crate::med::record::QuickActions chosen />
