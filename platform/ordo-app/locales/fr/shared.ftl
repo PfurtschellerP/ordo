@@ -586,13 +586,16 @@ col-all = total
 
 ## Struktur: actions at each position (ADR-0102), forms in a dialog.
 position-new = Fonction
-lead-word = Direction
-sub-position-word = Sous-fonction
-uhs-word = PMA
-map-set-word = Placer
 leader-set-label = Désigner la direction : { $title }
 position-sub-label = Ajouter une sous-fonction : { $title }
 uhs-assign-label = Rattacher un PMA : { $title }
+## A position's actions, all behind its "⋯" (ADR-0106).
+position-action-lead = Désigner le responsable
+position-action-sub = Ajouter une sous-fonction
+position-action-uhs = Rattacher un PMA
+position-action-map-set = Placer sur la carte
+position-action-map-show = Afficher sur la carte
+position-more-label = Actions : { $title }
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Moyen
 ## One list of Einsatzmittel with the kinds of the packages (ADR-0105).

@@ -1811,8 +1811,11 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~building-blocks~1]
     // ADR-0102: the forms open in a dialog, from "+ Funktion" or from the position itself.
     const dialog = ben.locator("#structure-form-dialog");
+    // ADR-0106: a position's actions are all behind its "⋯".
+    const positionStep = (title: string, action: string) =>
+      moreStep(ben.locator(".position__card", { hasText: title }).last(), `${action}: ${title}`);
     const create = async (kind: string, name: string, parent?: string) => {
-      if (parent) await ben.getByRole("button", { name: `Unterfunktion anlegen: ${parent}`, exact: true }).click();
+      if (parent) await positionStep(parent, "Unterfunktion anlegen");
       else await ben.locator("#position-new").click();
       await expect(dialog.getByRole("heading", { name: "Funktion anlegen" })).toBeVisible();
       if (parent) await expect(ben.locator("#position-parent option:checked"), "opened at its parent").toHaveText(parent);
@@ -1824,9 +1827,9 @@ test("ORDO in the browser", async ({ browser }) => {
     await create("Einsatzleitung", "Stadtfest");
     await create("Sanitätseinsatzleitung", "SanEL", "Einsatzleitung Stadtfest");
     const sanel = ben.locator(".position", { hasText: "Sanitätseinsatzleitung SanEL" }).last();
-    await expect(ben.locator(".position-tree--root > .position > .position-tree .position__title"), "a tree, the medical command under the incident command").toHaveText("Sanitätseinsatzleitung SanEL");
+    await expect(ben.locator(".position-tree--root > .position > .position__below > .position-tree .position__title"), "a tree, the medical command under the incident command").toHaveText("Sanitätseinsatzleitung SanEL");
     const lead = async (who: string) => {
-      await ben.getByRole("button", { name: "Leitung festlegen: Sanitätseinsatzleitung SanEL", exact: true }).click();
+      await positionStep("Sanitätseinsatzleitung SanEL", "Leitung festlegen");
       await ben.locator("#lead-person").fill(who);
       await dialog.getByRole("button", { name: "Leitung festlegen oder übergeben", exact: true }).click();
       await expect(dialog).toBeHidden();
@@ -1836,20 +1839,26 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(sanel.locator(".position__leader")).toHaveText("Leitung: Dora Klein");
     await sanel.locator(".history-list summary").click();
     await expect(sanel.locator(".history-list li").last(), "the handover is logged with both people").toContainText("Übergabe: Ben Weber → Dora Klein");
-    await ben.getByRole("button", { name: "UHS zuordnen: Sanitätseinsatzleitung SanEL", exact: true }).click();
+    await positionStep("Sanitätseinsatzleitung SanEL", "UHS zuordnen");
     await ben.locator("#assign-uhs").selectOption({ label: "UHS Eingang" });
     await dialog.getByRole("button", { name: "UHS zuordnen", exact: true }).click();
     await expect(dialog).toBeHidden();
-    // The UHS is the next level of the tree, below its position.
-    await expect(sanel.locator(":scope > .position-tree > .position--member[data-member='uhs']")).toHaveText("UHS EingangUHS");
-    // [itest->dsn~org-chart~2]
-    // CMD-3: an org chart on wide screens: the positions under one side by side, below it.
+    // The UHS stands under its position as a chip, its kind in words for screen readers.
+    await expect(sanel.locator(":scope > .position__below > .position__members > .position--member[data-member='uhs']")).toHaveText("UHS Eingang · UHS");
+    // [itest->dsn~org-chart~3]
+    // CMD-3, ADR-0106: where the card has room, the tree runs from left to right: the
+    // positions under one one below another, to its right; a further top stands below.
     await create("Einsatzabschnitt", "Nord", "Einsatzleitung Stadtfest");
-    const card = async (title: string) => (await ben.locator(".position__card", { hasText: title }).boundingBox())!;
-    const [top, left, right] = [await card("Einsatzleitung Stadtfest"), await card("Sanitätseinsatzleitung SanEL"), await card("Einsatzabschnitt Nord")];
-    expect(Math.abs(left.y - right.y), "subordinates side by side").toBeLessThan(2);
-    expect(left.y, "below their leading position").toBeGreaterThan(top.y + top.height);
-    expect(left.x + left.width, "left of each other").toBeLessThanOrEqual(right.x);
+    await create("Einsatzabschnitt", "Bereitstellung");
+    const card = async (title: string) => (await ben.locator(".position__card", { hasText: title }).last().boundingBox())!;
+    const [top, first, second, other] = [await card("Einsatzleitung Stadtfest"), await card("Sanitätseinsatzleitung SanEL"), await card("Einsatzabschnitt Nord"), await card("Einsatzabschnitt Bereitstellung")];
+    expect(Math.abs(first.x - second.x), "subordinates one below another").toBeLessThan(2);
+    expect(first.x, "right of their leading position").toBeGreaterThan(top.x + top.width);
+    expect(first.y + first.height, "the first above the second").toBeLessThanOrEqual(second.y);
+    expect(Math.abs(other.x - top.x), "another top at the left, like the first").toBeLessThan(2);
+    expect(other.y, "below the first top's tree").toBeGreaterThan(second.y + second.height);
+    await expect(sanel.locator(".position__leader--open"), "led: no warning").toHaveCount(0);
+    await expect(ben.locator(".position__card", { hasText: "Einsatzabschnitt Nord" }).locator(".position__leader"), "not led: said in words and with an icon").toHaveClass(/position__leader--open/);
     await expect(ben.getByRole("region", { name: "Führungsstruktur als Organigramm" }), "a wide chart scrolls by keyboard").toHaveAttribute("tabindex", "0");
     await audit(ben, "Command structure");
     await shot(ben, "command-structure");
@@ -1867,7 +1876,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await moreStep(ben.locator(".task-card"), /^Erledigt/);
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Struktur");
-    await expect(sanel.locator(":scope > .position-tree > .position--member[data-member='unit']"), "units under a position, chosen in two taps, as the next level").toHaveText("RTW 83/1Einsatzmittel");
+    await expect(sanel.locator(":scope > .position__below > .position__members > .position--member[data-member='unit']"), "units under a position, chosen in two taps").toHaveText("RTW 83/1 · Einsatzmittel");
   });
 
   // [itest->dsn~situation-map~5]
@@ -1905,7 +1914,7 @@ test("ORDO in the browser", async ({ browser }) => {
     const panelStatus = ben.locator(".map-panel__status");
     // [itest->dsn~command-and-space~2]
     // CMD-5: a position is put on the map from the tree beside it, and found there again.
-    await ben.getByRole("button", { name: "Auf der Karte setzen: Sanitätseinsatzleitung SanEL" }).click();
+    await moreStep(ben.locator(".position__card", { hasText: "Sanitätseinsatzleitung SanEL" }).last(), "Auf der Karte setzen: Sanitätseinsatzleitung SanEL");
     await expect(ben.locator("#map-panel-title"), "focus moves to the editor's panel").toBeFocused();
     await expect(tool("Symbol setzen")).toHaveAttribute("aria-pressed", "true");
     await expect(ben.locator("#place-kind")).toHaveValue("position");
@@ -1913,7 +1922,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(panelStatus).toHaveText("Sanitätseinsatzleitung SanEL: auf die Stelle tippen oder in der Kartenmitte platzieren.");
     await ben.getByRole("button", { name: "In der Kartenmitte platzieren" }).click();
     await expect(panelStatus).toHaveText("Sanitätseinsatzleitung SanEL platziert.");
-    await ben.getByRole("button", { name: "Auf der Karte zeigen: Sanitätseinsatzleitung SanEL" }).click();
+    await moreStep(ben.locator(".position__card", { hasText: "Sanitätseinsatzleitung SanEL" }).last(), "Auf der Karte zeigen: Sanitätseinsatzleitung SanEL");
     await expect(tool("Auswählen"), "showing chooses it on the map").toHaveAttribute("aria-pressed", "true");
     await expect(ben.locator(".map-panel__chosen")).toContainText("Sanitätseinsatzleitung SanEL");
     await audit(ben, "Struktur");

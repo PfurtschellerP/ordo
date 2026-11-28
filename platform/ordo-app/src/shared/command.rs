@@ -13,7 +13,7 @@ use ordo_command::{
 use crate::core::{self, Handle};
 use crate::shared::situation::{MapAsk, MapAsks};
 use crate::shared::text;
-use crate::shell::ui::{EditDialog, History, IconButton, Suggestions};
+use crate::shell::ui::{Action, EditDialog, History, Icon, Suggestions};
 
 // [impl->dsn~building-blocks~1]
 /// What the structure's dialog is open for (ADR-0102): a new position (under a parent, or
@@ -107,27 +107,25 @@ fn position_item(
             })
             .collect::<Vec<_>>()
     });
-    // [impl->dsn~org-chart~2]
-    // Units and UHS under a position are the tree's next level, below it (feedback of
-    // 2026-11-14), each with a word for what it is.
+    // [impl->dsn~org-chart~3]
+    // Units and UHS under a position: chips beside its subordinates (ADR-0106), each with
+    // its icon and, for screen readers, its kind in words.
     let members: Vec<AnyView> = p
         .units
         .iter()
-        .map(|u| ("unit", u.clone(), text::tab_resources()))
+        .map(|u| ("unit", "truck", u.clone(), text::tab_resources()))
         .chain(p.uhs.iter().map(|u| {
             (
                 "uhs",
+                "tent",
                 uhs_names.get(u).cloned().unwrap_or_else(|| u.clone()),
                 text::member_uhs(),
             )
         }))
-        .map(|(kind, name, what)| {
+        .map(|(kind, icon, name, what)| {
             view! {
-                <li class="position position--member" data-member=kind>
-                    <div class="position__card position__card--member">
-                        <p class="position__title"><strong>{name}</strong></p>
-                        <p class="position__kind">{what}</p>
-                    </div>
+                <li class="position--member" data-member=kind>
+                    <Icon name=icon />{name}<span class="visually-hidden">" · " {what}</span>
                 </li>
             }
             .into_any()
@@ -137,75 +135,107 @@ fn position_item(
         .span_exceeded()
         .then(|| text::span_of_control(p.subordinates()));
     // [impl->dsn~command-and-space~2]
-    // [impl->dsn~building-blocks~1]
-    // The position's actions as icons (ADR-0102): its lead, a sub-position, a UHS under
-    // it, its place on the map (CMD-5), and closing it. The forms open in the dialog.
+    // [impl->dsn~org-chart~3]
+    // The position's actions, all behind its "⋯" (ADR-0102, ADR-0106): its lead, a
+    // sub-position, a UHS under it, its place on the map (CMD-5), and closing it last. The
+    // forms open in the dialog; the focus comes back to the "⋯".
     let slug = core::slug(id);
-    let on_map = map.filter(|_| editable).map(|(asks, placed)| {
-        let asks = *asks;
-        let object = ordo_map::ObjectKind::Position.object_id(id);
-        let position = id.to_owned();
-        if placed.contains(&object) {
-            view! {
-                <IconButton icon="map-pin" word=text::map_show() label=text::position_map_show_label(&title)
-                    on_click=Callback::new(move |()| asks.ask(MapAsk::Show(object.clone()))) />
-            }
-            .into_any()
-        } else {
-            view! {
-                <IconButton icon="map-pin" word=text::map_set_word() label=text::position_map_set_label(&title)
-                    on_click=Callback::new(move |()| asks.ask(MapAsk::Place(position.clone()))) />
-            }
-            .into_any()
-        }
-    });
+    let menu = format!("pos-{slug}");
+    let back = format!("{menu}-button");
     let actions = editable.then(|| {
+        let mut list = Vec::new();
         let (lead, sub, uhs, close) = (id.to_owned(), id.to_owned(), id.to_owned(), id.to_owned());
-        let (lead_id, sub_id, uhs_id) = (
-            format!("lead-{slug}"),
-            format!("sub-{slug}"),
-            format!("assign-{slug}"),
-        );
+        let (b1, b2, b3) = (back.clone(), back.clone(), back.clone());
+        list.push(Action {
+            text: text::position_action_lead(),
+            label: text::leader_set_label(&title),
+            quiet: false,
+            run: Callback::new(move |()| asked.open(FormAsk::Lead(lead.clone()), b1.clone())),
+        });
+        list.push(Action {
+            text: text::position_action_sub(),
+            label: text::position_sub_label(&title),
+            quiet: false,
+            run: Callback::new(move |()| {
+                asked.open(FormAsk::Create(Some(sub.clone())), b2.clone())
+            }),
+        });
+        list.push(Action {
+            text: text::position_action_uhs(),
+            label: text::uhs_assign_label(&title),
+            quiet: false,
+            run: Callback::new(move |()| asked.open(FormAsk::Assign(uhs.clone()), b3.clone())),
+        });
+        if let Some((asks, placed)) = map {
+            let asks = *asks;
+            let object = ordo_map::ObjectKind::Position.object_id(id);
+            let position = id.to_owned();
+            if placed.contains(&object) {
+                list.push(Action {
+                    text: text::position_action_map_show(),
+                    label: text::position_map_show_label(&title),
+                    quiet: false,
+                    run: Callback::new(move |()| asks.ask(MapAsk::Show(object.clone()))),
+                });
+            } else {
+                list.push(Action {
+                    text: text::position_action_map_set(),
+                    label: text::position_map_set_label(&title),
+                    quiet: false,
+                    run: Callback::new(move |()| asks.ask(MapAsk::Place(position.clone()))),
+                });
+            }
+        }
+        list.push(Action {
+            text: text::position_close(),
+            label: text::position_close_label(&title),
+            quiet: true,
+            run: Callback::new(move |()| {
+                let closed = PositionClosed {
+                    position: close.clone(),
+                };
+                let _ = core::command_event(
+                    core,
+                    revision,
+                    ordo_command::kinds::POSITION_CLOSED,
+                    &closed.encode().unwrap_or_default(),
+                );
+            }),
+        });
+        let label = text::position_more_label(&title);
         view! {
             <div class="position__actions">
-                <IconButton icon="pencil" word=text::lead_word() label=text::leader_set_label(&title) id=lead_id.clone()
-                    on_click=Callback::new(move |()| asked.open(FormAsk::Lead(lead.clone()), lead_id.clone())) />
-                <IconButton icon="plus" word=text::sub_position_word() label=text::position_sub_label(&title) id=sub_id.clone()
-                    on_click=Callback::new(move |()| asked.open(FormAsk::Create(Some(sub.clone())), sub_id.clone())) />
-                <IconButton icon="tent" word=text::uhs_word() label=text::uhs_assign_label(&title) id=uhs_id.clone()
-                    on_click=Callback::new(move |()| asked.open(FormAsk::Assign(uhs.clone()), uhs_id.clone())) />
-                {on_map}
-                <IconButton icon="trash-2" word=text::position_close() label=text::position_close_label(&title) quiet=true
-                    on_click=Callback::new(move |()| {
-                        let closed = PositionClosed {
-                            position: close.clone(),
-                        };
-                        let _ = core::command_event(
-                            core,
-                            revision,
-                            ordo_command::kinds::POSITION_CLOSED,
-                            &closed.encode().unwrap_or_default(),
-                        );
-                    }) />
+                <crate::shell::ui::MoreActions id=menu label actions=list menu_only=true />
             </div>
         }
     });
-    let mut children: Vec<AnyView> = p
+    let children: Vec<AnyView> = p
         .children
         .iter()
         .map(|child| position_item(core, revision, s, child, uhs_names, editable, map, asked))
         .collect();
-    children.extend(members);
+    let open = p.leader().is_none();
+    let below = (!members.is_empty() || !children.is_empty()).then(|| {
+        view! {
+            <div class="position__below">
+                {(!members.is_empty()).then(|| view! { <ul class="position__members">{members}</ul> })}
+                {(!children.is_empty()).then(|| view! { <ul class="position-tree">{children}</ul> })}
+            </div>
+        }
+    });
     view! {
         <li class="position" data-position=id.to_owned()>
             <div class="position__card">
                 <p class="position__title"><strong>{title.clone()}</strong></p>
-                <p class="position__leader">{leader}</p>
+                // Not led: said by an icon and the words, not by colour alone.
+                <p class="position__leader" class:position__leader--open=open>
+                    {open.then(|| view! { <Icon name="triangle-alert" /> })}{leader}
+                </p>
                 {span.map(|s| view! { <p class="notice position__span">{s}</p> })}
                 {(!p.leaders.is_empty()).then(|| view! { <History entries=handovers /> })}
                 {actions}
             </div>
-            {(!children.is_empty()).then(|| view! { <ul class="position-tree">{children}</ul> })}
+            {below}
         </li>
     }
     .into_any()
@@ -262,7 +292,7 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     .iter()
                     .map(|id| position_item(core, revision, &s, id, &names, editable, map.as_ref(), asked))
                     .collect();
-                // [impl->dsn~org-chart~2]
+                // [impl->dsn~org-chart~3]
                 // An org chart where the card is wide enough, else an indented tree; a wide
                 // chart scrolls within its own region, reachable by keyboard.
                 view! {

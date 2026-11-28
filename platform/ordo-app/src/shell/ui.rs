@@ -1236,10 +1236,13 @@ pub fn MoreActions(
     id: String,
     #[prop(into)] label: String,
     actions: Vec<Action>,
+    /// Every action in the menu, none at hand (e.g. a position of the command structure).
+    #[prop(optional)]
+    menu_only: bool,
 ) -> impl IntoView {
     use wasm_bindgen::JsCast;
     let mut actions = actions.into_iter();
-    let first: Vec<Action> = actions.by_ref().take(1).collect();
+    let first: Vec<Action> = actions.by_ref().take(usize::from(!menu_only)).collect();
     let (ending, rest): (Vec<Action>, Vec<Action>) = actions.partition(|a| a.quiet);
     let menu_id = format!("{id}-menu");
     let button = NodeRef::<leptos::html::Button>::new();

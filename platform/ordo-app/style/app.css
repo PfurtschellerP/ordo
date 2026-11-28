@@ -1271,63 +1271,77 @@
     .places__box--taken, .places__bar-fill { background: CanvasText; }
     .places__box--free { border-color: CanvasText; }
   }
-  /* Command structure (CMD-3): nested lists as a tree, a line showing each level. */
-  .position-tree { list-style: none; margin: 0; padding-inline-start: var(--ordo-space-3); display: grid; gap: var(--ordo-space-2); }
-  .position-tree--root { padding-inline-start: 0; }
-  .position-tree .position-tree { border-inline-start: var(--ordo-size-border-thick) solid var(--ordo-color-border-strong); margin-block-start: var(--ordo-space-2); }
-  .position { display: grid; gap: var(--ordo-space-1); hyphens: auto; overflow-wrap: break-word; min-width: 0; }
+  /* Command structure (CMD-3, ADR-0106): nested lists, a tree from left to right. Several
+     tops stand one below another, apart by a dashed line. Narrow, each level is indented
+     with a line; where the card has room, the subordinates and the units and UHS stand to
+     the right of their position, joined by lines in the border colour. The cards carry the
+     names: nothing is said by colour. */
+  .position-tree { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ordo-space-2); }
+  .position-tree--root { gap: var(--ordo-space-4); }
+  .position-tree--root > .position + .position {
+    padding-block-start: var(--ordo-space-4);
+    border-block-start: var(--ordo-size-border-thin) dashed var(--ordo-color-border-strong);
+  }
+  .position { --tree-gap: var(--ordo-space-5); --stub: 1.4rem; display: grid; gap: var(--ordo-space-2); min-width: 0; align-items: start; hyphens: auto; overflow-wrap: break-word; }
   .position p { margin: 0; }
-  /* A unit or UHS under a position: a smaller card, its kind in words. */
-  .position__card--member { border-style: dashed; }
-  /* A position's actions stay together; the card is too small to set the ending one apart. */
-  .position__card .row { gap: var(--ordo-space-2); }
-  .position__card .button--quiet { margin-inline-start: 0; }
-  .position__kind { color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-1); }
   .position__card {
-    display: grid; gap: var(--ordo-space-1);
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ordo-space-1) var(--ordo-space-2);
     padding: var(--ordo-space-2) var(--ordo-space-3);
     background: var(--ordo-color-surface-default);
     border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
     border-radius: var(--ordo-radius-medium);
   }
-  /* CMD-3: an org chart where the card has room. Each position draws half of the bar above
-     it and the stub down to it; each list of subordinates the line down from its parent.
-     Lines in the border colour, the cards carry the names: nothing is said by colour. */
-  @container card (min-width: 40rem) {
+  .position__card > * { grid-column: 1; }
+  .position__card > .position__actions { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+  .position__leader { display: flex; align-items: center; gap: var(--ordo-space-1); color: var(--ordo-color-text-secondary); }
+  .position__leader--open { color: var(--ordo-color-feedback-warning-text); font-weight: var(--ordo-font-weight-bold); }
+  .position__below {
+    display: grid; gap: var(--ordo-space-2); min-width: 0;
+    margin-inline-start: var(--ordo-space-3); padding-inline-start: var(--ordo-space-3);
+    border-inline-start: var(--ordo-size-border-thick) solid var(--ordo-color-border-strong);
+  }
+  /* Units and UHS under a position: small dashed chips with their icon. */
+  .position__members { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ordo-space-1); }
+  .position--member {
+    display: inline-flex; align-items: center; gap: var(--ordo-space-1); min-block-size: 2rem; padding: 0 var(--ordo-space-2);
+    background: var(--ordo-color-surface-default); font-weight: var(--ordo-font-weight-bold); font-size: var(--ordo-font-size-2);
+    border: var(--ordo-size-border-thin) dashed var(--ordo-color-border-strong); border-radius: var(--ordo-radius-small);
+  }
+  @container card (min-width: 36rem) {
     .org-chart { overflow-x: auto; padding-block-end: var(--ordo-space-2); }
-    .org-chart .position-tree {
-      display: flex; justify-content: center; gap: 0; position: relative;
-      padding: var(--ordo-space-4) 0 0; margin: 0; border: 0;
-    }
-    .org-chart .position-tree--root { padding-block-start: 0; }
-    .org-chart .position {
-      display: flex; flex-direction: column; align-items: center; position: relative;
-      padding: var(--ordo-space-4) var(--ordo-space-2) 0;
-    }
-    .org-chart .position-tree--root > .position { padding-block-start: 0; }
-    /* The chart takes the card's width: siblings share it, each subtree at least as wide as
-       its cards (CMD-3, feedback of 2026-11-14). */
-    .org-chart .position-tree--root { min-inline-size: 100%; }
-    .org-chart .position { flex: 1 0 auto; }
-    .org-chart .position > .position-tree { align-self: stretch; }
-    .org-chart .position__card { inline-size: max-content; min-inline-size: 11rem; max-inline-size: 20rem; }
-    .org-chart .position::before, .org-chart .position::after {
-      content: ""; position: absolute; inset-block-start: 0; inline-size: 50%;
-      block-size: var(--ordo-space-4);
+    .org-chart .position { grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); column-gap: var(--tree-gap); }
+    .org-chart .position__below { margin: 0; padding: 0; border: 0; }
+    .org-chart .position__members { padding-block-start: calc(var(--stub) - 1rem); }
+    /* From a position's card to the bar of what is under it … */
+    .org-chart .position:has(> .position__below) > .position__card::after {
+      content: ""; position: absolute; inset-inline-start: 100%; inset-block-start: var(--stub);
+      inline-size: calc(var(--tree-gap) / 2);
       border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
     }
-    .org-chart .position::before { inset-inline-end: 50%; }
-    .org-chart .position::after {
-      inset-inline-start: 50%;
+    /* … the bar, drawn by each item from the one above it, and its stub to the item. */
+    .org-chart .position__below > .position__members,
+    .org-chart .position__below > .position-tree > .position { position: relative; }
+    .org-chart .position__below > .position__members::before,
+    .org-chart .position__below > .position-tree > .position::before {
+      content: ""; position: absolute; inset-inline-start: calc(var(--tree-gap) / -2); inset-block-start: var(--stub);
+      inline-size: calc(var(--tree-gap) / 2);
+      border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
+    }
+    .org-chart .position__below > .position__members::after,
+    .org-chart .position__below > .position-tree > .position::after {
+      content: ""; position: absolute; inset-inline-start: calc(var(--tree-gap) / -2);
+      inset-block: calc(-1 * var(--ordo-space-2)) 0;
       border-inline-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
     }
-    .org-chart .position:first-child::before, .org-chart .position:last-child::after { border-block-start: 0; }
-    .org-chart .position-tree--root > .position::before, .org-chart .position-tree--root > .position::after { display: none; }
-    .org-chart .position-tree .position-tree::before {
-      content: ""; position: absolute; inset-block-start: 0; inset-inline-start: 50%;
-      block-size: var(--ordo-space-4);
-      border-inline-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
+    /* The first item's bar starts at its stub, the last one's ends there. */
+    .org-chart .position__below > .position__members::after,
+    .org-chart .position__below > .position-tree:first-child > .position:first-child::after { inset-block-start: var(--stub); }
+    .org-chart .position__below > .position__members:last-child::after,
+    .org-chart .position__below > .position-tree > .position:last-child::after {
+      inset-block-end: auto; block-size: calc(var(--stub) + var(--ordo-space-2));
     }
+    .org-chart .position__below > .position__members:last-child::after,
+    .org-chart .position__below > .position-tree:first-child > .position:only-child::after { display: none; }
   }
   .command-form { margin-block-start: var(--ordo-space-4); }
   /* Situation map (MAP-1): the canvas, and the list of what is on it (A11Y-5). */

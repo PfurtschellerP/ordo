@@ -528,18 +528,22 @@ Needs: impl, utest, itest
 Tags: must, m32
 
 #### Org chart
-`dsn~org-chart~2`
+`dsn~org-chart~3`
 
-The command structure is drawn as an org chart from the same nested lists, by CSS alone:
-where the card is at least 40rem wide (container query), positions under one stand side by
-side below it, joined by lines in the border colour, and the chart takes the card's
-width, siblings sharing it; each position is a compact card (title, leader, the handovers
-collapsed). The units and UHS under a position are the next level of the tree, below it,
-each a smaller card with its kind in words. A wide chart scrolls within its own
-region, which takes keyboard focus. Where the card is narrower, the chart falls back to the
-indented tree. The lists stay the semantics, so screen readers hear a nested list, as
-before. Org chart libraries (d3-org-chart, OrgChart.js) were not needed: they draw from
-JSON with scripts and add nothing a list does not already give.
+The command structure is drawn from the same nested lists, by CSS alone, as a tree from
+left to right ([ADR-0106](../adr/0106-command-structure-from-left-to-right.md)). Several
+tops (positions under no other) stand one below another, apart by a dashed line, so a
+joint command or a position not yet placed under another needs no width of its own. Where
+the card is at least 36rem wide (container query), the positions under one stand one below
+another to its right, joined to it by lines in the border colour; narrower, each level is
+indented with a line, the same structure. Each position is a compact card: its title, its
+lead (a missing lead in words with a warning icon, not by colour alone), the handovers
+collapsed, and one "⋯" with all its actions (lead, sub-position, UHS, place on the map,
+closing last). The units and UHS under a position are small dashed chips with their icon,
+their kind in words for screen readers. A wide tree scrolls within its own region, which
+takes keyboard focus. The lists stay the semantics, so screen readers hear a nested list.
+Org chart libraries (d3-org-chart, OrgChart.js) were not needed: they draw from JSON with
+scripts and add nothing a list does not already give.
 
 Covers:
 
@@ -547,7 +551,7 @@ Covers:
 
 Needs: impl, itest
 
-Tags: must, m57
+Tags: must, m57, m81
 
 #### Struktur (command structure and space)
 `dsn~command-and-space~2`
