@@ -92,8 +92,9 @@ fn waiting(core: Handle) -> Vec<Transport> {
 
 // [impl->dsn~tasks~9]
 /// The bell's items for the incident command: each transport waiting for a unit, linked to
-/// *Transporte* (feedback of 2026-11-22: what is important and time-critical).
-pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
+/// *Transporte* (feedback of 2026-11-22: what is important and time-critical); urgent with
+/// the profile's highest priority (ADR-0107).
+pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
     if !core.with_value(|c| c.may(core::permission::VIEW_SITUATION)) {
         return Vec::new();
     }
@@ -101,13 +102,23 @@ pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
     waiting(core)
         .iter()
         .map(|t| {
-            (
+            let highest = CATALOGUE
+                .priorities
+                .first()
+                .is_some_and(|p| p.id == t.request.priority);
+            crate::shell::attention::Notice::new(
+                format!("transport-waiting:{}", t.request.request),
+                if highest {
+                    crate::shell::attention::Severity::Urgent
+                } else {
+                    crate::shell::attention::Severity::Attention
+                },
                 text::transport_waiting(
                     summary(core, t),
                     label(&CATALOGUE.priorities, &t.request.priority).as_str(),
                 ),
-                route.clone(),
             )
+            .to(route.clone())
         })
         .collect()
 }

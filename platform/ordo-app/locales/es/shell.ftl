@@ -144,6 +144,16 @@ uhs-updated = { $name } guardado
 ## What needs the command's attention (TASK-3): the bell in the header.
 attention = Avisos
 attention-none = Nada requiere atención en este momento.
+## The notification centre (ADR-0107).
+severity-urgent = urgente
+severity-attention = atención
+severity-info = info
+attention-all-read = Marcar todo como leído
+attention-now = Ahora
+attention-new = Nuevo
+roles-changed = Sus roles ahora: { $roles }
+alert-sound = Sonido y vibración para avisos urgentes
+alert-sound-hint = Un tono breve y una vibración cuando algo se vuelve urgente; en este dispositivo.
 
 ## Reports as Aufträge (REP-1…5, ADR-0081); events of ADR-0075 still read.
 report-closed = Aviso cerrado

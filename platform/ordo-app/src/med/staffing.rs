@@ -220,7 +220,7 @@ pub fn StaffRequestsBoard(core: Handle, revision: RwSignal<u64>) -> impl IntoVie
 // [impl->dsn~uhs-staff-request~2]
 /// The Med package's items for the bell (TASK-3): open staff requests, for the incident
 /// command, linking to *Disposition* on its tab of the staff requests (ADR-0104).
-pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
+pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
     if !core.with_value(|c| c.may(crate::core::permission::VIEW_SITUATION)) {
         return Vec::new();
     }
@@ -229,13 +229,15 @@ pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
         .open()
         .into_iter()
         .map(|r| {
-            (
+            crate::shell::attention::Notice::new(
+                format!("staff:{}", r.requested.request),
+                crate::shell::attention::Severity::Attention,
                 text::staff_requested(
                     &crate::core::uhs_name(core, &r.requested.uhs),
                     r.requested.need,
                 ),
-                dispatch.clone(),
             )
+            .to(dispatch.clone())
         })
         .collect()
 }

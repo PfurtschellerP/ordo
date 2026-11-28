@@ -64,12 +64,13 @@ pub(crate) const PACKAGE: Package = Package {
         provide_context(orders::Performers::default());
     },
     sections,
-    bell: |core| {
+    conditions: |core| {
         let mut items = handover::bell(core);
         items.extend(staffing::bell(core));
         items.extend(transports::bell(core));
         items
     },
+    messages: handover::messages,
     palette: commands::PALETTE,
     log: log::PART,
     gallery: gallery::PARTS,

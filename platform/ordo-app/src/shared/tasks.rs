@@ -743,7 +743,8 @@ fn FollowUpCountdown(at: u64, clock: String, revision: RwSignal<u64>) -> impl In
 /// The shared modules' items for the bell (TASK-3): for the incident command the follow-ups
 /// that are due and the Aufträge without anyone, linking to *Disposition*; for everyone else
 /// the Aufträge given to them or their unit that nobody has started yet.
-pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
+pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
+    use crate::shell::attention::{Notice, Severity};
     let now = core::now_ms();
     let (leads, me) = core.with_value(|c| {
         (
@@ -752,18 +753,29 @@ pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
         )
     });
     let tasks = task_list(core);
-    let mut items: Vec<(String, crate::shell::nav::Route)> = Vec::new();
+    let mut items: Vec<Notice> = Vec::new();
     if leads {
         let dispatch = crate::shell::nav::Route::view("command.lead", "dispatch");
         let structure = crate::shared::command::structure(core);
         for t in tasks.open(now) {
             if t.is_due(now) {
-                items.push((
-                    text::attention_due(assignee(core, t, &structure), label(t)),
-                    dispatch.clone(),
-                ));
+                items.push(
+                    Notice::new(
+                        format!("due:{}", t.given.task),
+                        Severity::Attention,
+                        text::attention_due(assignee(core, t, &structure), label(t)),
+                    )
+                    .to(dispatch.clone()),
+                );
             } else if t.phase() == Phase::Received {
-                items.push((text::attention_unassigned(label(t)), dispatch.clone()));
+                items.push(
+                    Notice::new(
+                        format!("unassigned:{}", t.given.task),
+                        Severity::Attention,
+                        text::attention_unassigned(label(t)),
+                    )
+                    .to(dispatch.clone()),
+                );
             }
         }
     } else {
@@ -789,11 +801,62 @@ pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
         let mut seen = std::collections::BTreeSet::new();
         for t in mine {
             if seen.insert(t.given.task.clone()) {
-                items.push((text::attention_new_task(label(t)), crew.clone()));
+                items.push(
+                    Notice::new(
+                        format!("new-task:{}", t.given.task),
+                        Severity::Attention,
+                        text::attention_new_task(label(t)),
+                    )
+                    .to(crew.clone()),
+                );
             }
         }
     }
     items
+}
+
+// [impl->dsn~notification-centre~1]
+/// The bell's messages for those who carry Aufträge out (ADR-0107): an Auftrag given to them
+/// or their unit that the command cancelled, once each; it leaves their list at once.
+pub(crate) fn messages(core: Handle) -> Vec<crate::shell::attention::Notice> {
+    let (leads, me) = core.with_value(|c| {
+        (
+            c.may(core::permission::VIEW_SITUATION),
+            c.replica.user().to_string(),
+        )
+    });
+    if leads {
+        return Vec::new();
+    }
+    let units: Vec<String> = core.with_value(|c| {
+        ordo_units::UnitRegister::from_events(&c.events(ordo_units::COMPARTMENT))
+            .crewed_by(&me)
+            .map(|u| u.unit.clone())
+            .collect()
+    });
+    let crew = crate::shell::nav::Route::view("units.crew", "tasks");
+    task_list(core)
+        .tasks
+        .values()
+        .filter(|t| t.status == TaskStatus::Cancelled)
+        .filter(|t| t.is_for(&me) || t.units.iter().any(|p| units.contains(&p.unit)))
+        .filter_map(|t| {
+            let step = t
+                .history
+                .iter()
+                .rev()
+                .find(|s| s.status == TaskStatus::Cancelled)?;
+            Some(
+                crate::shell::attention::Notice::new(
+                    format!("cancelled:{}", t.given.task),
+                    crate::shell::attention::Severity::Info,
+                    text::task_cancelled_message(label(t)),
+                )
+                .at(step.at.wall_ms)
+                .to(crew.clone()),
+            )
+        })
+        .collect()
 }
 
 // [impl->dsn~tasks~9]

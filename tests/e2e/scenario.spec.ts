@@ -1412,7 +1412,16 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(bell, "the bell in the header says when something needs attention").toHaveAccessibleName("Hinweise: 1");
     await bell.click();
     await expect(ben.locator("#attention-panel").getByRole("link"), "a transport waiting for a unit").toHaveText(/^Transport ohne Einsatzmittel: RTW für UHS Eingang, \d\d:\d\d · Sofort$/);
+    // [itest->dsn~notification-centre~1]
+    // ADR-0107: under "Jetzt", as long as it lasts; urgent with the highest priority, said by
+    // shape, colour and word; shown once at the page's edge, too.
+    await expect(ben.locator("#attention-panel .attention__scope"), "what needs attention now").toHaveText(["Jetzt"]);
+    await expect(ben.locator("#attention-panel .notice-item[data-severity=urgent] .severity"), "urgent, by its word").toHaveAccessibleName("dringend");
     await ben.keyboard.press("Escape");
+    // Once per page: a page opened anew shows it again, for a few seconds.
+    await ben.reload();
+    await expect(ben.locator(".urgent-edge"), "and at the page's edge").toContainText("Transport ohne Einsatzmittel: RTW für UHS Eingang");
+    await expect(ben.locator(".urgent-edge"), "it leaves by itself").toHaveText("", { timeout: 15_000 });
     await openWorkspace(ben, "Führung");
     const waitingTile = ben.locator("[aria-labelledby=tile-transports]");
     await expect(waitingTile.locator("#overview-transports-waiting"), "the overview counts it").toHaveText("1");
@@ -2544,6 +2553,15 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect.poll(() => status(receiver), { message: "the taking is sent" }).toContain("Alles gesendet");
     await receiver.context().close();
     await expect(quick, "taken: the code is gone on the crew's device").toHaveCount(0);
+    // [itest->dsn~notification-centre~1]
+    // ADR-0107: the crew hears once that its patient was taken over, under "Neu" until read.
+    await medic.locator("#attention-button").click();
+    const news = medic.locator("#attention-panel .attention__list--messages .notice-item");
+    await expect(news.first(), "a message, unread").toHaveClass(/notice-item--unread/);
+    await expect(news.first()).toContainText("DE-0077 übernommen von UHS Eingang");
+    await medic.locator("#attention-read").click();
+    await expect(news.first(), "read").not.toHaveClass(/notice-item--unread/);
+    await medic.keyboard.press("Escape");
     await expect(medic.locator(".detail .notice"), "and the record with it: the patient is no longer the crew's").toContainText("nicht (mehr) bei Ihrem Einsatzmittel");
     await expect(medic.locator(".patient-card[data-tag='DE-0077']"), "gone from the crew's list").toHaveCount(0);
     await openWorkspace(medic, "Besatzung");

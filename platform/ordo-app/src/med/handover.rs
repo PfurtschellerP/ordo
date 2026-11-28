@@ -798,15 +798,46 @@ pub(crate) fn IncomingHandovers(
 }
 
 /// The bell's items of handovers waiting for this person.
-pub(crate) fn bell(core: Handle) -> Vec<(String, crate::shell::nav::Route)> {
+pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
     let register = core.with_value(|c| PatientRegister::from_events(&c.events(med::COMPARTMENT)));
     incoming(core, &register)
         .into_iter()
         .map(|(p, to)| {
-            (
+            crate::shell::attention::Notice::new(
+                format!("handover:{}", p.tag),
+                crate::shell::attention::Severity::Attention,
                 text::handover_bell(&p.tag, core::holder_name(core, &to)),
-                crate::shell::nav::Route::patient(&p.tag),
             )
+            .to(crate::shell::nav::Route::patient(&p.tag))
+        })
+        .collect()
+}
+
+// [impl->dsn~notification-centre~1]
+/// The bell's messages (ADR-0107): a patient of the crew or UHS this person works for was
+/// taken by another, once each, as the patient leaves their list (least knowledge).
+pub(crate) fn messages(core: Handle) -> Vec<crate::shell::attention::Notice> {
+    let register = core.with_value(|c| PatientRegister::from_events(&c.events(med::COMPARTMENT)));
+    let mine = crate::med::patients::assigned_holders(core);
+    register
+        .patients()
+        .flat_map(|p| {
+            let mine = mine.clone();
+            p.stay.iter().filter_map(move |entry| match &entry.change {
+                med::Stay::Taken { from, to }
+                    if from != to && mine.contains(from) && !mine.contains(to) =>
+                {
+                    Some(
+                        crate::shell::attention::Notice::new(
+                            format!("taken:{}:{}", p.tag, entry.at.wall_ms),
+                            crate::shell::attention::Severity::Info,
+                            text::taken_message(&p.tag, core::holder_name(core, to)),
+                        )
+                        .at(entry.at.wall_ms),
+                    )
+                }
+                _ => None,
+            })
         })
         .collect()
 }

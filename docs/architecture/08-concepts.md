@@ -1490,6 +1490,36 @@ Needs: impl, itest
 
 Tags: must, m49, m56
 
+#### Notification centre
+`dsn~notification-centre~1`
+
+The bell in the header is the app's notification centre
+([ADR-0107](../adr/0107-notification-centre.md)), in `shell::attention`. A notice has a
+stable ID, a severity (`Urgent`, `Attention`, `Info`), a title, a time and a route. Every
+package of the registry gives its *conditions* (what needs attention now, gone once dealt
+with: a transport waiting for a unit, urgent with the profile's highest priority; a due
+follow-up, an Auftrag without a unit, a staff request, a handover to take, a new Auftrag
+not started, each *Achtung*) and its *messages* (what happened once, derived from the
+replica: a patient of a holder the person writes taken by another, an Auftrag of the
+person or their unit cancelled, each *Info*); `attention::notify` adds the app's own (the
+person's roles in the incident changed). Messages are read per device, by ID (`localStorage`,
+per incident); those older than the device's first look at the incident count as read.
+The panel shows *Jetzt* (conditions, most urgent first) and *Neu* (messages, newest first,
+unread in bold, the last five read ones), each item with its severity as a shape (triangle,
+square, circle), its colour and its word as the shape's name, and "Alle gelesen". The bell
+counts conditions and unread messages, as text. An urgent notice new on the page shows for
+eight seconds at the page's edge (`role="alert"`); with *Ton und Vibration bei dringenden
+Hinweisen* on under *Dieses Gerät*, the device vibrates and gives a short tone.
+
+Covers:
+
+* [req~ux-19~1](../requirements/07-quality.md#ux-19--notification-centre)
+* [req~task-3~5](../requirements/02-shared.md#task-3--open-tasks-always-visible)
+
+Needs: impl, utest, itest
+
+Tags: should, m82
+
 #### Incident details and pause
 `dsn~incident-details~1`
 

@@ -32,9 +32,11 @@ pub struct Package {
     pub provide: fn(),
     /// Its sections of the page of `view` in `workspace` (any package's).
     pub sections: fn(&PageArgs, &str, &str) -> Vec<Section>,
-    /// What needs the person's attention now, for the bell: the text and where it is dealt
-    /// with.
-    pub bell: fn(Handle) -> Vec<(String, crate::shell::nav::Route)>,
+    /// What needs the person's attention now, for the bell (ADR-0107): conditions, which leave
+    /// by themselves once dealt with.
+    pub conditions: fn(Handle) -> Vec<crate::shell::attention::Notice>,
+    /// What happened once and the person should know, for the bell until read (ADR-0107).
+    pub messages: fn(Handle) -> Vec<crate::shell::attention::Notice>,
     /// Its entries in the command palette.
     pub palette: crate::shell::palette::PalettePart,
     /// Its events in the incident log.

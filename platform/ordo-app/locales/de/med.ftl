@@ -412,6 +412,7 @@ incoming-line = von { $from } an { $to }
 record-open = Akte
 # Variables: $tag, $to
 handover-bell = Übergabe an { $to }: Patient { $tag }
+taken-message = { $tag } übernommen von { $holder }
 readmitted-step = Wieder aufgenommen
 cleared = gelöscht
 photo-added-word = Foto hinzugefügt

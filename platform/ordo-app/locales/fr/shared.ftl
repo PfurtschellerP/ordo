@@ -137,6 +137,7 @@ crew-title = Équipage { $unit }
 attention-due = Relance due : { $unit } – { $task }
 attention-new-task = Nouvelle mission : { $task }
 attention-unassigned = Mission sans moyen : { $task }
+task-cancelled-message = Mission annulée : { $task }
 case-register = Admettre le patient
 open-in-maps-app = Ouvrir dans l'application de cartes
 log-report-closed = Signalement clos : { $report }

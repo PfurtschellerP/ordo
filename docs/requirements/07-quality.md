@@ -180,6 +180,22 @@ Tags: should, quality, m77
 
 Needs: dsn
 
+#### UX-19 — Notification centre
+`req~ux-19~1`
+
+ORDO shall gather in the bell what needs a person's attention now, which leaves once it is
+dealt with, and what happened once and concerns them, which stays until they read it; each
+with how urgent it is, said by shape, colour and word. When something urgent arises,
+ORDO shall also show it at the page's edge once and, where the person chose it on their
+device, give a tone and a vibration.
+
+Rationale: the bell could not say how urgent something was nor tell about what happened
+once ([ADR-0107](../adr/0107-notification-centre.md)).
+
+Tags: should, quality, m82
+
+Needs: dsn
+
 #### UX-17 — A page for one's own settings
 `req~ux-17~1`
 

@@ -137,6 +137,7 @@ crew-title = Crew { $unit }
 attention-due = Follow-up due: { $unit } – { $task }
 attention-new-task = New task: { $task }
 attention-unassigned = Task without a unit: { $task }
+task-cancelled-message = Task cancelled: { $task }
 case-register = Admit patient
 open-in-maps-app = Open in the maps app
 log-report-closed = Report closed: { $report }

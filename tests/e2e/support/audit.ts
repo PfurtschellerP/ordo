@@ -91,7 +91,9 @@ const LAYOUT_CHECKS = () => {
   }
 
   const bars = [...document.querySelectorAll("body *")].filter(
-    (e) => getComputedStyle(e).position === "fixed" && visible(e) && !e.closest("dialog, .launcher__panel"),
+    // An urgent notice at the edge is not a bar: it leaves by itself after seconds and can be
+    // closed (ADR-0107); the "⋯" menu is open only while chosen from.
+    (e) => getComputedStyle(e).position === "fixed" && visible(e) && !e.closest("dialog, .launcher__panel, .urgent-edge, .more-actions__panel"),
   );
   if (bars.length) {
     const before = window.scrollY;

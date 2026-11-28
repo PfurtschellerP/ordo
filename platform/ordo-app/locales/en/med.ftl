@@ -412,6 +412,7 @@ incoming-line = from { $from } to { $to }
 record-open = Record
 # Variables: $tag, $to
 handover-bell = Handover to { $to }: patient { $tag }
+taken-message = { $tag } taken over by { $holder }
 readmitted-step = Readmitted
 cleared = cleared
 photo-added-word = Photo added

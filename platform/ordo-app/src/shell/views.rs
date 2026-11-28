@@ -780,6 +780,7 @@ fn Workspace(
     provide_context(nav);
     let undo = crate::shell::ui::UndoSlot(RwSignal::new(None));
     crate::shell::registry::provide();
+    crate::shell::attention::provide();
     let open = RwSignal::new(false);
     let palette = RwSignal::new(false);
     let pathname = use_location().pathname;
@@ -1467,6 +1468,9 @@ pub(crate) fn ProfileDevice() -> impl IntoView {
         key_help,
         sign_out,
     } = settings;
+    let alert = RwSignal::new(
+        core::preference(crate::shell::attention::ALERT_KEY).as_deref() == Some("on"),
+    );
     view! {
         <section class="card profile-part" aria-labelledby="profile-device-title">
             <h2 id="profile-device-title">{text::profile_device()}</h2>
@@ -1491,6 +1495,21 @@ pub(crate) fn ProfileDevice() -> impl IntoView {
                 </label>
                 <span id="keymap-vim-hint" class="hint">{text::keymap_vim_hint()}</span>
             </fieldset>
+            // [impl->dsn~notification-centre~1]
+            // Sound and vibration for urgent notices, on this device (ADR-0107).
+            <div class="field">
+                <label class="choice">
+                    <input id="alert-sound" type="checkbox" aria-describedby="alert-sound-hint"
+                        prop:checked=move || alert.get()
+                        on:change=move |ev| {
+                            let on = event_target_checked(&ev);
+                            core::set_preference(crate::shell::attention::ALERT_KEY, on.then_some("on"));
+                            alert.set(on);
+                        } />
+                    {text::alert_sound()}
+                </label>
+                <span id="alert-sound-hint" class="hint">{text::alert_sound_hint()}</span>
+            </div>
             <div class="row">
                 <button id="keys-button" type="button" class="button button--with-icon" aria-haspopup="dialog"
                     on:click=move |_| key_help.set(true)>

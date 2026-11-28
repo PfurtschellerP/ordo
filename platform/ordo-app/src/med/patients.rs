@@ -375,6 +375,29 @@ pub fn writable_holders(core: Handle) -> Vec<(Holder, String)> {
         .collect()
 }
 
+// [impl->dsn~notification-centre~1]
+/// Where this person works (ADR-0101): the UHS whose staff list names them and the units
+/// whose crew does, whatever else their role lets them write.
+pub fn assigned_holders(core: Handle) -> Vec<Holder> {
+    let me = core.with_value(|c| c.replica.user().to_string());
+    let staffed: Vec<Holder> = core.with_value(|c| {
+        let events = c.events(med::UHS_COMPARTMENT);
+        med::uhs_details(&events)
+            .into_iter()
+            .filter(|(_, d)| d.staff.iter().any(|s| s.trim().eq_ignore_ascii_case(&me)))
+            .map(|(id, _)| Holder::Uhs(id))
+            .collect()
+    });
+    staffed
+        .into_iter()
+        .chain(
+            crate::shared::crew::my_units(core)
+                .into_iter()
+                .map(|u| Holder::Unit(u.unit)),
+        )
+        .collect()
+}
+
 /// Whether this person writes the patients of `holder`.
 pub fn may_write(core: Handle, holder: &Holder) -> bool {
     match holder {

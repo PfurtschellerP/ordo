@@ -456,7 +456,8 @@ From a practitioner's test of the same version (2026-11-11), before the map edit
         right (m81, done 2026-11-28, [ADR-0106](adr/0106-command-structure-from-left-to-right.md)); (5) the record's sections as a segmented switch, the UHS choice and the
         scan in one row above the patient list (done 2026-11-28); (6) the remaining calm pages and the incident's name in the phone's
         menu (done 2026-11-28: the hospitals' free places and a new map region in dialogs,
-        account rows with icon actions, the incident's name in the phone's menu); (7) the notification centre, steps 1 to 3; (8) accents per package after a
+        account rows with icon actions, the incident's name in the phone's menu); (7) the notification centre, steps 1 to 3 (m82, done 2026-11-28,
+        [ADR-0107](adr/0107-notification-centre.md)); (8) accents per package after a
         mock-up of two pages.
 
 Backlog (product owner, 2026-11-17): an incident role for crew members without a medical

@@ -437,7 +437,30 @@
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
   }
   .attention__panel p { margin: 0; }
-  .attention__list { margin: 0; padding-inline-start: var(--ordo-space-4); display: grid; gap: var(--ordo-space-2); }
+  /* The notification centre (ADR-0107): "Jetzt" and "Neu", each item with its severity as a
+     shape (triangle urgent, square attention, circle info), its colour and its word (the
+     shape's name), unread ones in bold. */
+  .attention__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ordo-space-2); }
+  .attention__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ordo-space-2); }
+  .attention__scope { margin: var(--ordo-space-2) 0 0; font-size: var(--ordo-font-size-1); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ordo-color-text-secondary); }
+  .notice-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: var(--ordo-space-2); }
+  .notice-item--unread { font-weight: var(--ordo-font-weight-bold); }
+  .notice-item__when { color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-1); white-space: nowrap; }
+  .severity { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; flex: none; }
+  .severity--urgent { background: var(--ordo-color-feedback-error-text); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .severity--attention { background: var(--ordo-color-feedback-warning-text); border-radius: 2px; }
+  .severity--info { background: var(--ordo-color-feedback-info-text); border-radius: 50%; }
+  @media (forced-colors: active) { .severity { background: CanvasText; } }
+  /* An urgent notice at the page's edge, once, above everything but dialogs. */
+  .urgent-edge { position: fixed; inset-inline: 0; inset-block-start: calc(3.5rem + env(safe-area-inset-top, 0px)); z-index: 40; display: flex; justify-content: center; pointer-events: none; padding-inline: var(--ordo-space-3); }
+  .urgent-edge__notice {
+    pointer-events: auto; display: flex; align-items: center; gap: var(--ordo-space-2); margin: 0;
+    max-inline-size: 36rem; padding: var(--ordo-space-2) var(--ordo-space-3);
+    background: var(--ordo-color-feedback-error-surface); color: var(--ordo-color-feedback-error-text);
+    border: var(--ordo-size-border-thick) solid var(--ordo-color-feedback-error-text); border-radius: var(--ordo-radius-medium);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25); font-weight: var(--ordo-font-weight-bold);
+  }
+  .urgent-edge__notice a { color: inherit; }
   .search-button, .launcher__button, .profile-menu__button, .connection__button, .attention__button {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--ordo-space-3);
     min-height: var(--ordo-component-button-min-height); padding: 0 var(--ordo-space-4);
