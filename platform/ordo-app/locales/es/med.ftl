@@ -27,7 +27,6 @@ uhs-empty = Aún no hay ningún PMA. El mando del incidente los crea en Preparac
 uhs-name = Nombre del PMA
 uhs-capacity = Capacidad (pacientes)
 uhs-submit = Crear PMA
-uhs-new = Nuevo PMA
 no-uhs = Aún no hay ningún PMA en el que pueda documentar. El mando del incidente crea los PMA y asigna su personal.
 
 ## Patient list and record
@@ -281,7 +280,6 @@ uhs-move-on-map = Mover en el mapa
 uhs-place-label = { $visible }: { $name }
 uhs-staff = Personal
 uhs-staff-none = No hay personal introducido.
-uhs-resources-title = PMA y personal
 uhs-staff-add = Añadir al personal
 uhs-save = Guardar
 uhs-capacity-number = Indique la capacidad como número entero.
@@ -574,7 +572,8 @@ staff-go-send = Enviar personal
 staff-go-send-label = { staff-go-send }: { $uhs }
 # The triage aid on the profile page (PAT-11, ADR-0100).
 profile-triage = Triaje en este dispositivo
-# The "+" button that opens the form to add one (ADR-0102).
-uhs-new-word = PMA
+## The UHS in the list of Einsatzmittel (ADR-0105).
+uhs-kind = PMA
+uhs-places = { $n } puestos
 # The "⋯" menu of a transport's further steps (ADR-0102).
 transport-more-label = Más pasos: { $transport }

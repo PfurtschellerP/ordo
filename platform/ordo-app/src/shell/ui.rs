@@ -429,7 +429,6 @@ pub fn EditDialog(
     };
     let pressed_outside = StoredValue::new(false);
     let pending = PendingSaves::new();
-    provide_context(pending);
     // Closing saves first; a part whose check failed keeps the dialog open, its error
     // brought into view once it is shown.
     let done = Callback::new(move |()| {
@@ -474,7 +473,10 @@ pub fn EditDialog(
                 <IconButton icon="x" word=crate::text::close() quiet=true label=crate::text::close()
                     on_click=done />
             </header>
-            <div class="edit-dialog__body">{children()}</div>
+            // Its own scope: two dialogs on one page never share what they save.
+            <div class="edit-dialog__body">
+                <leptos::context::Provider value=pending>{children()}</leptos::context::Provider>
+            </div>
             <footer class="edit-dialog__footer">
                 <button type="button" class="button" on:click=move |_| done.run(())>{crate::text::done()}</button>
             </footer>
@@ -1206,7 +1208,6 @@ pub fn CreateButton(
     children: ChildrenFn,
 ) -> impl IntoView {
     let open = open.unwrap_or_else(|| RwSignal::new(false));
-    provide_context(CreateOpen(open));
     let back = format!("{id}-open");
     view! {
         <button id=back.clone() type="button" class="button button--small" aria-label=title.clone()
@@ -1215,7 +1216,7 @@ pub fn CreateButton(
         </button>
         <EditDialog id=id open=Signal::derive(move || open.get()) on_close=Callback::new(move |()| open.set(false))
             title=Signal::derive(move || title.clone()) back=Signal::derive(move || back.clone())>
-            {children()}
+            <leptos::context::Provider value=CreateOpen(open)>{children()}</leptos::context::Provider>
         </EditDialog>
     }
 }

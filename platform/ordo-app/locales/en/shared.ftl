@@ -595,6 +595,12 @@ position-sub-label = Add a sub-position: { $title }
 uhs-assign-label = Assign a care unit: { $title }
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Unit
+## One list of Einsatzmittel with the kinds of the packages (ADR-0105).
+kind-vehicle = Vehicle or team
+kind-vehicles = Vehicles
+kinds-all = All
+kind-choice = Kind
+kinds-filter = Show
 # The incident's details, read compactly; ✎ opens the form (ADR-0102).
 incident-details-edit = Edit the details
 not-set = not given

@@ -1122,13 +1122,14 @@ Needs: impl, utest, itest
 Tags: should, m62
 
 #### UHS among the resources
-`dsn~uhs-resources~2`
+`dsn~uhs-resources~3`
 
-The view *Einsatzmittel* of the incident command lists, after the units, every UHS as a card
-with its staff count and its details panel ([UHS details](#uhs-details)): location,
-capacity and staff, the staff added from the incident's people. Below the cards, a form
-sets up a new UHS with name and capacity. This is the only place where a UHS is set up or
-changed ([ADR-0086](../adr/0086-the-incident-command-sets-up-the-uhs.md)). Assigning staff
+The view *Einsatzmittel* of the incident command lists every UHS in the one list of
+Einsatzmittel, after the units and in their shape ([Kinds of Einsatzmittel](#kinds-of-einsatzmittel)):
+its name with the tent icon, its places, its staff count, and ✎ for its details panel
+([UHS details](#uhs-details)): location, capacity and staff, the staff added from the
+incident's people. The list's one "+" sets up a new UHS with name and capacity once "UHS"
+is chosen as the kind. This is the only place where a UHS is set up or changed ([ADR-0086](../adr/0086-the-incident-command-sets-up-the-uhs.md)). Assigning staff
 is `uhs.updated` with the whole list in the shared compartment. The command changes every
 UHS through its permission `edit_units` (see UHS staff), but it reads and writes no
 clinical data.
@@ -1140,6 +1141,29 @@ Covers:
 Needs: impl, itest
 
 Tags: must, m39
+
+#### Kinds of Einsatzmittel
+`dsn~resource-kinds~1`
+
+*Vorbereitung – Einsatzmittel* shows one list of Einsatzmittel
+([ADR-0105](../adr/0105-uhs-among-the-einsatzmittel.md)): the units of the shared module
+`units` (vehicles and teams) and every kind a package declares in the registry
+(`shell::registry::ResourceKind`: key, word, count, its items with their dialogs, and the
+form that adds one); the Med package declares the UHS. The shared module names no package.
+Every item has the same shape: icon and name with its ✎ at the right, what it is, its
+state. The head counts all of them. Chips filter by kind (*Alle*, *Fahrzeuge*, each
+package's kind); the one "+" asks the kind first, a vehicle or team chosen, then shows
+that kind's form. The strength on scene counts the UHS as before ([UHS as a
+unit](#uhs-as-a-unit)).
+
+Covers:
+
+* [req~uhs-11~1](../requirements/04-med.md#uhs-11--uhs-among-the-resources)
+* [req~ux-18~1](../requirements/07-quality.md#ux-18--calm-pages)
+
+Needs: impl, itest
+
+Tags: should, m80
 
 #### Detailed strength
 `dsn~detailed-strength~1`

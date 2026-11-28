@@ -27,7 +27,6 @@ uhs-empty = No care unit set up yet. The incident command sets them up under Pre
 uhs-name = Name of the care unit
 uhs-capacity = Capacity (patients)
 uhs-submit = Set up care unit
-uhs-new = New care unit
 no-uhs = No care unit yet where you may document. The incident command sets up care units and assigns their staff.
 
 ## Patient list and record
@@ -281,7 +280,6 @@ uhs-move-on-map = Move on the map
 uhs-place-label = { $visible }: { $name }
 uhs-staff = Staff
 uhs-staff-none = No staff entered.
-uhs-resources-title = Care units and staff
 uhs-staff-add = Add to staff
 uhs-save = Save
 uhs-capacity-number = Please give the capacity as a whole number.
@@ -574,7 +572,8 @@ staff-go-send = Send staff
 staff-go-send-label = { staff-go-send }: { $uhs }
 # The triage aid on the profile page (PAT-11, ADR-0100).
 profile-triage = Triage on this device
-# The "+" button that opens the form to add one (ADR-0102).
-uhs-new-word = Care unit
+## The UHS in the list of Einsatzmittel (ADR-0105).
+uhs-kind = Care unit
+uhs-places = { $n } places
 # The "⋯" menu of a transport's further steps (ADR-0102).
 transport-more-label = More steps: { $transport }

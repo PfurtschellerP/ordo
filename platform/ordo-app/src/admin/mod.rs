@@ -134,6 +134,7 @@ pub(crate) const PACKAGE: Package = Package {
     palette: crate::shell::palette::PalettePart::NONE,
     log: crate::shared::log::LogPart::NONE,
     gallery: &[],
+    resource_kinds: &[],
 };
 
 fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {

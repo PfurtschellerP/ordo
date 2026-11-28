@@ -41,6 +41,39 @@ pub struct Package {
     pub log: crate::shared::log::LogPart,
     /// Its building blocks in the component gallery (ADR-0094).
     pub gallery: &'static [crate::shell::gallery::Part],
+    /// Its kinds of Einsatzmittel in the list of *Vorbereitung – Einsatzmittel* (ADR-0105),
+    /// e.g. the Med package's UHS.
+    pub resource_kinds: &'static [ResourceKind],
+}
+
+// [impl->dsn~resource-kinds~1]
+/// A kind of Einsatzmittel a package adds to the shared list (ADR-0105): its word,
+/// how many there are, its items and the form that adds one. The shared module names no
+/// package; the list asks the registry.
+pub struct ResourceKind {
+    /// Stable key, e.g. `uhs`.
+    pub key: &'static str,
+    /// Its word, for the filter and the choice of the kind, e.g. "UHS".
+    pub label: crate::shell::nav::Label,
+    /// How many there are now.
+    pub count: fn(Handle) -> usize,
+    /// Its items as `li` elements of the list, shown while `shown`, and the dialogs they
+    /// open, put after the list.
+    pub items: KindItems,
+    /// The form that adds one, in the "+" dialog.
+    pub create: fn(Handle, RwSignal<u64>) -> AnyView,
+}
+
+/// A kind's items and dialogs: from the device, its revision, whether the person may edit,
+/// and whether the filter shows the kind.
+pub type KindItems = fn(Handle, RwSignal<u64>, Memo<bool>, Signal<bool>) -> (AnyView, AnyView);
+
+/// Every package's kinds of Einsatzmittel, in package order.
+pub fn resource_kinds() -> Vec<&'static ResourceKind> {
+    PACKAGES
+        .iter()
+        .flat_map(|p| p.resource_kinds.iter())
+        .collect()
 }
 
 /// The packages the app is built with: the one place that names them. Their order is the

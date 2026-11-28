@@ -595,6 +595,12 @@ position-sub-label = Ajouter une sous-fonction : { $title }
 uhs-assign-label = Rattacher un PMA : { $title }
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Moyen
+## One list of Einsatzmittel with the kinds of the packages (ADR-0105).
+kind-vehicle = Véhicule ou équipe
+kind-vehicles = Véhicules
+kinds-all = Tous
+kind-choice = Type
+kinds-filter = Afficher
 # The incident's details, read compactly; ✎ opens the form (ADR-0102).
 incident-details-edit = Modifier les informations
 not-set = non indiqué

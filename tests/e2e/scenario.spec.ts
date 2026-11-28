@@ -292,12 +292,24 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator("#incident-state")).toHaveText("Laufend");
     await shot(dora, "roster");
     // [itest->dsn~uhs-registry~2]
-    // [itest->dsn~uhs-resources~2]
+    // [itest->dsn~uhs-resources~3]
     // UHS-1, ADR-0086: the incident command sets up the UHS, among the resources.
     await openView(dora, "Einsatzmittel");
     await createUhs(dora, "UHS Bühne Nord", 10);
     await createUhs(dora, "UHS Eingang", 5);
     await expect(dora.locator(".uhs-card"), "two UHS are listed").toHaveCount(2);
+    // [itest->dsn~resource-kinds~1]
+    // ADR-0105: the UHS are Einsatzmittel, in the one list; a filter shows one kind, and the
+    // "+" asks the kind, a vehicle or team first.
+    await expect(dora.locator("#units-title .section-head__count"), "counted with the units").toHaveText("2");
+    const kinds = dora.locator(".unit-kinds");
+    await kinds.getByLabel("Fahrzeuge", { exact: true }).check();
+    await expect(dora.locator(".uhs-card").first(), "only vehicles and teams").toBeHidden();
+    await kinds.getByLabel("Alle", { exact: true }).check();
+    await expect(dora.locator(".uhs-card").first()).toBeVisible();
+    await dora.locator("#add-unit-open").click();
+    await expect(dora.locator("#add-unit-dialog").getByLabel("Fahrzeug oder Trupp"), "a vehicle or team first").toBeChecked();
+    await dora.keyboard.press("Escape");
     // [itest->dsn~uhs-details~4]
     const eingang = dora.locator(".uhs-card", { hasText: "UHS Eingang" });
     await dora.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
@@ -1504,7 +1516,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await lageUnits.getByLabel("Nur einsatzbereite").uncheck();
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Einsatzmittel");
-    // [itest->dsn~uhs-resources~2]
+    // [itest->dsn~uhs-resources~3]
     // UHS-11: the UHS are resources too; the command assigns their staff.
     const uhsCard = ben.locator(".uhs-card[data-uhs]", { hasText: "UHS Eingang" });
     await expect(uhsCard.locator(".uhs-card__staff")).toHaveText("Personal: 1 Person");

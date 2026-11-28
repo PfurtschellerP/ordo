@@ -253,6 +253,7 @@ pub(crate) const PACKAGE: Package = Package {
     palette: commands::PALETTE,
     log: log::PART,
     gallery: gallery::PARTS,
+    resource_kinds: &[],
 };
 
 fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {

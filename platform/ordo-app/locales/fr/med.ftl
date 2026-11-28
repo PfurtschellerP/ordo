@@ -27,7 +27,6 @@ uhs-empty = Aucun PMA pour l'instant. Le commandement les crée sous Préparatio
 uhs-name = Nom du PMA
 uhs-capacity = Capacité (patients)
 uhs-submit = Créer le PMA
-uhs-new = Nouveau PMA
 no-uhs = Pas encore de PMA où vous pouvez documenter. Le commandement crée les PMA et affecte leur personnel.
 
 ## Patient list and record
@@ -281,7 +280,6 @@ uhs-move-on-map = Déplacer sur la carte
 uhs-place-label = { $visible } : { $name }
 uhs-staff = Personnel
 uhs-staff-none = Aucun personnel saisi.
-uhs-resources-title = PMA et personnel
 uhs-staff-add = Ajouter au personnel
 uhs-save = Enregistrer
 uhs-capacity-number = Veuillez indiquer la capacité en nombre entier.
@@ -574,7 +572,8 @@ staff-go-send = Envoyer du personnel
 staff-go-send-label = { staff-go-send } : { $uhs }
 # The triage aid on the profile page (PAT-11, ADR-0100).
 profile-triage = Triage sur cet appareil
-# The "+" button that opens the form to add one (ADR-0102).
-uhs-new-word = PMA
+## The UHS in the list of Einsatzmittel (ADR-0105).
+uhs-kind = PMA
+uhs-places = { $n } places
 # The "⋯" menu of a transport's further steps (ADR-0102).
 transport-more-label = Autres étapes : { $transport }

@@ -73,6 +73,15 @@ pub(crate) const PACKAGE: Package = Package {
     palette: commands::PALETTE,
     log: log::PART,
     gallery: gallery::PARTS,
+    // [impl->dsn~resource-kinds~1]
+    // The UHS among the Einsatzmittel (ADR-0105).
+    resource_kinds: &[crate::shell::registry::ResourceKind {
+        key: "uhs",
+        label: || crate::med::text::uhs_kind(),
+        count: uhs::uhs_count,
+        items: uhs::uhs_items,
+        create: uhs::uhs_create,
+    }],
 };
 
 fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {

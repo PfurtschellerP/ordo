@@ -560,13 +560,28 @@ fn UhsOnMap(
     }
 }
 
-// [impl->dsn~uhs-resources~2]
+/// How many UHS there are (ADR-0105).
+pub(crate) fn uhs_count(core: Handle) -> usize {
+    core.with_value(|c| med::uhs_list(&c.events(med::UHS_COMPARTMENT)).len())
+}
+
+/// The form that sets up a UHS, in the list's "+" dialog (ADR-0105).
+pub(crate) fn uhs_create(core: Handle, revision: RwSignal<u64>) -> AnyView {
+    view! { <NewUhsForm core revision /> }.into_any()
+}
+
+// [impl->dsn~uhs-resources~3]
 // [impl->dsn~uhs-registry~2]
-/// The UHS among the resources (UHS-1, UHS-11, ADR-0086): each with its staff, which the
-/// incident command assigns there; location, capacity and places in the same panel; and the
-/// form that sets up a new one. The only place where a UHS is set up or changed.
-#[component]
-pub(crate) fn UhsResources(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
+// [impl->dsn~resource-kinds~1]
+/// The UHS in the list of Einsatzmittel (UHS-1, UHS-11, ADR-0086, ADR-0105): each as an item
+/// of the same shape as a unit, with its staff, and its details (location, capacity, places,
+/// staff) in the list's dialog. The only place where a UHS is set up or changed.
+pub(crate) fn uhs_items(
+    core: Handle,
+    revision: RwSignal<u64>,
+    editable: Memo<bool>,
+    shown: Signal<bool>,
+) -> (AnyView, AnyView) {
     let rows = Memo::new(move |_| {
         revision.track();
         core.with_value(|c| {
@@ -585,7 +600,6 @@ pub(crate) fn UhsResources(core: Handle, revision: RwSignal<u64>) -> impl IntoVi
                 .collect::<Vec<_>>()
         })
     });
-    let editable = core::permitted(core, revision, core::permission::EDIT_UNITS);
     // [impl->dsn~edit-dialog~3]
     // One dialog for the list: the UHS being edited, as the dialog shows it, changes only
     // when that UHS changes; the list may update under it.
@@ -609,69 +623,52 @@ pub(crate) fn UhsResources(core: Handle, revision: RwSignal<u64>) -> impl IntoVi
             .unwrap_or(0)
     });
     let close = Callback::new(move |()| editing.set(None));
-    view! {
-        <section aria-labelledby="uhs-resources-title" class="card">
-            <div class="section-head">
-                <h2 id="uhs-resources-title" class="section-head__title">{text::uhs_resources_title()}</h2>
-                // [impl->dsn~building-blocks~1]
-                <Show when=move || editable.get()>
-                    <div class="section-head__action">
-                        <crate::shell::ui::CreateButton id="new-uhs" word=text::uhs_new_word() title=text::uhs_new()>
-                            <NewUhsForm core revision />
-                        </crate::shell::ui::CreateButton>
-                    </div>
-                </Show>
-            </div>
-            {move || {
-                let rows = rows.get();
-                crate::shell::views::keep_focus();
-                if rows.is_empty() {
-                    return view! { <p>{text::uhs_empty()}</p> }.into_any();
-                }
-                let editable = editable.get();
-                view! {
-                    <ul class="unit-list">
-                        {rows
-                            .into_iter()
-                            .map(|(id, name, capacity, details, _)| {
-                                let staff = text::uhs_staff_count(details.staff.len());
-                                let button = format!("uhs-details-{}-button", core::slug(&id));
-                                view! {
-                                    <li class="unit-card uhs-card" data-uhs=id.clone()>
-                                        <div class="card-head">
-                                        <h3 class="uhs-card__name">{name.clone()}</h3>
-                                        {editable.then({
-                                            let id = id.clone();
-                                            move || view! {
-                                            <crate::shell::ui::EditButton id=button.clone() icon="pencil" word=text::uhs_details()
-                                                label=text::uhs_details_label(&name)
-                                                on_click=Callback::new(move |()| {
-                                                    draft.fill(&name, capacity, &details);
-                                                    back.set(button.clone());
-                                                    editing.set(Some(id.clone()));
-                                                }) />
-                                        }})}
-                                        </div>
-                                        <p class="uhs-card__staff">{staff}</p>
-                                    </li>
-                                }
-                            })
-                            .collect_view()}
-                    </ul>
-                }
-                .into_any()
-            }}
-            <crate::shell::ui::EditDialog id="uhs-details" open=Signal::derive(move || edited.with(Option::is_some))
-                on_close=close back
-                title=Signal::derive(move || edited.with(|e| e.as_ref().map(|e| text::uhs_edit_title(&e.1)).unwrap_or_default()))>
-                {move || edited.get().map(|(id, name, capacity, details)| {
-                    crate::shell::views::keep_focus();
-                    view! { <UhsDetailsPanel core revision id name capacity details draft patients=held on_done=close /> }
-                })}
-            </crate::shell::ui::EditDialog>
-
-        </section>
+    let items = view! {
+        {move || {
+            let rows = rows.get();
+            crate::shell::views::keep_focus();
+            let editable = editable.get();
+            rows.into_iter()
+                .map(|(id, name, capacity, details, _)| {
+                    let staff = text::uhs_staff_count(details.staff.len());
+                    let button = format!("uhs-details-{}-button", core::slug(&id));
+                    view! {
+                        <li class="unit-card uhs-card" data-uhs=id.clone() data-kind="uhs" hidden=move || !shown.get()>
+                            <div class="card-head">
+                                <h3 class="uhs-card__name"><crate::shell::ui::Icon name="tent" />{name.clone()}</h3>
+                                {editable.then({
+                                    let id = id.clone();
+                                    move || view! {
+                                    <crate::shell::ui::EditButton id=button.clone() icon="pencil" word=text::uhs_details()
+                                        label=text::uhs_details_label(&name)
+                                        on_click=Callback::new(move |()| {
+                                            draft.fill(&name, capacity, &details);
+                                            back.set(button.clone());
+                                            editing.set(Some(id.clone()));
+                                        }) />
+                                }})}
+                            </div>
+                            <p class="unit-card__details">{text::uhs_kind()} " · " {text::uhs_places(capacity)}</p>
+                            <p class="uhs-card__staff">{staff}</p>
+                        </li>
+                    }
+                })
+                .collect_view()
+        }}
     }
+    .into_any();
+    let dialogs = view! {
+        <crate::shell::ui::EditDialog id="uhs-details" open=Signal::derive(move || edited.with(Option::is_some))
+            on_close=close back
+            title=Signal::derive(move || edited.with(|e| e.as_ref().map(|e| text::uhs_edit_title(&e.1)).unwrap_or_default()))>
+            {move || edited.get().map(|(id, name, capacity, details)| {
+                crate::shell::views::keep_focus();
+                view! { <UhsDetailsPanel core revision id name capacity details draft patients=held on_done=close /> }
+            })}
+        </crate::shell::ui::EditDialog>
+    }
+    .into_any();
+    (items, dialogs)
 }
 
 /// Sets up a UHS with its name and capacity, which also gives it its places (UHS-1, UHS-7).

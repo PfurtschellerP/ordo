@@ -109,5 +109,6 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0102](0102-building-blocks-screen-space-and-calm-pages.md) | Building blocks, screen space and calm pages | accepted | 2026-11-27 |
 | [0103](0103-one-name-per-view-and-navigation-rules.md) | One name per view, and rules for the navigation | accepted | 2026-11-28 |
 | [0104](0104-the-auftrag-card.md) | The Auftrag card | accepted | 2026-11-28 |
+| [0105](0105-uhs-among-the-einsatzmittel.md) | The UHS among the Einsatzmittel, in one list | accepted | 2026-11-28 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

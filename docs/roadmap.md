@@ -449,8 +449,10 @@ From a practitioner's test of the same version (2026-11-11), before the map edit
         2026-11-28: *Führung & Raum* is *Struktur*, *Meine Transporte*, *Meine
         Patienten*, no rail for one view,
         [ADR-0103](adr/0103-one-name-per-view-and-navigation-rules.md)); (2) the Auftrag
-        card with object chips and dialogs, Disposition in tabs without the unit list;
-        (3) the UHS in the Einsatzmittel list; (4) the command structure from left to
+        card with object chips and dialogs, Disposition in tabs without the unit list (m79,
+        done 2026-11-28, [ADR-0104](adr/0104-the-auftrag-card.md));
+        (3) the UHS in the Einsatzmittel list (m80, done 2026-11-28,
+        [ADR-0105](adr/0105-uhs-among-the-einsatzmittel.md)); (4) the command structure from left to
         right; (5) the record's sections as a segmented switch, declared tabs on UHS –
         Patienten; (6) the remaining calm pages and the incident's name in the phone's
         menu; (7) the notification centre, steps 1 to 3; (8) accents per package after a

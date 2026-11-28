@@ -595,6 +595,12 @@ position-sub-label = Unterfunktion anlegen: { $title }
 uhs-assign-label = UHS zuordnen: { $title }
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Einsatzmittel
+## One list of Einsatzmittel with the kinds of the packages (ADR-0105).
+kind-vehicle = Fahrzeug oder Trupp
+kind-vehicles = Fahrzeuge
+kinds-all = Alle
+kind-choice = Art
+kinds-filter = Was anzeigen
 # The incident's details, read compactly; ✎ opens the form (ADR-0102).
 incident-details-edit = Angaben bearbeiten
 not-set = nicht angegeben

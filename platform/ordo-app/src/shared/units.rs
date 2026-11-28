@@ -806,7 +806,7 @@ fn UnitCard(
     view! {
         <li class="unit-card" data-unit=name.clone()>
             <div class="card-head">
-                <h3 class="unit-card__name">{name.clone()}</h3>
+                <h3 class="unit-card__name"><crate::shell::ui::Icon name="truck" />{name.clone()}</h3>
                 <crate::shell::ui::EditButton id=crew_button(&name) label=crew_label
                     icon=if editable { "pencil" } else { "users" } word=text::crew() on_click=on_crew />
             </div>
@@ -937,15 +937,75 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 .collect::<Vec<_>>()
         })
     });
+    // [impl->dsn~resource-kinds~1]
+    // One list of Einsatzmittel (ADR-0105): the units, then each package's kinds (the UHS),
+    // as items of one shape; a filter by kind; one "+" that asks the kind first.
+    let kinds = crate::shell::registry::resource_kinds();
+    let filter = RwSignal::new(ALL_KINDS.to_owned());
+    let (kind_items, kind_dialogs): (Vec<AnyView>, Vec<AnyView>) = kinds
+        .iter()
+        .map(|k| {
+            let key = k.key;
+            (k.items)(
+                core,
+                revision,
+                can_edit,
+                Signal::derive(move || filter.with(|f| f == ALL_KINDS || f == key)),
+            )
+        })
+        .unzip();
+    let total = Memo::new(move |_| {
+        revision.track();
+        present.with(Vec::len)
+            + crate::shell::registry::resource_kinds()
+                .iter()
+                .map(|k| (k.count)(core))
+                .sum::<usize>()
+    });
+    let mut filters = vec![
+        (ALL_KINDS.to_owned(), text::kinds_all().to_owned()),
+        (VEHICLES.to_owned(), text::kind_vehicles().to_owned()),
+    ];
+    filters.extend(
+        kinds
+            .iter()
+            .map(|k| (k.key.to_owned(), (k.label)().to_owned())),
+    );
+    let mut choices = vec![(VEHICLES.to_owned(), text::kind_vehicle().to_owned())];
+    choices.extend(
+        kinds
+            .iter()
+            .map(|k| (k.key.to_owned(), (k.label)().to_owned())),
+    );
+    let choices = StoredValue::new(choices);
+    let kind = RwSignal::new(VEHICLES.to_owned());
+    // Each "+" starts with a vehicle or team, the most frequent kind.
+    let adding = RwSignal::new(false);
+    Effect::new(move || {
+        if adding.get() {
+            kind.set(VEHICLES.to_owned());
+        }
+    });
     view! {
         <section aria-labelledby="units-title" class="card">
             <div class="section-head">
-                <h2 id="units-title" class="section-head__title">{text::units_title()}</h2>
+                <h2 id="units-title" class="section-head__title">
+                    {text::units_title()} " " <span class="section-head__count">{move || total.get()}</span>
+                </h2>
                 // [impl->dsn~building-blocks~1]
                 <Show when=move || can_edit.get()>
                     <div class="section-head__action">
-                        <crate::shell::ui::CreateButton id="add-unit" word=text::unit_new() title=text::unit_submit()>
-                            <AddUnitForm core revision />
+                        <crate::shell::ui::CreateButton id="add-unit" word=text::unit_new() title=text::unit_submit() open=adding>
+                            {(choices.with_value(Vec::len) > 1).then(|| view! {
+                                <crate::shell::ui::RadioChips legend=text::kind_choice() name="add-unit-kind" options=choices.get_value() value=kind />
+                            })}
+                            {move || {
+                                let chosen = kind.get();
+                                match crate::shell::registry::resource_kinds().into_iter().find(|k| k.key == chosen) {
+                                    Some(k) => (k.create)(core, revision),
+                                    None => view! { <AddUnitForm core revision /> }.into_any(),
+                                }
+                            }}
                         </crate::shell::ui::CreateButton>
                     </div>
                 </Show>
@@ -959,31 +1019,37 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     .collect_view()
             }}
             <StrengthOnScene core revision register />
-            {move || {
-                let units = present.get();
-                let editable = can_edit.get();
-                revision.track();
-                crate::shell::views::keep_focus();
-                let structure = crate::shared::command::structure(core);
-                let positions = crate::shared::command::position_choices(&structure);
-                if units.is_empty() {
-                    return view! { <p>{text::units_empty()}</p> }.into_any();
-                }
-                view! {
-                    <ul class="unit-list" data-keys="list">
-                        {units
-                            .into_iter()
-                            .map(|unit| {
-                                let position = structure.unit_positions.get(&unit.unit).cloned();
-                                let positions = positions.clone();
-                                let on_crew = open_crew(unit.unit.clone());
-                                view! { <UnitCard core revision unit editable on_crew positions position /> }
-                            })
-                            .collect_view()}
-                    </ul>
-                }
-                .into_any()
-            }}
+            {(filters.len() > 2).then(|| view! {
+                <div class="unit-kinds">
+                    <crate::shell::ui::RadioChips legend=text::kinds_filter() name="unit-kinds" options=filters value=filter />
+                </div>
+            })}
+            <p hidden=move || total.get() > 0>{text::units_empty()}</p>
+            <ul class="unit-list" data-keys="list">
+                {move || {
+                    if !filter.with(|f| f == ALL_KINDS || f == VEHICLES) {
+                        return ().into_any();
+                    }
+                    let units = present.get();
+                    let editable = can_edit.get();
+                    revision.track();
+                    crate::shell::views::keep_focus();
+                    let structure = crate::shared::command::structure(core);
+                    let positions = crate::shared::command::position_choices(&structure);
+                    units
+                        .into_iter()
+                        .map(|unit| {
+                            let position = structure.unit_positions.get(&unit.unit).cloned();
+                            let positions = positions.clone();
+                            let on_crew = open_crew(unit.unit.clone());
+                            view! { <UnitCard core revision unit editable on_crew positions position /> }
+                        })
+                        .collect_view()
+                        .into_any()
+                }}
+                {kind_items}
+            </ul>
+            {kind_dialogs}
             <crate::shell::ui::EditDialog id="crew" open=Signal::derive(move || edited.with(Option::is_some))
                 on_close=close back
                 title=Signal::derive(move || edited.with(|u| u.as_ref().map(|u| text::crew_title(&u.unit)).unwrap_or_default()))>
@@ -1034,9 +1100,12 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 </ul>
             </details>
         </section>
-        <crate::med::uhs::UhsResources core revision />
     }
 }
+
+/// The filter's choice of every kind, and of the units (vehicles and teams) of this module.
+const ALL_KINDS: &str = "all";
+const VEHICLES: &str = "vehicles";
 
 /// Adding a unit (UNIT-1, UNIT-2): organisations and types of the incident's units are
 /// offered as choices; anything can be entered.

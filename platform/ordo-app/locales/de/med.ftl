@@ -27,7 +27,6 @@ uhs-empty = Noch keine UHS angelegt. Die Einsatzleitung legt sie unter Vorbereit
 uhs-name = Name der UHS
 uhs-capacity = Kapazität (Patienten)
 uhs-submit = UHS anlegen
-uhs-new = Neue UHS
 no-uhs = Noch keine UHS, in der Sie dokumentieren dürfen. Die Einsatzleitung legt UHS an und teilt ihr Personal ein.
 
 ## Patient list and record
@@ -281,7 +280,6 @@ uhs-move-on-map = Auf der Karte versetzen
 uhs-place-label = { $visible }: { $name }
 uhs-staff = Personal
 uhs-staff-none = Kein Personal eingetragen.
-uhs-resources-title = UHS und Personal
 uhs-staff-add = Zum Personal hinzufügen
 uhs-save = Speichern
 uhs-capacity-number = Bitte die Kapazität als ganze Zahl angeben.
@@ -574,7 +572,8 @@ staff-go-send = Personal schicken
 staff-go-send-label = { staff-go-send }: { $uhs }
 # The triage aid on the profile page (PAT-11, ADR-0100).
 profile-triage = Sichtung auf diesem Gerät
-# The "+" button that opens the form to add one (ADR-0102).
-uhs-new-word = UHS
+## The UHS in the list of Einsatzmittel (ADR-0105).
+uhs-kind = UHS
+uhs-places = { $n } Plätze
 # The "⋯" menu of a transport's further steps (ADR-0102).
 transport-more-label = Weitere Schritte: { $transport }
