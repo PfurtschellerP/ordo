@@ -2547,7 +2547,12 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.keyboard.press("Escape");
     await expect(peek, "Esc hides it, the pointer staying").toBeHidden();
     await ben.mouse.move(0, 0);
+    // Reached by Tab, as a keyboard user does: a script's focus after a pointer move is no
+    // keyboard focus in Firefox (:focus-visible).
     await taskLink.focus();
+    await ben.keyboard.press("Shift+Tab");
+    await ben.keyboard.press("Tab");
+    await expect(taskLink).toBeFocused();
     await expect(peek, "with the keyboard on the link too").toBeVisible();
     await shot(ben, "lage-task-preview", false);
     await taskLink.click();
