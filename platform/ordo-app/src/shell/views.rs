@@ -7,7 +7,7 @@ use leptos_router::components::Router;
 use leptos_router::hooks::{use_location, use_navigate};
 
 use crate::core::{self, Connection, Core, Handle, Pairing};
-use crate::shell::ui::{Disclosure, DisclosureButton, Icon, SettingSelect};
+use crate::shell::ui::{Disclosure, DisclosureButton, Icon};
 use crate::{shared::incidents, shell::nav, shell::palette, text};
 
 /// Pairing or workspace.
@@ -493,7 +493,7 @@ pub(crate) fn stored_theme() -> String {
     core::preference(THEME_KEY).unwrap_or_default()
 }
 
-// [impl->dsn~header-layout~4]
+// [impl->dsn~header-layout~5]
 /// Applies the handedness (`""` = right, `"left"`) and remembers it on this device: the
 /// bottom bar puts the menu at the end the thumb reaches.
 pub(crate) fn apply_hand(hand: &str) {
@@ -551,43 +551,23 @@ fn page_with_tabs(
 /// colour so it follows the theme (ADR-0102).
 const ORDO_MARK: &str = r#"<svg viewBox="78 78 356 356" focusable="false"><path d="M383.2 176.5A150 150 0 0 1 383.2 335.5M335.5 383.2A150 150 0 0 1 176.5 383.2M128.8 335.5A150 150 0 0 1 128.8 176.5M176.5 128.8A150 150 0 0 1 335.5 128.8" fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round"/><circle cx="256" cy="256" r="46" fill="currentColor"/></svg>"#;
 
-// [impl->dsn~header-layout~4]
-/// The header's menu button: ORDO's mark and name; its accessible name and tooltip say
+// [impl->dsn~header-layout~5]
+/// The menu button, the same on every device (ADR-0113): ORDO's mark, its name where there
+/// is room, and a "▾" that says it opens something; its accessible name and tooltip say
 /// what it does ("Menü – Arbeitsbereich wechseln").
 #[component]
 fn HeaderMenuLabel() -> impl IntoView {
     view! {
         <span class="ordo-mark" aria-hidden="true" inner_html=ORDO_MARK></span>
         <span class="launcher__brand" aria-hidden="true">"ORDO"</span>
+        <span class="launcher__caret" aria-hidden="true"></span>
         <span class="visually-hidden">{text::menu()} " – " {text::launcher()}</span>
     }
 }
 
-/// The content of the bottom bar's menu button.
-#[component]
-fn MenuLabel() -> impl IntoView {
-    view! {
-        <Icon name="layout-grid" />
-        <span class="launcher__text">{text::menu()}</span>
-        <span class="visually-hidden">" – " {text::launcher()}</span>
-    }
-}
-
-/// Focuses the menu button of the current layout (header on wide screens, bottom bar on
-/// phones); the other one is hidden.
+/// Focuses the menu button.
 fn focus_menu_button() {
-    let visible = |id: &str| {
-        web_sys::window()
-            .and_then(|w| w.document())
-            .and_then(|d| d.get_element_by_id(id))
-            .and_then(|e| wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(e).ok())
-            .is_some_and(|e| e.offset_parent().is_some())
-    };
-    focus(if visible("launcher-button") {
-        "launcher-button"
-    } else {
-        "launcher-bar-button"
-    });
+    focus("launcher-button");
 }
 
 /// Programmatic navigation for all views; the route itself is the URL path, managed by
@@ -901,7 +881,7 @@ fn Workspace(
         core::forget_device();
         on_unpair.with_value(|f| f());
     };
-    // [impl->dsn~header-layout~4]
+    // [impl->dsn~header-layout~5]
     // The path, "Führung › Lage" (ADR-0102); the package for screen readers and search.
     // [impl->dsn~package-accent~1]
     // The open workspace's package colours the frame (ADR-0108): the header's line, the
@@ -976,11 +956,8 @@ fn Workspace(
         }
     });
     on_cleanup(move || keys.remove());
-    // [impl->dsn~header-layout~4]
-    crate::shell::ui::close_on_click_outside(
-        open,
-        "#launcher-button, #launcher-bar-button, #launcher-panel".to_owned(),
-    );
+    // [impl->dsn~header-layout~5]
+    crate::shell::ui::close_on_click_outside(open, "#launcher-button, #launcher-panel".to_owned());
     let theme = RwSignal::new(core::preference(THEME_KEY).unwrap_or_default());
     let hand = RwSignal::new(core::preference(HAND_KEY).unwrap_or_default());
     let keymap =
@@ -991,7 +968,7 @@ fn Workspace(
         revision.track();
         my_roles(core)
     };
-    // [impl->dsn~profile-page~1]
+    // [impl->dsn~profile-page~2]
     // The device's settings, for the menu and the profile page (ADR-0100).
     provide_context(Settings {
         theme,
@@ -1008,91 +985,16 @@ fn Workspace(
         }>{text::skip_link()}</a>
         <header class="app-header">
             <div class="app-header__start">
+                // [impl->dsn~header-layout~5]
+                // One main menu on every device, at ORDO's mark (ADR-0113).
+                <div class="launcher">
                 <DisclosureButton id="launcher-button" controls="launcher-panel" open
                     class="launcher__button launcher__button--header" on_open=Some(close_profile)>
                     <HeaderMenuLabel />
                 </DisclosureButton>
-                // On phones the menu is in the bottom bar: the mark alone names the app.
-                <span class="app-header__mark" aria-hidden="true" inner_html=ORDO_MARK></span>
-                <div class="app-header__heading">
-                    <h1 class="app-header__title">{title}</h1>
-                    <p class="app-header__incident" title=incident_name>
-                        <span class="visually-hidden">{text::incident()} ": "</span>
-                        <span id="incident-name">{incident_name}</span>
-                    </p>
-                </div>
-            </div>
-            <div class="app-header__end">
-            <button
-                id="palette-button"
-                type="button"
-                class="search-button icon-button"
-                aria-keyshortcuts="Control+K Meta+K"
-                data-tip=format!("{} ({shortcut})", text::search())
-                on:click=move |_| palette.set(true)
-            >
-                <Icon name="search" />
-                <span class="visually-hidden">{text::search()}</span>
-            </button>
-                <crate::shell::attention::AttentionBell core revision on_open=Callback::new(move |()| { open.set(false); profile_open.set(false); }) />
-                <ConnectionStatus core revision />
-                <Disclosure id="profile" open=profile_open class="profile-menu"
-                    button_class="profile-menu__button" panel_class="profile-menu__panel"
-                    on_open=Some(Callback::new(move |()| open.set(false)))
-                    button=Box::new({
-                        let me = me.clone();
-                        move || view! {
-                            <crate::shell::profile::Avatar core revision user=me.clone() />
-                            <span class="visually-hidden">{text::signed_in_as()} " "</span>
-                            <span class="profile-menu__name">{move || {
-                                revision.track();
-                                crate::shell::profile::display_name(core, &me)
-                            }}</span>
-                        }.into_any()
-                    })>
-                    <h2 class="launcher__title">{text::profile()}</h2>
-                    <p class="launcher__user">{text::signed_in_as()} " " <strong>{{
-                        let user = user.clone();
-                        move || {
-                            revision.track();
-                            user.parse::<ordo_core::UserId>().map_or_else(|_| user.clone(), |id| crate::shell::profile::display_name(core, &id))
-                        }
-                    }}</strong> " (" {user.clone()} ")"</p>
-                    <p id="my-roles">{text::my_roles()} ": " {my_roles}</p>
-                    // [impl->dsn~profile-page~1]
-                    // Short (ADR-0100): the appearance one tap away at dusk, the rest on the
-                    // profile page.
-                    <AppearanceChips theme />
-                    <a id="profile-settings" class="button" href=nav::Route::view("person.devices", "profile").to_path()
-                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.devices", "profile"))(ev) }>{text::profile_settings()}</a>
-                    <a id="my-devices" class="button" href=nav::Route::view("person.devices", "devices").to_path()
-                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.devices", "devices"))(ev) }>{text::my_devices()}</a>
-                    <button id="change-incident" type="button" class="button"
-                        on:click=move |_| on_change_incident.with_value(|f| f())>{text::change_incident()}</button>
-                    <button id="sign-out" type="button" class="button" on:click=move |_| unpair(())>{text::unpair()}</button>
-                </Disclosure>
-            </div>
-        </header>
-        // [impl->dsn~compact-navigation~3]
-        // A workspace with one view has no list of views (ADR-0103): the page takes the
-        // rail's width; on phones the bar keeps the menu.
-        <div class="layout" class:layout--single=move || {
-            revision.track();
-            current.get().and_then(nav::workspace).is_some_and(|w| allowed_views(core, w).len() <= 1)
-        }>
-            <div class="navigation">
-              <div class="navigation__inner">
-                // [impl->dsn~record-overview~3]
-                // On phones a page may put its own actions here, above the views, within
-                // thumb reach (the patient record's quick actions); empty elsewhere.
-                <div class="launcher">
-                    <DisclosureButton id="launcher-bar-button" controls="launcher-panel" open
-                        class="launcher__button launcher__button--bar" on_open=Some(close_profile)>
-                        <MenuLabel />
-                    </DisclosureButton>
                     <div id="launcher-panel" class="launcher__panel" hidden=move || !open.get()>
                         <h2 class="launcher__title">{text::launcher()}</h2>
-                        // [impl->dsn~header-layout~4]
+                        // [impl->dsn~header-layout~5]
                         // On phones, where the header has no room for it, the incident's
                         // name stands at the top of the menu (ADR-0102).
                         <p class="launcher__incident" hidden=move || incident_name.with(String::is_empty)>
@@ -1142,6 +1044,74 @@ fn Workspace(
                             .collect_view()}
                     </div>
                 </div>
+                <div class="app-header__heading">
+                    <h1 class="app-header__title">{title}</h1>
+                    <p class="app-header__incident" title=incident_name>
+                        <span class="visually-hidden">{text::incident()} ": "</span>
+                        <span id="incident-name">{incident_name}</span>
+                    </p>
+                </div>
+            </div>
+            <div class="app-header__end">
+            <button
+                id="palette-button"
+                type="button"
+                class="search-button icon-button"
+                aria-keyshortcuts="Control+K Meta+K"
+                data-tip=format!("{} ({shortcut})", text::search())
+                on:click=move |_| palette.set(true)
+            >
+                <Icon name="search" />
+                <span class="visually-hidden">{text::search()}</span>
+            </button>
+                <crate::shell::attention::AttentionBell core revision on_open=Callback::new(move |()| { open.set(false); profile_open.set(false); }) />
+                <ConnectionStatus core revision />
+                <Disclosure id="profile" open=profile_open class="profile-menu"
+                    button_class="profile-menu__button" panel_class="profile-menu__panel"
+                    on_open=Some(Callback::new(move |()| open.set(false)))
+                    button=Box::new({
+                        let me = me.clone();
+                        move || view! {
+                            <crate::shell::profile::Avatar core revision user=me.clone() />
+                            <span class="visually-hidden">{text::signed_in_as()} " "</span>
+                            <span class="profile-menu__name">{move || {
+                                revision.track();
+                                crate::shell::profile::display_name(core, &me)
+                            }}</span>
+                        }.into_any()
+                    })>
+                    <h2 class="launcher__title">{text::profile()}</h2>
+                    <p class="launcher__user">{text::signed_in_as()} " " <strong>{{
+                        let user = user.clone();
+                        move || {
+                            revision.track();
+                            user.parse::<ordo_core::UserId>().map_or_else(|_| user.clone(), |id| crate::shell::profile::display_name(core, &id))
+                        }
+                    }}</strong> " (" {user.clone()} ")"</p>
+                    <p id="my-roles">{text::my_roles()} ": " {my_roles}</p>
+                    // [impl->dsn~profile-page~2]
+                    // Short (ADR-0100): the appearance one tap away at dusk, the rest on the
+                    // profile page.
+                    <AppearanceChoice theme name="appearance" />
+                    <a id="profile-settings" class="button" href=nav::Route::view("person.devices", "profile").to_path()
+                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.devices", "profile"))(ev) }>{text::profile_settings()}</a>
+                    <a id="my-devices" class="button" href=nav::Route::view("person.devices", "devices").to_path()
+                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.devices", "devices"))(ev) }>{text::my_devices()}</a>
+                    <button id="change-incident" type="button" class="button"
+                        on:click=move |_| on_change_incident.with_value(|f| f())>{text::change_incident()}</button>
+                    <button id="sign-out" type="button" class="button" on:click=move |_| unpair(())>{text::unpair()}</button>
+                </Disclosure>
+            </div>
+        </header>
+        // [impl->dsn~compact-navigation~4]
+        // A workspace with one view has no list of views (ADR-0103): the page takes the
+        // rail's width, and phones show no bar (the menu is at the mark, ADR-0113).
+        <div class="layout" class:layout--single=move || {
+            revision.track();
+            current.get().and_then(nav::workspace).is_some_and(|w| allowed_views(core, w).len() <= 1)
+        }>
+            <div class="navigation">
+              <div class="navigation__inner">
                 <nav class="views" aria-label=text::views()>
                     {move || {
                         // Views follow permissions, which change with the roles.
@@ -1163,7 +1133,7 @@ fn Workspace(
                                                 title=(v.label)()
                                             >
                                                 <Icon name=v.icon />
-                                                // [impl->dsn~compact-navigation~3]
+                                                // [impl->dsn~compact-navigation~4]
                                                 // One name, as in the header (ADR-0103).
                                                 <span class="views__label">{(v.label)()}</span>
                                             </a>
@@ -1236,7 +1206,7 @@ fn when_shown(id: &str, f: impl Fn(web_sys::HtmlElement) + 'static) {
         }
     };
     let Some(el) = find() else { return };
-    // [impl->dsn~record-overview~3]
+    // [impl->dsn~record-overview~4]
     // [impl->dsn~page-tabs~5]
     // Inside a hidden part (a tab not chosen): that tab shows first.
     let hidden = el.offset_parent().is_none();
@@ -1335,7 +1305,7 @@ pub(crate) fn click(id: &str) {
 }
 
 /// Connection and outbox state, as text (OFF-5).
-// [impl->dsn~compact-navigation~3]
+// [impl->dsn~compact-navigation~4]
 // [impl->dsn~ui-texts~3]
 /// The person's language (I18N-1, ADR-0100): "Automatisch" follows the browser; a choice
 /// follows the person to every device. Each language is named in itself. The page reloads
@@ -1381,7 +1351,7 @@ pub(crate) fn LanguageSelect(core: Handle) -> impl IntoView {
     }
 }
 
-// [impl->dsn~profile-page~1]
+// [impl->dsn~profile-page~2]
 /// The device's settings and actions, for the person's menu and the profile page (a
 /// Leptos context provided by the workspace).
 #[derive(Clone, Copy)]
@@ -1412,35 +1382,29 @@ pub(crate) fn my_roles(core: Handle) -> String {
         )
 }
 
-// [impl->dsn~profile-page~1]
-/// The appearance as radio chips in the person's menu: Auto follows the device's light or
-/// dark setting, Tag and Nacht fix it (ADR-0100). High contrast is on the profile page.
+// [impl->dsn~profile-page~2]
+// [impl->dsn~choice-control~1]
+/// The appearance in the person's menu, one tap away at dusk (ADR-0100): all four themes in
+/// one row of segments, the same as on the profile page (ADR-0112). Auto follows the
+/// device's light or dark setting; the others fix it.
 #[component]
-fn AppearanceChips(theme: RwSignal<String>) -> impl IntoView {
-    let options = text::THEMES[..3].to_vec();
+fn AppearanceChoice(theme: RwSignal<String>, name: &'static str) -> impl IntoView {
     view! {
-        <fieldset class="choices appearance-chips">
-            <legend>{text::appearance()}</legend>
-            {options
-                .into_iter()
-                .map(|(id, label)| {
-                    view! {
-                        <label class="choice chip">
-                            <input type="radio" name="appearance" prop:checked=move || theme.get() == id
-                                on:change=move |_| {
-                                    apply_theme(id);
-                                    theme.set(id.to_owned());
-                                } />
-                            {label}
-                        </label>
-                    }
-                })
-                .collect_view()}
-        </fieldset>
+        <crate::shell::ui::RadioChips legend=text::appearance() name segments=true
+            options=themes() value=theme short=text::theme_short
+            on_change=Callback::new(|id: String| apply_theme(&id)) />
     }
 }
 
-// [impl->dsn~profile-page~1]
+/// The themes as choices.
+fn themes() -> Vec<(String, String)> {
+    text::THEMES
+        .iter()
+        .map(|(id, label)| ((*id).to_owned(), (*label).to_owned()))
+        .collect()
+}
+
+// [impl->dsn~profile-page~2]
 /// *Profil – Ich*: what follows the person to all their devices.
 #[component]
 pub(crate) fn ProfileMe(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
@@ -1468,7 +1432,7 @@ pub(crate) fn ProfileMe(core: Handle, revision: RwSignal<u64>) -> impl IntoView 
     }
 }
 
-// [impl->dsn~profile-page~1]
+// [impl->dsn~profile-page~2]
 /// *Profil – Dieses Gerät*: what applies to everyone using this device, kept on it.
 #[component]
 pub(crate) fn ProfileDevice() -> impl IntoView {
@@ -1489,11 +1453,14 @@ pub(crate) fn ProfileDevice() -> impl IntoView {
         <section class="card profile-part" aria-labelledby="profile-device-title">
             <h2 id="profile-device-title">{text::profile_device()}</h2>
             <p class="hint">{text::profile_device_hint()}</p>
-            <div class="field">
-                <SettingSelect id="theme" label=text::appearance() options=&*text::THEMES value=theme apply=apply_theme />
+            // [impl->dsn~choice-control~1]
+            <div id="theme" class="field">
+                <AppearanceChoice theme name="theme" />
             </div>
-            <div class="field">
-                <SettingSelect id="hand" label=text::hand() options=&*text::HANDS value=hand apply=apply_hand />
+            <div id="hand" class="field">
+                <crate::shell::ui::RadioChips legend=text::hand() name="hand" segments=true
+                    options=text::HANDS.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned())).collect()
+                    value=hand on_change=Callback::new(|id: String| apply_hand(&id)) />
             </div>
             <fieldset class="field profile-part__group">
                 <legend>{text::keymap()}</legend>
@@ -1553,7 +1520,7 @@ fn ConnectionStatus(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             )
         })
     });
-    // [impl->dsn~header-layout~4]
+    // [impl->dsn~header-layout~5]
     // An input sent at once is not shown as sending: only one still unsent after a moment
     // turns the icon, so the header stays still while working online (feedback of
     // 2026-11-29).

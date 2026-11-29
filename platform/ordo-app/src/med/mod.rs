@@ -147,7 +147,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
         }
         // [impl->dsn~page-tabs~5]
         ("command.lead", "transports") => transports::transport_sections(core, revision),
-        // [impl->dsn~profile-page~1]
+        // [impl->dsn~profile-page~2]
         // The triage aid of this device, for those who triage (PAT-11, ADR-0100).
         ("person.devices", "profile") if crate::core::granted(core, ordo_med_patients::COMPARTMENT) => {
             vec![(

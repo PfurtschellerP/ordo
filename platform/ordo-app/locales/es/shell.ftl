@@ -268,6 +268,9 @@ theme-auto = Automático
 theme-day = Día
 theme-night = Noche
 theme-high-contrast = Alto contraste
+# Short forms where four themes share one row (ADR-0112); the full name stays the name.
+theme-auto-short = Auto
+theme-high-contrast-short = Contraste
 hand-right = mano derecha
 hand-left = mano izquierda
 

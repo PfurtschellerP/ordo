@@ -97,23 +97,26 @@ Tags: should, quality, m6
 Needs: dsn
 
 #### UX-11 — Header and reach for both hands
-`req~ux-11~2`
+`req~ux-11~3`
 
-ORDO shall show its header as one slim row: on wide screens the menu (with ORDO's mark), the path of the page and the incident, then search, attention, connection state and the signed-in person as icons with their names as tooltips; on phones the mark, the view's name and those icons, with the menu in the bottom bar. The person's settings shall be in a menu of their own. When a person chooses left-handed use on a device, ORDO shall put the menu of the bottom bar at its left end on that device.
+ORDO shall show its header as one slim row: the menu at ORDO's mark, in the same place and with the same panel on every device; on wide screens the path of the page and the incident, on phones the view's name; then search, attention, connection state and the signed-in person as icons with their names as tooltips. The person's settings shall be in a menu of their own. When a person chooses left-handed use on a device, ORDO shall mirror the order of the bottom bar on that device.
 
-Tags: should, quality, m16, m55, m77
+Rationale: the phone's menu in the bottom bar looked and sat differently from the
+header's ([ADR-0113](../adr/0113-one-main-menu.md)).
+
+Tags: should, quality, m16, m55, m77, m87
 
 Needs: dsn
 
 #### UX-12 — Compact navigation on phones
-`req~ux-12~3`
+`req~ux-12~4`
 
-ORDO shall show every view with an icon and its one name, the same in the rail, the bottom bar and the header, no two views with the same name, and at most four views plus the menu in the bottom bar; where a workspace has one view, ORDO shall show no list of views; on every screen ORDO shall show the connection state as an icon whose shape tells the state and whose colour repeats it, with the number of unsent inputs, and the full state when the person opens it; errors stay visible.
+ORDO shall show every view with an icon and its one name, the same in the rail, the bottom bar and the header, no two views with the same name, and only views in the bottom bar, at most five; where a workspace has one view, ORDO shall show no list of views; on every screen ORDO shall show the connection state as an icon whose shape tells the state and whose colour repeats it, with the number of unsent inputs, and the full state when the person opens it; errors stay visible.
 
 Rationale: a short label in the bar beside a longer name in the header confused
 ([ADR-0103](../adr/0103-one-name-per-view-and-navigation-rules.md)).
 
-Tags: should, quality, m16, m78
+Tags: should, quality, m16, m78, m87
 
 Needs: dsn
 
@@ -193,6 +196,21 @@ Rationale: the bell could not say how urgent something was nor tell about what h
 once ([ADR-0107](../adr/0107-notification-centre.md)).
 
 Tags: should, quality, m82
+
+Needs: dsn
+
+#### UX-20 — Choosing one of a few
+`req~ux-20~1`
+
+Where a person chooses one of a few options, ORDO shall show all of them at once in one
+control, each the size of a touch target, with the chosen one marked by more than colour,
+and shall keep the native semantics of a group of radio buttons with its name.
+
+Rationale: plain radio buttons, radio buttons in chips and selects for the same kind of
+choice looked like forms and were small to hit
+([ADR-0112](../adr/0112-one-control-for-one-of-a-few.md)).
+
+Tags: should, quality, m86
 
 Needs: dsn
 

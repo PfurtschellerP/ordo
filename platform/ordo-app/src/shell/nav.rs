@@ -239,7 +239,7 @@ mod tests {
     /// bottom bar on phones (ADR-0049).
     const MAX_VIEWS: usize = 4;
 
-    // [utest->dsn~compact-navigation~3]
+    // [utest->dsn~compact-navigation~4]
     #[test]
     fn every_workspace_fits_the_bottom_bar_and_every_view_has_an_icon() {
         for w in workspaces() {
@@ -285,7 +285,7 @@ mod tests {
         assert_eq!(Route::from_path("/a/b/%FF"), None);
     }
 
-    // [utest->dsn~compact-navigation~3]
+    // [utest->dsn~compact-navigation~4]
     /// One name, one view (ADR-0103): no two views share a name in any language, so "Transporte"
     /// never means two places.
     #[test]

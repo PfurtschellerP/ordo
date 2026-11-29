@@ -1763,11 +1763,43 @@ colours the frame uses the system colours.
 
 Covers:
 
-* [req~ux-11~2](../requirements/07-quality.md#ux-11--header-and-reach-for-both-hands)
+* [req~ux-11~3](../requirements/07-quality.md#ux-11--header-and-reach-for-both-hands)
 
 Needs: impl, itest
 
 Tags: should, m83
+
+#### Choice control
+`dsn~choice-control~1`
+
+Choosing one of a few is one component, *Auswahl* (`shell::ui::RadioChips`,
+[ADR-0112](../adr/0112-one-control-for-one-of-a-few.md)), in two forms:
+
+* **Segments** for up to four short options, as one bar: *Darstellung* (Auto · Tag ·
+  Nacht · Kontrast, in the person's menu and on the profile page), *Bedienung mit*, the
+  kind of a new Auftrag, the Einsatzmittel's filter and the kind of a new one. A long word
+  wraps within its segment.
+* **Chips** for more options or longer words, wrapping: *Übermittelt*, the kind of an
+  order, a form's choice fields, the transport's type and priority, the units' type in
+  *Lage*.
+
+Underneath are native radio buttons in a `fieldset` with its `legend`, unseen but
+focusable: one tab stop, arrow keys, the group's name read out, no ARIA roles. The whole
+chip or segment is the target, at least the touch target high; the focus ring is drawn
+around it. The chosen one is filled with the primary action's colours, bold and has a
+check mark (a CSS mask, not read out), never colour alone. Short forms (*Auto*,
+*Kontrast*) keep the full name (*Automatisch*, *Hoher Kontrast*) as accessible name and
+tooltip. A select stays above six options or for lists not known in advance (language,
+hospital); triage keeps its own buttons, the kind of a handover its cards with a
+description, and on/off settings their check boxes.
+
+Covers:
+
+* [req~ux-20~1](../requirements/07-quality.md#ux-20--choosing-one-of-a-few)
+
+Needs: impl, itest
+
+Tags: should, m86
 
 #### Icon rules
 `dsn~icon-rules~1`

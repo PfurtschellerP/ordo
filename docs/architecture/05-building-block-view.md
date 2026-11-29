@@ -1415,13 +1415,21 @@ Needs: impl, utest, itest
 Tags: must, m6
 
 #### Record overview
-`dsn~record-overview~3`
+`dsn~record-overview~4`
 
 The record page ([concept](https://claude.ai/artifact/DuACJqM6EXsZKuXRh81xd6), agreed with
 the product owner on 2026-11-20, [ADR-0088](../adr/0088-record-overview-from-the-profile.md))
 has a header, a bar of quick actions and four tabs (WAI-ARIA tabs pattern,
 `shell::ui::TabList`). The header does not stick to the top of the screen: a bar over the
 page would hide focused controls (WCAG 2.4.11); the tabs keep each part short instead.
+
+The record is drawn as a file ([ADR-0111](../adr/0111-the-patient-record-as-a-file.md)):
+the tabs are index tabs on the top edge of one sheet, which carries the header, the quick
+actions and the chosen part; two faint sheets behind it are decorative. The chosen tab is
+joined to the sheet, with a thick top edge and bold text, so it is never told by colour
+alone. Where the record is narrow the tabs share its width and close up; the short labels
+show only where the full ones still do not fit, which the app measures
+(`ResizeObserver`), so it holds in every language. The full name stays the accessible name.
 
 * **Header:** tag and triage category (badge with colour, label and shape) on one line,
   the fields the profile marks for the header (`header`, e.g. name, age, allergies), who
@@ -1442,8 +1450,8 @@ page would hide focused controls (WCAG 2.4.11); the tabs keep each part short in
   (the first form with header fields) shows the photo's preview, if there is one. On phones
   the tiles stand in one column and number values two per row.
 * **Verlauf:** the timeline ([Record timeline](#record-timeline)).
-* **Dokumentation** ("Doku" where the record is narrow: on phones, or beside the list;
-  a container query): place, photo, triage, orders and every form.
+* **Dokumentation** ("Doku" where the full labels do not fit): place, photo, triage,
+  orders and every form.
 * **Übergabe:** the way and the handover ([Patient handover](#patient-handover)), the
   discharge and the transport request.
 
@@ -1456,7 +1464,7 @@ Covers:
 
 Needs: impl, utest, itest
 
-Tags: must, m67
+Tags: must, m67, m85
 
 #### Patient holder
 `dsn~patient-holder~1`
@@ -1826,7 +1834,7 @@ Needs: impl, utest, itest
 Tags: must, m73, m75
 
 #### Profile page
-`dsn~profile-page~1`
+`dsn~profile-page~2`
 
 *Person – Profil* (`person.devices/profile`, before *Geräte*;
 [ADR-0100](../adr/0100-profile-page-and-language-per-person.md)) has two parts, side by
@@ -1837,14 +1845,15 @@ applies:
   ORG-7), *Sprache* (automatic, or one of the languages named in itself; see
   [UI texts](#ui-texts)), and the roles in this incident.
 * **Dieses Gerät** – for everyone using it: *Erscheinungsbild* (Auto, Tag, Nacht, hoher
-  Kontrast), *Bedient mit* (hand), *Vim-Tasten verwenden* (a check box,
+  Kontrast) and *Bedient mit* (hand) as segments, *Vim-Tasten verwenden* (a check box,
   [ADR-0090](../adr/0090-vim-keys-for-the-whole-app.md)) with the shortcut list, the triage aid (Med
   package, place 30; PAT-11, recorded with every triage, so it stays in the registration
   too), and *Abmelden*, which unpairs the device and says that it must be paired again.
 
 Everything of *Dieses Gerät* is kept on the device and works offline. The person's menu
-keeps who is signed in, the roles in this incident, the appearance as radio chips
-(*Auto · Tag · Nacht*) and the links *Profil und Einstellungen*, *Meine Geräte*, *Einsatz
+keeps who is signed in, the roles in this incident, the appearance with all four themes in
+one row (*Auto · Tag · Nacht · Kontrast*, the same control as on the profile page,
+[Choice control](08-concepts.md#choice-control)) and the links *Profil und Einstellungen*, *Meine Geräte*, *Einsatz
 wechseln* and *Abmelden*.
 
 Covers:
@@ -1928,21 +1937,22 @@ Needs: impl, itest
 Tags: must, m5
 
 #### Header and profile menu
-`dsn~header-layout~4`
+`dsn~header-layout~5`
 
 The header is one row of 48 pixels ([ADR-0102](../adr/0102-building-blocks-screen-space-and-calm-pages.md)):
 at the left the menu button, ORDO's mark (the ring and centre of the app icon, without its
-tile, in the text colour, so it follows the theme) with the word ORDO, "Menü" as its
-accessible name and tooltip; then the path of the page, workspace › view ("Führung ›
+tile, in the text colour, so it follows the theme) with the word ORDO and a "▾", "Menü" as
+its accessible name and tooltip. It is the one main menu on every device, in the same
+place and with the same panel, which names the incident where the header has no room for
+it ([ADR-0113](../adr/0113-one-main-menu.md)); then the path of the page, workspace › view ("Führung ›
 Lage"), and the incident's name in small type, cut with "…" where narrow and whole as its
 tooltip. At the right, icon buttons only, each with its name as accessible name and
 tooltip: search (⌘K/Ctrl+K in the tooltip), the bell with its number, the connection state
 (its shape and colour, the number of unsent inputs), the person's picture. The rail is 72
 pixels: each view's icon with its short label under it, as in the bottom bar. Up to 48 rem
-the header shows the mark alone and the view's name, the search, bell, connection and
-picture; the menu button of the header is hidden and the one in the bottom bar shown. Both
-buttons control the same panel (`aria-controls`, `aria-expanded`), and only the visible one
-is in the accessibility tree. The person's button opens the profile menu with who is signed
+the header shows the menu button with the mark and "▾" only, the view's name, the search,
+bell, connection and picture; the menu's panel hangs from the header inside its edges. The
+button controls the panel (`aria-controls`, `aria-expanded`). The person's button opens the profile menu with who is signed
 in, the roles, the appearance and the ways to the profile page, the person's devices,
 another incident and signing out ([Profile page](#profile-page)). Escape closes either menu
 and returns the focus to its button; a click or tap anywhere outside a menu, its buttons
@@ -1951,16 +1961,16 @@ state's menu behaves the same. The header stays still while people work (feedbac
 2026-11-29): each part is redrawn only when what it shows changes (the picture, a number,
 the state), and an input sent at once is not shown as sending; only one still unsent after
 1.5 seconds turns the connection icon. Handedness ("right" by default, or "left") is kept on the
-device like the theme and set as `data-hand` on `<html>`; with "left", the bottom bar puts
-the menu first.
+device like the theme and set as `data-hand` on `<html>`; with "left", the bottom bar's
+order is mirrored; the menu stays at the mark.
 
 Covers:
 
-* [req~ux-11~2](../requirements/07-quality.md#ux-11--header-and-reach-for-both-hands)
+* [req~ux-11~3](../requirements/07-quality.md#ux-11--header-and-reach-for-both-hands)
 
 Needs: impl, itest
 
-Tags: should, m16, m55, m77
+Tags: should, m16, m55, m77, m87
 
 #### Building blocks
 `dsn~building-blocks~1`
@@ -1999,7 +2009,7 @@ Needs: impl, itest
 Tags: should, m77
 
 #### Compact navigation
-`dsn~compact-navigation~3`
+`dsn~compact-navigation~4`
 
 Every view has an icon (Lucide, `design/assets/icons/lucide`, ISC) above its name in the
 rail and the bottom bar, as on the platforms people know (Material navigation bar and
@@ -2007,10 +2017,13 @@ rail, iOS tab bar): the same icon in both places, never an icon alone. A view ha
 the same in the rail, the bar, the header's path and the palette; no two views share one
 in any language, so the crew's views are *Meine Transporte* and *Meine Patienten*
 ([ADR-0103](../adr/0103-one-name-per-view-and-navigation-rules.md)). A workspace with one
-view shows no list of views: the page takes the rail's width, the phone's bar keeps the
-menu. The sections of one item (the patient record's *Übersicht · Verlauf · Doku ·
-Übergabe*) are a segmented switch, so they never read as a further level of tabs; choices
-about a list (which UHS, scanning a handover) stand in one row above it. A workspace has at most four views, so the bar holds five places with the menu; unit
+view shows no list of views: the page takes the rail's width, and the phone shows no bar.
+The bottom bar holds only views; the menu is at ORDO's mark in the header on every device
+([ADR-0113](../adr/0113-one-main-menu.md)). The sections of one item (the patient record's *Übersicht · Verlauf · Doku ·
+Übergabe*) are index tabs on its sheet ([Record overview](#record-overview),
+[ADR-0111](../adr/0111-the-patient-record-as-a-file.md)), so they never read as a further
+level of the page's tabs; choices
+about a list (which UHS, scanning a handover) stand in one row above it. A workspace has at most four views, so the bar holds them all, with room for a fifth; unit
 tests check every workspace and every name. On every screen the connection state is a disclosure button:
 an icon whose shape differs per state and whose colour repeats it — connected and all
 sent (green), sending or connecting (blue), offline (amber: inputs are kept, not lost) —
@@ -2022,11 +2035,11 @@ do icons, history lists, action buttons and choice chips.
 
 Covers:
 
-* [req~ux-12~3](../requirements/07-quality.md#ux-12--compact-navigation-on-phones)
+* [req~ux-12~4](../requirements/07-quality.md#ux-12--compact-navigation-on-phones)
 
 Needs: impl, utest, itest
 
-Tags: should, m16, m78
+Tags: should, m16, m78, m85, m87
 
 #### Person suggestions
 `dsn~person-suggestions~1`

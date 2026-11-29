@@ -115,5 +115,8 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0108](0108-accent-per-package-in-the-frame.md) | An accent per package, in the frame only | accepted | 2026-11-28 |
 | [0109](0109-placing-a-position-under-another.md) | Placing a position under another | accepted | 2026-11-29 |
 | [0110](0110-tactical-signs-in-the-command-structure.md) | Tactical signs in the command structure, in one colour | accepted | 2026-11-29 |
+| [0111](0111-the-patient-record-as-a-file.md) | The patient record as a file | accepted | 2026-11-29 |
+| [0112](0112-one-control-for-one-of-a-few.md) | One control for choosing one of a few | accepted | 2026-11-29 |
+| [0113](0113-one-main-menu.md) | One main menu on every device | accepted | 2026-11-29 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

@@ -176,12 +176,12 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator(".undo-bar"), "a removal offers to undo").toContainText("Sammelstelle entfernt.");
     await dora.getByRole("button", { name: "Rückgängig" }).click();
     await expect(dora.locator(".undo-bar"), "undone, the bar goes").not.toContainText("Sammelstelle");
-    await dora.locator("#gallery-theme").selectOption("night");
+    await dora.locator("#gallery-theme").getByRole("radio", { name: "Nacht" }).check();
     await expect(dora.locator("html"), "the switch shows the theme").toHaveAttribute("data-theme", "night");
     await shot(dora, "gallery-night");
-    await dora.locator("#gallery-theme").selectOption("high-contrast");
+    await dora.locator("#gallery-theme").getByRole("radio", { name: "Hoher Kontrast" }).check();
     await shot(dora, "gallery-high-contrast");
-    await dora.locator("#gallery-theme").selectOption("day");
+    await dora.locator("#gallery-theme").getByRole("radio", { name: "Tag" }).check();
     await shot(dora, "gallery");
     await audit(dora, "Component gallery");
     await dora.getByRole("link", { name: "Zurück" }).click();
@@ -529,12 +529,24 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(anna.locator("#f-history-allergies"), "unsaved input is still there").toHaveValue("Penicillin");
     await saveForm(anna, "history");
 
-    // [itest->dsn~record-overview~3]
+    // [itest->dsn~record-overview~4]
     // EPCR-14: the record opens on its overview; the header keeps the essentials in view.
     await openView(anna, "Behandlungsplätze");
     await openView(anna, "Patienten");
     await openRecord(anna, "DE-0044", "Übersicht");
     const header = anna.locator(".record__header");
+    // ADR-0111: the record as a file: index tabs on one sheet with the patient's head, the
+    // chosen tab joined to it and bold; where there is room the full labels.
+    await expect(anna.locator(".record__sheet .record__header"), "the head on the sheet").toBeVisible();
+    const chosenTab = anna.getByRole("tab", { name: "Übersicht", exact: true });
+    await expect(chosenTab).toHaveAttribute("aria-selected", "true");
+    await expect(chosenTab).toHaveCSS("font-weight", "700");
+    const [tabBottom, sheetTop] = await anna.evaluate(() => [
+      document.querySelector(".tabs--file [aria-selected=true]")!.getBoundingClientRect().bottom,
+      document.querySelector(".record__sheet")!.getBoundingClientRect().top,
+    ]);
+    expect(Math.abs(tabBottom - sheetTop), "the chosen tab joined to the sheet").toBeLessThanOrEqual(2);
+    await expect(anna.getByRole("tab", { name: "Dokumentation", exact: true }).locator(".tabs__short"), "room: the full label").toBeHidden();
     await expect(header.locator(".record__facts"), "the profile's header fields").toContainText("Mustermann");
     await expect(header.locator(".record__facts"), "allergies always in view").toContainText("Allergien");
     await expect(header.locator(".record__where"), "where the patient is").toContainText("UHS Eingang · Platz 2");
@@ -1056,27 +1068,21 @@ test("ORDO in the browser", async ({ browser }) => {
     await shot(anna, "med-day");
   });
 
-  await test.step("on phones, views and menu are at the bottom", async () => {
+  await test.step("on phones, the views are at the bottom, the menu at the mark", async () => {
     await anna.setViewportSize({ width: 390, height: 844 });
     await settle(anna);
-    const [barBottom, viewportHeight, menuInBar] = await anna.evaluate(() => {
-      const n = document.querySelector(".navigation")!.getBoundingClientRect();
-      const m = document.getElementById("launcher-bar-button")!.getBoundingClientRect();
-      return [Math.round(n.bottom), innerHeight, m.top >= n.top && m.bottom <= n.bottom];
-    });
-    expect(barBottom, "the bar sits at the bottom").toBe(viewportHeight);
-    expect(menuInBar, "the menu is in the bar").toBe(true);
-    // [itest->dsn~header-layout~4]
-    await expect(anna.getByRole("button", { name: "Menü – Arbeitsbereich wechseln" }), "exactly one menu button: the one in the bar").toHaveCount(1);
-    await expect(anna.locator("#launcher-button"), "the header's menu button is hidden on phones").toBeHidden();
-    const menuAtEnd = () =>
-      anna.evaluate(() => {
-        const m = document.getElementById("launcher-bar-button")!.getBoundingClientRect();
-        const v = [...document.querySelectorAll(".views__item")].map((e) => e.getBoundingClientRect());
-        return [v.every((r) => r.right <= m.left + 1), v.every((r) => r.left >= m.right - 1)];
-      });
-    expect(await menuAtEnd(), "right-handed: the menu at the right end").toEqual([true, false]);
-    // [itest->dsn~compact-navigation~3]
+    const barBottom = await anna.evaluate(() => Math.round(document.querySelector(".navigation")!.getBoundingClientRect().bottom));
+    expect(barBottom, "the bar sits at the bottom").toBe(await anna.evaluate(() => innerHeight));
+    // [itest->dsn~header-layout~5]
+    // ADR-0113: one main menu on every device, at ORDO's mark; the bar holds only views.
+    await expect(anna.getByRole("button", { name: "Menü – Arbeitsbereich wechseln" }), "exactly one menu button").toHaveCount(1);
+    await expect(anna.locator("#launcher-button"), "at the mark in the header, on phones too").toBeVisible();
+    await expect(anna.locator(".navigation button"), "nothing but views in the bar").toHaveCount(0);
+    const viewsOrder = () =>
+      anna.evaluate(() => [...document.querySelectorAll(".navigation .views__item")].map((e) => Math.round(e.getBoundingClientRect().left)));
+    const rightHanded = await viewsOrder();
+    expect(rightHanded, "right-handed: the views in reading order").toEqual([...rightHanded].sort((a, b) => a - b));
+    // [itest->dsn~compact-navigation~4]
     await expect(anna.locator(".navigation .views__item .icon svg"), "icons above the labels in the bar").toHaveCount(3); // Patienten, Anordnungen, Behandlungsplätze
     const [iconTop, labelTop] = await anna.evaluate(() => {
       const item = document.querySelector(".navigation .views__item")!;
@@ -1091,52 +1097,48 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.keyboard.press("Escape");
     await expect(anna.locator("#connection-panel")).toBeHidden();
     await expect(connection, "focus returns to it").toBeFocused();
-    // [itest->dsn~header-layout~4]
+    // [itest->dsn~header-layout~5]
     // ADR-0102: on phones too one slim row: ORDO's mark, the view, then the icons.
     const headerRows = await anna.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      const [mark, title, search, connection, person, bar] = [".app-header__mark", ".app-header__title", "#palette-button", "#connection-button", "#profile-button", ".app-header"].map(box);
+      const [mark, title, search, connection, person, bar] = ["#launcher-button", ".app-header__title", "#palette-button", "#connection-button", "#profile-button", ".app-header"].map(box);
       const sameRow = (a: DOMRect, b: DOMRect) => a.top < b.bottom && a.bottom > b.top;
       return [sameRow(mark, person) && sameRow(title, person) && sameRow(search, person) && sameRow(connection, person), bar.height <= 64];
     });
     expect(headerRows, "mark, view, search, connection and person in one slim row").toEqual([true, true]);
     await openProfile(anna, "Dieses Gerät");
-    await anna.locator("#hand").selectOption({ label: "linker Hand" });
+    // [itest->dsn~choice-control~1]
+    await anna.locator("#hand").getByRole("radio", { name: "linker Hand" }).check();
     await expect(anna.locator("html"), "left-handed use is kept on the device").toHaveAttribute("data-hand", "left");
     await audit(anna, "Profile page (phone)");
     await anna.goBack();
-    expect(await menuAtEnd(), "left-handed: the menu at the left end").toEqual([false, true]);
+    expect(await viewsOrder(), "left-handed: the bar's order mirrored").toEqual([...rightHanded].reverse());
     await shot(anna, "med-phone-left", false);
     await openProfile(anna, "Dieses Gerät");
-    await anna.locator("#hand").selectOption({ label: "rechter Hand" });
+    await anna.locator("#hand").getByRole("radio", { name: "rechter Hand" }).check();
     await anna.goBack();
-    expect(await menuAtEnd()).toEqual([true, false]);
+    expect(await viewsOrder()).toEqual(rightHanded);
     await anna.evaluate(() => window.scrollTo(0, 0));
     // Feedback of 2026-11-22: a label on two lines ("Behandlungsplätze") keeps the bar even.
     const iconTops = await anna.evaluate(() =>
-      [...document.querySelectorAll(".navigation :is(.views__item, .launcher__button) > .icon")].map((i) => Math.round(i.getBoundingClientRect().top)));
+      [...document.querySelectorAll(".navigation .views__item > .icon")].map((i) => Math.round(i.getBoundingClientRect().top)));
     expect(new Set(iconTops).size, `the bar's icons in one row: ${iconTops}`).toBe(1);
     await shot(anna, "med-phone", false);
-    await anna.locator("#launcher-bar-button").click();
-    const [sheetBottom, barTop, sheetTop] = await anna.evaluate(() => {
-      const p = document.getElementById("launcher-panel")!.getBoundingClientRect();
-      const n = document.querySelector(".navigation")!.getBoundingClientRect();
-      return [Math.round(p.bottom), Math.round(n.top), Math.round(p.top)];
-    });
-    expect(sheetBottom, "the menu opens upwards above the bar").toBeLessThanOrEqual(barTop + 1);
-    expect(sheetTop).toBeGreaterThan(0);
-    // With larger text (WCAG 1.4.4) the bar grows; the menu must still sit above it.
-    const atLargeText = await anna.evaluate(() => {
-      document.documentElement.style.fontSize = "150%";
-      const p = document.getElementById("launcher-panel")!.getBoundingClientRect();
-      const n = document.querySelector(".navigation")!.getBoundingClientRect();
-      const result = [Math.round(p.bottom), Math.round(n.top)];
-      document.documentElement.style.fontSize = "";
-      return result;
-    });
-    expect(atLargeText[0], "at 150 % text size the menu still opens above the bar").toBeLessThanOrEqual(atLargeText[1] + 1);
+    await anna.locator("#launcher-button").click();
+    await expect(anna.locator("#launcher-panel"), "the same panel, naming the incident").toContainText("Sanitätsdienst");
+    // It hangs from the header, inside the screen, also with larger text (WCAG 1.4.4).
+    const panelPlace = () =>
+      anna.evaluate(() => {
+        const p = document.getElementById("launcher-panel")!.getBoundingClientRect();
+        const h = document.querySelector(".app-header")!.getBoundingClientRect();
+        return [p.top >= h.bottom - 1, p.left >= 0 && p.right <= innerWidth];
+      });
+    expect(await panelPlace(), "below the header, within the screen").toEqual([true, true]);
+    await anna.evaluate(() => (document.documentElement.style.fontSize = "150%"));
+    expect(await panelPlace(), "at 150 % text size too").toEqual([true, true]);
+    await anna.evaluate(() => (document.documentElement.style.fontSize = ""));
     await shot(anna, "launcher-phone", false);
-    await anna.locator("#launcher-bar-button").click();
+    await anna.locator("#launcher-button").click();
     // Feedback of 2026-11-22: on phones a category's boxes sit below it, with a gap.
     await openView(anna, "Behandlungsplätze");
     const strip = anna.locator(".places__strip").first();
@@ -1144,14 +1146,17 @@ test("ORDO in the browser", async ({ browser }) => {
     expect(boxesBox!.y - (badgeBox!.y + badgeBox!.height), "a gap between the category and its boxes").toBeGreaterThanOrEqual(6);
     await shot(anna, "places-phone", false);
     await openView(anna, "Patienten");
-    // [itest->dsn~record-overview~3]
-    // The record on phones (concept 2026-11-19, feedback of 2026-11-22): short tab labels;
-    // the bottom bar stays as on every page, and the quick actions open from a floating
-    // button within thumb reach.
+    // [itest->dsn~record-overview~4]
+    // The record on phones (concept 2026-11-19, feedback of 2026-11-22): the bottom bar
+    // stays as on every page, and the quick actions open from a floating button within
+    // thumb reach. ADR-0111: the index tabs share the width; where the full labels do not
+    // fit, the short one shows, the full name staying its name.
     await openRecord(anna, "DE-0044", "Übersicht");
-    await expect(anna.getByRole("tab", { name: "Doku", exact: true }), "a short label for Dokumentation").toBeVisible();
+    const docTab = anna.getByRole("tab", { name: "Dokumentation", exact: true });
+    await expect(docTab.locator(".tabs__short"), "a short label for Dokumentation, the full one its name").toBeVisible();
+    await expect(anna.locator(".record .tabs--file"), "where it does not fit").toHaveClass(/tabs--short/);
     await expect(anna.locator(".navigation .views"), "the views stay in the bar").toBeVisible();
-    await expect(anna.locator("#launcher-bar-button"), "and the menu").toBeVisible();
+    await expect(anna.locator("#launcher-button"), "and the menu at the mark").toBeVisible();
     await expect(anna.locator(".connection"), "the connection state stays (UX-12)").toBeVisible();
     const tabs = (await anna.getByRole("tab", { name: "Übersicht", exact: true }).boundingBox())!;
     expect(tabs.y + tabs.height, "the tabs on the first screen").toBeLessThan(420);
@@ -1241,7 +1246,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.keyboard.press("Escape");
     await expect(ben.locator("#launcher-panel"), "Escape closes the menu").toBeHidden();
     await expect(ben.locator("#launcher-button"), "focus returns to the menu button").toBeFocused();
-    // [itest->dsn~header-layout~4]
+    // [itest->dsn~header-layout~5]
     const header = await ben.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const [menu, title, search, status, person, bar] = ["#launcher-button", ".app-header__title", "#palette-button", "#connection-button", "#profile-button", ".app-header"].map(box);
@@ -1258,7 +1263,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.locator("#launcher-button").click();
     await expect(ben.locator("#launcher-panel"), "the main menu lists workspaces only").not.toContainText("Gerät entkoppeln");
     await expect(ben.locator("#launcher-panel #theme")).toHaveCount(0);
-    await ben.locator("#main").click({ position: { x: 5, y: 5 } });
+    await ben.locator(".app-header__title").click();
     await expect(ben.locator("#launcher-panel"), "a click outside closes the menu").toBeHidden();
     await ben.locator("#connection-button").click();
     await expect(ben.locator("#connection-panel")).toBeVisible();
@@ -1272,16 +1277,29 @@ test("ORDO in the browser", async ({ browser }) => {
     const panel = ben.locator("#profile-panel");
     await expect(panel, "the person's menu says who is signed in").toContainText("Angemeldet als Ben Weber (ben@localhost)");
     await expect(ben.locator("#my-roles"), "the roles show only in the profile menu").toHaveText("Rollen: Einsatzleitung");
-    // [itest->dsn~profile-page~1]
+    // [itest->dsn~profile-page~2]
     // ADR-0100: the menu is short: the appearance one tap away, the rest on the profile page.
     await expect(panel.locator("#display-name, #hand, #language"), "no settings beyond the appearance").toHaveCount(0);
     await panel.getByRole("radio", { name: "Nacht" }).check();
     await expect(ben.locator("html"), "night at once").toHaveAttribute("data-theme", "night");
     await panel.getByRole("radio", { name: "Automatisch" }).check();
     await expect(ben.locator("html"), "Auto follows the device's setting").not.toHaveAttribute("data-theme", /./);
+    // [itest->dsn~choice-control~1]
+    // ADR-0112: all four themes in one row of segments, short where they share it; the
+    // chosen one filled with a check mark, the native radio unseen but focusable.
+    await expect(panel.locator(".segments .choice"), "the four themes, high contrast too").toHaveText([/^Auto/, /^Tag/, /^Nacht/, /^Kontrast/]);
+    await expect(panel.getByRole("radio", { name: "Hoher Kontrast" }), "its full name").toHaveCount(1);
+    const chosenTheme = panel.locator(".segments .choice:has(input:checked)");
+    await expect(chosenTheme).toHaveText(/^Auto/);
+    expect(await chosenTheme.evaluate((e) => getComputedStyle(e, "::before").getPropertyValue("mask-image") || getComputedStyle(e, "::before").getPropertyValue("-webkit-mask-image")), "a check mark, not colour alone").toContain("data:image/svg+xml");
+    await panel.getByRole("radio", { name: "Automatisch" }).focus();
+    await ben.keyboard.press("ArrowRight");
+    await expect(panel.getByRole("radio", { name: "Tag" }), "arrow keys move the choice").toBeChecked();
+    await expect(ben.locator("html")).toHaveAttribute("data-theme", "day");
+    await panel.getByRole("radio", { name: "Automatisch" }).check();
     await expect(panel.getByRole("link"), "and the ways on").toHaveText(["Profil und Einstellungen", "Meine Geräte"]);
     await expect(panel.getByRole("button", { name: "Abmelden" })).toBeVisible();
-    // [itest->dsn~compact-navigation~3]
+    // [itest->dsn~compact-navigation~4]
     await expect(ben.locator(".views__item .icon svg"), "every view has an icon in the rail").toHaveCount(4);
     const connection = ben.locator(".connection");
     await expect(connection, "the same connection button as on phones").toHaveClass(/connection--synced/);
@@ -1992,7 +2010,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.setViewportSize(narrow);
     const wide = ben.viewportSize()!;
     await ben.setViewportSize({ width: 390, height: 844 });
-    // [itest->dsn~compact-navigation~3]
+    // [itest->dsn~compact-navigation~4]
     // One name in the bar and the header (ADR-0103), and every label takes one line.
     const here = ben.locator("nav.views .views__item[aria-current=page]");
     await expect(here.locator(".views__label"), "the view's one name in the bar").toHaveText("Struktur");
@@ -2334,7 +2352,7 @@ test("ORDO in the browser", async ({ browser }) => {
   await test.step("the incident log: every change, corrections linked, only what each may read", async () => {
     await openWorkspace(ben, "Einsatztagebuch");
     await expect.poll(() => title(ben)).toContain("Einsatzleitung – Einsatztagebuch");
-    // [itest->dsn~compact-navigation~3]
+    // [itest->dsn~compact-navigation~4]
     await expect(ben.locator("nav.views"), "one view: no list of views (ADR-0103)").toBeHidden();
     const added = ben.locator(".log-entry", { hasText: "Einsatzmittel RTW 83/1 hinzugefügt" }).last();
     await expect(added, "LOG-1: each change with time, author and device").toContainText(/^\d\d:\d\d:\d\d/);
@@ -2463,7 +2481,7 @@ test("ORDO in the browser", async ({ browser }) => {
     const assignDialog = ben.locator("#task-assign-dialog");
     await expect(assignDialog.getByRole("heading"), "named for the Auftrag").toHaveText("Zuweisen: Patient: Bühne Nord, links");
     await audit(ben, "Assign dialog");
-    // [itest->dsn~header-layout~4]
+    // [itest->dsn~header-layout~5]
     // The header stays still on a change (feedback of 2026-11-29): its parts are the same
     // nodes afterwards, not drawn anew.
     const headerParts = ".app-header__title, #incident-name, .profile-menu__button .avatar, #connection-button svg, #attention-button svg";

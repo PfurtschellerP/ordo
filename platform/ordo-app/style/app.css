@@ -342,11 +342,11 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .app-header__end { flex: none; display: flex; align-items: center; gap: var(--ordo-space-2); }
-  .ordo-mark, .app-header__mark { display: inline-flex; flex: none; inline-size: 1.5rem; block-size: 1.5rem; color: var(--ordo-color-text-primary); }
-  .ordo-mark svg, .app-header__mark svg { inline-size: 100%; block-size: 100%; }
+  .ordo-mark { display: inline-flex; flex: none; inline-size: 1.5rem; block-size: 1.5rem; color: var(--ordo-color-text-primary); }
+  .ordo-mark svg { inline-size: 100%; block-size: 100%; }
   .launcher__brand { letter-spacing: 0.08em; }
-  .app-header__mark { display: none; }
-  .launcher__button.launcher__button--bar { display: none; }
+  /* The menu is at ORDO's mark on every device (ADR-0113); "▾" says it opens. */
+  .launcher__caret::before { content: "▾"; content: "▾" / ""; color: var(--ordo-color-text-secondary); }
   /* The person's name is the button's name; the picture is what shows. */
   .profile-menu__name {
     position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -359,7 +359,8 @@
     .app-header__heading { flex-wrap: nowrap; gap: var(--ordo-space-2); }
     .app-header__title:has(.app-header__view) .app-header__workspace,
     .app-header__title:has(.app-header__view) .app-header__sep { display: none; }
-    .app-header__mark { display: inline-flex; }
+    /* The mark and "▾" alone: the view's name follows. */
+    .launcher__button--header .launcher__brand { display: none; }
     /* The bell and the connection sit left of the person, so a panel hanging from them
        would leave the screen: on phones they hang from the header, inside its edges. */
     .app-header .attention, .app-header .connection { position: static; }
@@ -367,8 +368,11 @@
       top: 100%; left: var(--ordo-space-2); right: var(--ordo-space-2); width: auto;
     }
     .app-header .search-button, .app-header .attention__button, .app-header .connection__button, .app-header .profile-menu__button { padding-inline: var(--ordo-space-2); }
-    .launcher__button.launcher__button--header { display: none; }
-    .launcher__button.launcher__button--bar { display: inline-flex; }
+    /* The menu hangs from the header, inside its edges. */
+    .app-header .launcher { position: static; }
+    .app-header .launcher__panel {
+      top: calc(100% + var(--ordo-size-border-thick)); left: var(--ordo-space-2); right: var(--ordo-space-2); width: auto; max-height: 75vh;
+    }
   }
   /* Too narrow for the incident's name to be read: it leaves the header (ADR-0102). */
   @media (max-width: 30rem) {
@@ -526,12 +530,11 @@
 
   /* ADR-0102: an icon rail, the short label under each icon, as the bottom bar. */
   .layout { display: grid; grid-template-columns: 6rem minmax(0, 1fr); min-height: calc(100vh - 3.5rem); }
-  /* One view: no rail; the bar on phones keeps the menu (ADR-0103). The rail's column
-     closes but stays, as it holds the menu's panel. */
-  .layout--single .views { display: none; }
-  @media (min-width: 48.0625rem) {
-    .layout--single { grid-template-columns: 0 minmax(0, 1fr); }
-    .layout--single > .navigation { border-right: 0; }
+  /* One view: no rail, and on phones no bar (ADR-0103, ADR-0113: the menu is at the mark). */
+  .layout--single { grid-template-columns: minmax(0, 1fr); }
+  .layout--single > .navigation { display: none; }
+  @media (max-width: 48rem) {
+    .layout.layout--single { padding-bottom: env(safe-area-inset-bottom); }
   }
   .navigation {
     z-index: 10;
@@ -585,23 +588,14 @@
        phone; the labels stay, icons alone are not understood reliably. */
     /* Icons in one row and labels from the same line, also where one label takes two
        lines (feedback of 2026-11-22: "Führung & Raum" made the bar uneven). */
-    .views__item, .launcher__button {
+    .views__item {
       flex-direction: column; justify-content: flex-start; gap: var(--ordo-space-1);
       padding: var(--ordo-space-1); font-size: var(--ordo-component-navigation-bar-label-size); line-height: 1.2;
     }
     .views__item { flex: 1 1 0; text-align: center; min-width: 0; padding-inline: 0; hyphens: auto; overflow-wrap: break-word; }
 
-    .launcher { order: 2; flex: none; position: static; }
-    /* Left-handed use (ADR-0049): the menu at the start of the bar. */
-    :root[data-hand="left"] .launcher { order: -1; }
-    .launcher__button { height: 100%; padding-inline: var(--ordo-space-2); }
-    /* Anchored to the bar itself (the fixed .navigation is its containing block), so it
-       sits right above the bar whatever the bar's height (fonts, text size). */
-    .launcher__panel {
-      position: absolute; left: 0; right: 0; top: auto;
-      bottom: calc(100% + var(--ordo-size-border-thick)); /* above the bar's top border */
-      width: auto; max-height: 70vh; border-radius: var(--ordo-radius-large) var(--ordo-radius-large) 0 0;
-    }
+    /* Left-handed use (ADR-0049, ADR-0113): the bar's order mirrored. */
+    :root[data-hand="left"] .views { flex-direction: row-reverse; }
     .search-button__keys { display: none; }
   }
 
@@ -797,21 +791,6 @@
     white-space: nowrap; cursor: pointer;
   }
   .tabs__tab[aria-selected="true"] { color: var(--ordo-color-text-primary); border-block-end-color: var(--ordo-color-text-link); }
-  /* An item's sections (the record) as a segmented switch, not a further row of page tabs
-     (ADR-0103): the chosen one filled and in bold, not by colour alone. */
-  .tabs--segmented {
-    display: inline-flex; gap: 0; max-inline-size: 100%; padding: 2px;
-    border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); border-radius: var(--ordo-radius-medium);
-    background: var(--ordo-color-surface-sunken); justify-self: start;
-  }
-  .tabs--segmented .tabs__tab {
-    min-height: calc(var(--ordo-size-touch-target) - 4px); padding: 0 var(--ordo-space-3);
-    border: 0; border-radius: calc(var(--ordo-radius-medium) - 2px); font-weight: var(--ordo-font-weight-regular);
-  }
-  .tabs--segmented .tabs__tab[aria-selected="true"] {
-    background: var(--ordo-color-surface-raised); color: var(--ordo-color-text-primary);
-    font-weight: var(--ordo-font-weight-bold); box-shadow: 0 0 0 var(--ordo-size-border-thin) var(--ordo-color-border-strong);
-  }
   /* Choices about a list in one row above it (e.g. which UHS, scanning a handover). */
   .list-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ordo-space-2) var(--ordo-space-3); }
   .list-toolbar > * { margin: 0; }
@@ -1047,6 +1026,48 @@
   /* Long labels wrap inside the chip on narrow screens instead of sticking out. */
   .choice.chip { font-weight: var(--ordo-font-weight-regular); max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
   .choice.chip:has(input:checked) { border-width: var(--ordo-size-border-thick); font-weight: var(--ordo-font-weight-bold); }
+  /* Auswahl (ADR-0112): one of a few. The native radio stays, focusable and read out, but
+     unseen; the whole chip is the target. The chosen one is filled, bold and has a check
+     mark (drawn, not read), never colour alone. */
+  .choice.chip:has(> input[type="radio"]) { position: relative; justify-content: center; }
+  .choice.chip > input[type="radio"] {
+    position: absolute; inset: 0; inline-size: 100%; block-size: 100%;
+    margin: 0; opacity: 0; cursor: pointer;
+  }
+  .choice.chip:has(> input[type="radio"]:focus-visible) {
+    outline: var(--ordo-component-focus-ring-width) solid var(--ordo-component-focus-ring-color);
+    outline-offset: var(--ordo-component-focus-ring-offset);
+  }
+  .choice.chip:has(> input[type="radio"]:checked) {
+    background: var(--ordo-color-action-primary-background); color: var(--ordo-color-action-primary-text);
+    border-color: var(--ordo-color-action-primary-background); font-weight: var(--ordo-font-weight-bold);
+  }
+  .choice.chip:has(> input[type="radio"]:checked)::before {
+    content: ""; flex: none; inline-size: 1em; block-size: 1em; background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .choice.chip:has(> input[type="radio"]:disabled) { cursor: default; }
+  /* Segments: up to four short options as one bar; a long word wraps within its segment. */
+  .choices--segments { display: grid; gap: var(--ordo-space-2); justify-items: start; }
+  .segments {
+    display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-inline-size: 100%;
+    border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); border-radius: var(--ordo-radius-medium);
+  }
+  .segments > .choice.chip {
+    border: 0; border-radius: 0; border-inline-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
+    padding-inline: var(--ordo-space-3); text-align: center;
+  }
+  .segments > .choice.chip:first-child {
+    border-inline-start: 0;
+    border-start-start-radius: calc(var(--ordo-radius-medium) - var(--ordo-size-border-thin));
+    border-end-start-radius: calc(var(--ordo-radius-medium) - var(--ordo-size-border-thin));
+  }
+  .segments > .choice.chip:last-child {
+    border-start-end-radius: calc(var(--ordo-radius-medium) - var(--ordo-size-border-thin));
+    border-end-end-radius: calc(var(--ordo-radius-medium) - var(--ordo-size-border-thin));
+  }
+  /* The focus ring above the neighbours. */
+  .segments > .choice.chip:has(> input:focus-visible) { z-index: 1; }
 
   .photo { display: block; max-width: min(100%, 20rem); height: auto; border-radius: var(--ordo-radius-medium); border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   .file-input:focus-visible + label {
@@ -1609,7 +1630,7 @@
   .profile-part > p { margin: 0; }
   .profile-part__group { border: 0; padding: 0; margin: 0; min-width: 0; }
   .profile-part__sign-out { display: grid; gap: var(--ordo-space-2); justify-items: start; padding-block-start: var(--ordo-space-3); border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
-  .appearance-chips { margin-block: var(--ordo-space-2); }
+  .profile-menu__panel .choices--segments { margin-block: var(--ordo-space-2); }
   .places__totals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ordo-space-2) var(--ordo-space-5); font-weight: var(--ordo-font-weight-bold); }
   .places__lage { grid-column: 1 / -1; display: grid; gap: var(--ordo-space-2); }
   .places__requests { margin: 0; display: flex; flex-wrap: wrap; gap: var(--ordo-space-2); }
@@ -1883,7 +1904,7 @@
   .gallery__contents-title { font-size: var(--ordo-font-size-4); margin: 0 0 var(--ordo-space-2); }
   .gallery__contents { display: flex; flex-wrap: wrap; gap: var(--ordo-space-2) var(--ordo-space-4); list-style: none; margin: 0; padding: 0; }
   .gallery__contents a { display: inline-flex; align-items: center; min-height: var(--ordo-size-touch-target); color: var(--ordo-color-text-link); }
-  .gallery__theme { max-width: 20rem; }
+  .gallery__theme { max-width: 28rem; }
   .gallery__entry { display: grid; gap: var(--ordo-space-3); min-width: 0; }
   .gallery__entry h3 { margin: 0; font-size: var(--ordo-font-size-4); }
   .gallery__code { margin: 0; overflow-wrap: anywhere; }
@@ -1965,4 +1986,63 @@
      right; the app decides as it is about to show (place_tooltips). */
   [data-tip][data-tip-below]:is(:hover, :focus-visible)::after { inset-block-end: auto; inset-block-start: calc(100% + var(--ordo-space-1)); }
   [data-tip][data-tip-start]:is(:hover, :focus-visible)::after { inset-inline-end: auto; inset-inline-start: 0; }
+}
+
+/* The patient record as a file (ADR-0111): the sections as index tabs on the top edge of
+   one sheet, the chosen tab joined to it with a thick top edge and bold text (never colour
+   alone), two faint sheets behind it. The tabs shrink first; the short labels show only
+   where the full ones still do not fit (measured by the app: .tabs--short). */
+@layer components {
+  .record--file { gap: 0; }
+  .record--file > .back-link { justify-self: start; margin-block-end: var(--ordo-space-3); }
+  .tabs--file {
+    display: flex; align-items: flex-end; gap: var(--ordo-space-1);
+    padding-inline: var(--ordo-space-3); overflow: visible;
+    position: relative; z-index: 1; margin-block-end: calc(-1 * var(--ordo-size-border-thin));
+  }
+  .tabs--file .tabs__tab {
+    flex: 0 0 auto; padding-inline: var(--ordo-space-4);
+    background: var(--ordo-color-surface-sunken); color: var(--ordo-color-text-secondary);
+    border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
+    border-radius: var(--ordo-radius-medium) var(--ordo-radius-medium) 0 0;
+    font-weight: var(--ordo-font-weight-regular); white-space: nowrap;
+  }
+  .tabs--file .tabs__tab[aria-selected="true"] {
+    background: var(--ordo-color-surface-raised); color: var(--ordo-color-text-primary);
+    font-weight: var(--ordo-font-weight-bold);
+    border-block-start: var(--ordo-size-border-thick) solid var(--ordo-color-text-primary);
+    border-block-end-color: var(--ordo-color-surface-raised);
+  }
+  .tabs--file .tabs__long { display: inline; }
+  .tabs--file .tabs__short { display: none; }
+  .tabs--file.tabs--short .tabs__long {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .tabs--file.tabs--short .tabs__short { display: inline; }
+  /* Still too narrow (320 px): smaller type, and the tabs may shrink, cut with "…" last. */
+  .tabs--file.tabs--short .tabs__tab {
+    flex: 1 1 auto; min-inline-size: 0; padding-inline: var(--ordo-space-1);
+    font-size: var(--ordo-font-size-2); overflow: hidden; text-overflow: ellipsis;
+  }
+  .record__sheet {
+    display: grid; gap: var(--ordo-space-4); grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
+    padding: var(--ordo-space-5);
+    background: var(--ordo-color-surface-raised);
+    border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
+    border-radius: 0 var(--ordo-radius-medium) var(--ordo-radius-medium) var(--ordo-radius-medium);
+    /* The two sheets behind: decorative, offset down and to the end. */
+    box-shadow:
+      var(--ordo-space-1) var(--ordo-space-1) 0 calc(-1 * var(--ordo-size-border-thin)) var(--ordo-color-surface-raised),
+      var(--ordo-space-1) var(--ordo-space-1) 0 0 var(--ordo-color-border-subtle),
+      var(--ordo-space-2) var(--ordo-space-2) 0 calc(-1 * var(--ordo-size-border-thin)) var(--ordo-color-surface-raised),
+      var(--ordo-space-2) var(--ordo-space-2) 0 0 var(--ordo-color-border-subtle);
+    margin-inline-end: var(--ordo-space-2); margin-block-end: var(--ordo-space-2);
+  }
+  .record__sheet > .record__header { background: none; }
+  /* Narrow (a phone, the column beside the list): the tabs share the width, closer. */
+  @container (max-width: 34rem) {
+    .tabs--file { display: flex; padding-inline: 0; gap: 0; }
+    .tabs--file .tabs__tab { flex: 1 0 auto; padding-inline: var(--ordo-space-2); }
+    .record__sheet { padding: var(--ordo-space-3); border-start-start-radius: 0; }
+  }
 }

@@ -997,7 +997,7 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     <div class="section-head__action">
                         <crate::shell::ui::CreateButton id="add-unit" word=text::unit_new() title=text::unit_submit() open=adding>
                             {(choices.with_value(Vec::len) > 1).then(|| view! {
-                                <crate::shell::ui::RadioChips legend=text::kind_choice() name="add-unit-kind" options=choices.get_value() value=kind />
+                                <crate::shell::ui::RadioChips legend=text::kind_choice() name="add-unit-kind" options=choices.get_value() segments=true value=kind />
                             })}
                             {move || {
                                 let chosen = kind.get();
@@ -1021,7 +1021,7 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             <StrengthOnScene core revision register />
             {(filters.len() > 2).then(|| view! {
                 <div class="unit-kinds">
-                    <crate::shell::ui::RadioChips legend=text::kinds_filter() name="unit-kinds" options=filters value=filter />
+                    <crate::shell::ui::RadioChips legend=text::kinds_filter() name="unit-kinds" options=filters segments=true value=filter />
                 </div>
             })}
             <p hidden=move || total.get() > 0>{text::units_empty()}</p>

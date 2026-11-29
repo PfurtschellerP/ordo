@@ -1093,16 +1093,20 @@ fn NewTask(
     view! {
         <div class="new-task">
             <form id="new-task" class="form new-task__form" novalidate on:submit=submit>
-                <fieldset class="choices">
+                // [impl->dsn~choice-control~1]
+                // Three short kinds: segments (ADR-0112); none chosen at first.
+                <fieldset class="choices choices--segments">
                     <legend>{text::task_kind_label()}</legend>
-                    {[NewKind::Patient, NewKind::Event, NewKind::Other].into_iter().map(|k| view! {
-                        <label class="choice">
-                            <input type="radio" name="task-kind" value=k.id()
-                                prop:checked=move || kind.get() == Some(k)
-                                on:change=move |_| kind.set(Some(k)) />
-                            {k.label()}
-                        </label>
-                    }).collect_view()}
+                    <div class="segments">
+                        {[NewKind::Patient, NewKind::Event, NewKind::Other].into_iter().map(|k| view! {
+                            <label class="choice chip">
+                                <input type="radio" name="task-kind" value=k.id()
+                                    prop:checked=move || kind.get() == Some(k)
+                                    on:change=move |_| kind.set(Some(k)) />
+                                {k.label()}
+                            </label>
+                        }).collect_view()}
+                    </div>
                 </fieldset>
                 <div class="form--inline">
                     <div class="field">

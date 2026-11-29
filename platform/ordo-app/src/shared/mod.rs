@@ -39,7 +39,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                 "crew tasks status patient cases",
                 "clipboard-list",
             ),
-            // [impl->dsn~compact-navigation~3]
+            // [impl->dsn~compact-navigation~4]
             // "Meine …" where Führung has the same noun (ADR-0103).
             nav::view(
                 "transports",

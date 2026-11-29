@@ -270,7 +270,7 @@ pub fn PatientsView(
         <div class="master-detail" data-open=move || record.get().is_some().to_string()>
             <div class="master">
                 // What needs attention stays above the tabs (chapter 8.6.5, *Tabs*).
-                // [impl->dsn~compact-navigation~3]
+                // [impl->dsn~compact-navigation~4]
                 // Which UHS and scanning a handover in one row above the list (ADR-0103).
                 <div class="list-toolbar">
                     {(scope == Scope::Uhs).then(|| view! { <UhsChooser core revision working /> })}
@@ -1294,7 +1294,7 @@ fn PatientRecord(
             .map(|f| (format!("section-{}", f.id), f.label.clone())),
     )
     .collect();
-    // [impl->dsn~record-overview~3]
+    // [impl->dsn~record-overview~4]
     // The page opens on the overview (EPCR-14); the tabs keep their input when switched.
     let chosen = RwSignal::new(crate::med::record::OVERVIEW);
     let filter = RwSignal::new(String::new());
@@ -1310,16 +1310,20 @@ fn PatientRecord(
         tag.clone(),
         tag.clone(),
     );
+    // [impl->dsn~record-overview~4]
+    // The record as a file (ADR-0111): its sections as index tabs on the top edge of one
+    // sheet, which carries the patient's head; two faint sheets behind it.
     view! {
-        <article class="card record" aria-labelledby="record-title">
+        <article class="record record--file" aria-labelledby="record-title">
+            {back_link}
+            <TabList id="record" label=text::record_tabs() tabs=crate::med::record::tabs() chosen file=true />
+            <div class="record__sheet">
             <header class="record__header">
-                {back_link}
                 <crate::med::record::RecordHeader core revision tag=t_header register records />
                 {move || read_only.get().map(|uhs| view! {
                     <p class="notice record__read-only" role="note">{text::record_read_only(&uhs)}</p>
                 })}
                 <crate::med::handover::HandoverNotice core revision tag=t_notice register />
-                <TabList id="record" label=text::record_tabs() tabs=crate::med::record::tabs() chosen segmented=true />
             </header>
             <Show when=writable>
                 <crate::med::record::QuickActions chosen />
@@ -1369,6 +1373,7 @@ fn PatientRecord(
                     <crate::med::transports::TransportSection core revision tag=t_handover />
                 </fieldset>
             </TabPanel>
+            </div>
         </article>
     }
     .into_any()

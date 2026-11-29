@@ -80,7 +80,7 @@ fn entry_facts(
     facts
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// The values of the fields the profile puts in the header (e.g. name, allergies).
 fn header_facts(record: Option<&record::Record>) -> Vec<(String, String)> {
     let Some(record) = record else {
@@ -155,7 +155,7 @@ fn Retag(
     }
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// The header of the record: tag, triage category, the profile's header fields, where
 /// the patient is and since when, the transport, and whether it is discharged.
 #[component]
@@ -279,7 +279,7 @@ pub(crate) fn RecordHeader(
     }
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// The quick actions: one per form the profile marks `quick`, then triage, photo and the
 /// handover. Each opens its input in *Dokumentation*, or the tab *Übergabe* (the tab shows
 /// first). In the page on wide screens; on phones a floating button *Erfassen* above the
@@ -336,7 +336,7 @@ pub(crate) fn QuickActions(chosen: RwSignal<&'static str>) -> impl IntoView {
         <nav class="quick-actions quick-actions--page" aria-label=text::quick_actions()>
             {actions(false)}
         </nav>
-        // [impl->dsn~record-overview~3]
+        // [impl->dsn~record-overview~4]
         // On phones: the bottom bar stays as on every page; the forms and the handover open
         // from one floating button (feedback of 2026-11-22).
         <div class="quick-sheet" on:keydown=move |ev: leptos::ev::KeyboardEvent| {
@@ -420,7 +420,7 @@ fn TabLink(
     }
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// The overview: a tile per form the profile marks `tile`, the open orders and the
 /// patient's way.
 #[component]
@@ -540,7 +540,7 @@ pub(crate) fn stay_words(core: Handle, patient: &Patient, i: usize, entry: &Stay
     }
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// The tile of one form: its latest entry (series) or its current values (snapshot), with
 /// the time and how long ago.
 #[component]
@@ -554,7 +554,7 @@ fn FormTile(
     photo: bool,
 ) -> impl IntoView {
     let heading = format!("tile-{}", form.id);
-    // [impl->dsn~record-overview~3]
+    // [impl->dsn~record-overview~4]
     // The photo's preview, inside its event: shown at once, offline too.
     let image = {
         let tag = tag.clone();

@@ -268,6 +268,9 @@ theme-auto = Automatic
 theme-day = Day
 theme-night = Night
 theme-high-contrast = High contrast
+# Short forms where four themes share one row (ADR-0112); the full name stays the name.
+theme-auto-short = Auto
+theme-high-contrast-short = Contrast
 hand-right = right hand
 hand-left = left hand
 

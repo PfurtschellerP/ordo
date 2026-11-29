@@ -75,7 +75,7 @@ icons!(
     "zap",
 );
 
-// [impl->dsn~compact-navigation~3]
+// [impl->dsn~compact-navigation~4]
 /// A decorative icon: the text next to it carries the meaning (never an icon alone).
 #[component]
 pub fn Icon(name: &'static str) -> impl IntoView {
@@ -301,7 +301,7 @@ pub fn DisclosureButton(
     }
 }
 
-// [impl->dsn~header-layout~4]
+// [impl->dsn~header-layout~5]
 /// Closes a menu when the person clicks or taps anywhere outside the elements matching
 /// `inside` (its buttons and panel), as menus do elsewhere. The focus stays where the click
 /// put it. A click on an element that left the page meanwhile (the panel re-rendered)
@@ -554,7 +554,7 @@ pub fn EditDialog(
     }
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// The tabs of a page (WAI-ARIA tabs pattern): one tab per part, the chosen one pressed;
 /// arrow keys, Home and End move between them. The parts are [`TabPanel`]s with the same
 /// `id` and keys.
@@ -570,11 +570,60 @@ pub fn TabList(
     /// Tabs not offered now (their parts show anyway), skipped by the arrow keys.
     #[prop(optional, into)]
     hidden: Signal<Vec<&'static str>>,
-    /// The sections of one item (a record), drawn as a segmented switch so they never read
-    /// as a further level of the page's tabs (ADR-0103).
+    /// The sections of one item (the patient record), drawn as index tabs on its sheet, so
+    /// they never read as a further level of the page's tabs (ADR-0111). They shrink first;
+    /// the short labels show only where the full ones still do not fit.
     #[prop(optional)]
-    segmented: bool,
+    file: bool,
 ) -> impl IntoView {
+    // [impl->dsn~record-overview~4]
+    // Whether the full labels fit: measured, not guessed, so it holds in every language.
+    let list = NodeRef::<leptos::html::Div>::new();
+    let short = RwSignal::new(false);
+    if file {
+        let needed = StoredValue::new(0);
+        let measure = move || {
+            let Some(element) = list.get_untracked() else {
+                return;
+            };
+            let element: &web_sys::Element = element.as_ref();
+            if !short.get_untracked() {
+                needed.set_value(element.scroll_width());
+            }
+            short.set(element.client_width() < needed.get_value());
+        };
+        let observer = StoredValue::new_local(
+            None::<(
+                web_sys::ResizeObserver,
+                wasm_bindgen::closure::Closure<dyn FnMut()>,
+            )>,
+        );
+        Effect::new(move || {
+            let Some(element) = list.get() else { return };
+            measure();
+            let on_resize = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(measure);
+            if let Ok(o) = web_sys::ResizeObserver::new(wasm_bindgen::JsCast::unchecked_ref(
+                on_resize.as_ref(),
+            )) {
+                o.observe(&element);
+                observer.set_value(Some((o, on_resize)));
+            }
+        });
+        // The chosen tab is bold, so a little wider: measured again once it is drawn.
+        Effect::new(move || {
+            chosen.track();
+            if !short.get_untracked() {
+                crate::shell::views::after_render(measure);
+            }
+        });
+        on_cleanup(move || {
+            let _ = observer.try_with_value(|o| {
+                if let Some((o, _)) = o {
+                    o.disconnect();
+                }
+            });
+        });
+    }
     let keys: Vec<&'static str> = tabs.iter().map(|(k, ..)| *k).collect();
     let tab_id = {
         let id = id.clone();
@@ -602,15 +651,18 @@ pub fn TabList(
         }
     };
     view! {
-        <div role="tablist" class="tabs" class:tabs--segmented=segmented aria-label=label on:keydown=keydown>
+        <div node_ref=list role="tablist" class="tabs" class:tabs--file=file class:tabs--short=move || short.get()
+            aria-label=label on:keydown=keydown>
             {tabs
                 .into_iter()
                 .map(|(key, text, short)| {
                     let on = move || chosen.get() == key;
                     // On phones the short label shows instead; the name is what is seen.
                     let label = match short {
+                        // In a file the full label stays the tab's name (ADR-0111).
                         Some(short) => view! {
-                            <span class="tabs__long">{text}</span><span class="tabs__short">{short}</span>
+                            <span class="tabs__long">{text}</span>
+                            <span class="tabs__short" aria-hidden=file.then_some("true")>{short}</span>
                         }.into_any(),
                         None => text.into_any(),
                     };
@@ -825,7 +877,7 @@ pub fn TabPanel(
     }
 }
 
-// [impl->dsn~record-overview~3]
+// [impl->dsn~record-overview~4]
 /// How long ago `at` was, e.g. "(vor 59 Min.)", counted on every 30 seconds, so a value's
 /// age is seen at a glance. Not announced as it changes.
 #[component]
@@ -902,33 +954,67 @@ pub fn Actions(actions: Vec<Action>) -> impl IntoView {
     }
 }
 
-/// Choices as chips: one of them (radio buttons) in a fieldset with a legend.
+// [impl->dsn~choice-control~1]
+/// *Auswahl*, choosing one of a few (ADR-0112): native radio buttons in a fieldset with its
+/// legend (one tab stop, arrow keys, the group's name read out), drawn as chips, or with
+/// `segments` as one bar for up to four short options. The chosen one is filled, bold and
+/// has a check mark, never colour alone. With `short`, each option shows its short form and
+/// keeps the full text as its name and tooltip (e.g. "Kontrast" for "Hoher Kontrast").
 #[component]
 pub fn RadioChips(
     legend: &'static str,
     name: &'static str,
     options: Vec<(String, String)>,
     value: RwSignal<String>,
+    /// One bar of segments instead of chips that wrap.
+    #[prop(optional)]
+    segments: bool,
+    #[prop(optional)] short: Option<fn(&str) -> String>,
+    /// Called with the chosen option, e.g. to apply a theme at once.
+    #[prop(optional)]
+    on_change: Option<Callback<String>>,
+    /// The fieldset's ID.
+    #[prop(optional)]
+    id: Option<&'static str>,
 ) -> impl IntoView {
+    let items = options
+        .into_iter()
+        .map(|(option, text)| {
+            let shown = short.map(|f| f(&option)).filter(|s| *s != text);
+            let checked = {
+                let option = option.clone();
+                move || value.get() == option
+            };
+            let label = match shown {
+                Some(s) => view! {
+                    <abbr title=text.clone() aria-hidden="true">{s}</abbr>
+                    <span class="visually-hidden">{text}</span>
+                }
+                .into_any(),
+                None => view! { {text} }.into_any(),
+            };
+            view! {
+                <label class="choice chip">
+                    <input type="radio" name=name prop:checked=checked
+                        on:change=move |_| {
+                            value.set(option.clone());
+                            if let Some(f) = on_change {
+                                f.run(option.clone());
+                            }
+                        } />
+                    {label}
+                </label>
+            }
+        })
+        .collect_view();
     view! {
-        <fieldset class="choices">
+        <fieldset class="choices" class:choices--segments=segments id=id>
             <legend>{legend}</legend>
-            {options
-                .into_iter()
-                .map(|(id, text)| {
-                    let checked = {
-                        let id = id.clone();
-                        move || value.get() == id
-                    };
-                    view! {
-                        <label class="choice chip">
-                            <input type="radio" name=name prop:checked=checked
-                                on:change=move |_| value.set(id.clone()) />
-                            {text}
-                        </label>
-                    }
-                })
-                .collect_view()}
+            {if segments {
+                view! { <div class="segments">{items}</div> }.into_any()
+            } else {
+                items.into_any()
+            }}
         </fieldset>
     }
 }
@@ -989,27 +1075,6 @@ pub fn CheckChips(
                 })
                 .collect_view()}
         </fieldset>
-    }
-}
-
-/// A labelled select whose value is a device setting (theme, handedness).
-#[component]
-pub fn SettingSelect(
-    id: &'static str,
-    label: &'static str,
-    options: &'static [(&'static str, &'static str)],
-    value: RwSignal<String>,
-    apply: fn(&str),
-) -> impl IntoView {
-    view! {
-        <label for=id>{label}</label>
-        <select id=id prop:value=move || value.get() on:change=move |ev| {
-            let chosen = event_target_value(&ev);
-            apply(&chosen);
-            value.set(chosen);
-        }>
-            {options.iter().map(|(v, text)| view! { <option value=*v>{*text}</option> }).collect_view()}
-        </select>
     }
 }
 

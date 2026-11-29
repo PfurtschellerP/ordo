@@ -50,6 +50,16 @@ pub static THEMES: LazyLock<[(&str, &str); 4]> = LazyLock::new(|| {
         ("high-contrast", theme_high_contrast()),
     ]
 });
+/// A theme's short form, where the four share one row (ADR-0112).
+pub fn theme_short(id: &str) -> String {
+    match id {
+        "" => theme_auto_short(),
+        "high-contrast" => theme_high_contrast_short(),
+        "day" => theme_day(),
+        _ => theme_night(),
+    }
+    .to_owned()
+}
 pub static HANDS: LazyLock<[(&str, &str); 2]> =
     LazyLock::new(|| [("", hand_right()), ("left", hand_left())]);
 
@@ -203,7 +213,7 @@ pub fn task_status_set(status: ordo_tasks::TaskStatus) -> String {
 
 #[cfg(test)]
 mod tests {
-    // [utest->dsn~record-overview~3]
+    // [utest->dsn~record-overview~4]
     #[test]
     fn ages_read_at_a_glance() {
         let min = 60_000;

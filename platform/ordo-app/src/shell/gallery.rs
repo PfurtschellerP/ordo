@@ -155,10 +155,10 @@ const SHELL: &[Part] = &[
             },
             Example {
                 id: "chips",
-                name: "Chips",
-                code: "shell::ui::RadioChips, shell::ui::CheckChips",
-                usage: "A few short answers seen at once: one (radio) or several (check). More than about eight, or long answers: a select or check boxes in a list.",
-                access: "A fieldset with legend, real radio buttons and check boxes. The chosen chip gets a thick border and bold text, not only colour.",
+                name: "Auswahl: segments and chips",
+                code: "shell::ui::RadioChips (segments), shell::ui::CheckChips",
+                usage: "One of a few (ADR-0112): segments for up to four short options, chips for more or longer ones, a select above six. Several of a few: check chips.",
+                access: "A fieldset with legend and native radio buttons or check boxes: one tab stop, arrow keys, the group's name read out. The chosen option is filled, bold and has a check mark, not only colour.",
                 show: chips,
             },
             Example {
@@ -355,8 +355,10 @@ pub fn GalleryPage(
                 "Each says when to use it and what it does for accessibility (architecture 8.6, ADR-0094)."
             </p>
             <div class="gallery__theme field" lang="de">
-                <crate::shell::ui::SettingSelect id="gallery-theme" label=text::appearance()
-                    options=&*text::THEMES value=theme apply=show_theme />
+                <crate::shell::ui::RadioChips id="gallery-theme" legend=text::appearance() name="gallery-theme"
+                    segments=true short=text::theme_short value=theme
+                    options=text::THEMES.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned())).collect()
+                    on_change=Callback::new(|id: String| show_theme(&id)) />
             </div>
             <nav aria-labelledby="gallery-contents">
                 <h2 id="gallery-contents" class="gallery__contents-title">"Contents"</h2>
@@ -506,7 +508,7 @@ pub(crate) fn icon_meaning(name: &str) -> &'static str {
         "info" => "details",
         "keyboard" => "keyboard shortcuts",
         "key-round" => "access, roles",
-        "layout-grid" => "menu, overview",
+        "layout-grid" => "overview",
         "log-in" => "log in",
         "log-out" => "log out, left the incident",
         "map" => "situation map",
@@ -676,7 +678,13 @@ fn chips() -> AnyView {
     let way = RwSignal::new("radio".to_owned());
     let wards = RwSignal::new(BTreeSet::from(["trauma".to_owned()]));
     let off = Signal::derive(|| BTreeSet::from(["burns".to_owned()]));
+    let kind = RwSignal::new("event".to_owned());
     view! {
+        <RadioChips legend="Art" name="gallery-kind" value=kind segments=true options=vec![
+            ("patient".into(), "Patient".into()),
+            ("event".into(), "Ereignis".into()),
+            ("other".into(), "Sonstiger".into()),
+        ] />
         <RadioChips legend="Übermittelt" name="gallery-way" value=way options=vec![
             ("person".into(), "persönlich".into()),
             ("radio".into(), "per Funk".into()),

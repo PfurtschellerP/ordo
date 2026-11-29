@@ -49,3 +49,7 @@ Chosen: option 1, decided by the product owner on 2026-11-28.
   phase* (chapter 8).
 * Refines [ADR-0095](0095-command-and-space-on-one-page.md) (the page's name) and
   [ADR-0102](0102-building-blocks-screen-space-and-calm-pages.md).
+* The record's sections as a segmented switch are superseded by index tabs on its sheet
+  ([ADR-0111](0111-the-patient-record-as-a-file.md)).
+* The phone's bar holding the menu is superseded: the menu is at ORDO's mark on every
+  device, so a single view shows no bar ([ADR-0113](0113-one-main-menu.md)).

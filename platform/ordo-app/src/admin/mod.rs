@@ -93,7 +93,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
         permission: None,
         or_organisation: &[],
         views: &[
-            // [impl->dsn~profile-page~1]
+            // [impl->dsn~profile-page~2]
             // [impl->dsn~page-tabs~5]
             // The person's and the device's settings, side by side where both fit.
             nav::View {
@@ -163,7 +163,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
         }
         ("admin.access", _) => one(view! { <accounts::AccountsView core revision /> }.into_any()),
         ("admin.info", _) => one(view! { <notices::InfoView /> }.into_any()),
-        // [impl->dsn~profile-page~1]
+        // [impl->dsn~profile-page~2]
         ("person.devices", "profile") => vec![
             (
                 0,
