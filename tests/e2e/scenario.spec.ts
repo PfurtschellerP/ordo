@@ -1107,7 +1107,7 @@ test("ORDO in the browser", async ({ browser }) => {
     });
     expect(headerRows, "mark, view, search, connection and person in one slim row").toEqual([true, true]);
     await openProfile(anna, "Dieses Gerät");
-    // [itest->dsn~choice-control~1]
+    // [itest->dsn~choice-control~2]
     await anna.locator("#hand").getByRole("radio", { name: "linker Hand" }).check();
     await expect(anna.locator("html"), "left-handed use is kept on the device").toHaveAttribute("data-hand", "left");
     await audit(anna, "Profile page (phone)");
@@ -1284,14 +1284,26 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator("html"), "night at once").toHaveAttribute("data-theme", "night");
     await panel.getByRole("radio", { name: "Automatisch" }).check();
     await expect(ben.locator("html"), "Auto follows the device's setting").not.toHaveAttribute("data-theme", /./);
-    // [itest->dsn~choice-control~1]
+    // [itest->dsn~choice-control~2]
     // ADR-0112: all four themes in one row of segments, short where they share it; the
     // chosen one filled with a check mark, the native radio unseen but focusable.
-    await expect(panel.locator(".segments .choice"), "the four themes, high contrast too").toHaveText([/^Auto/, /^Tag/, /^Nacht/, /^Kontrast/]);
+    await expect(panel.locator(".segments .choice"), "the four themes, high contrast too").toHaveText([/^\s*Auto/, /^\s*Tag/, /^\s*Nacht/, /^\s*Kontrast/]);
     await expect(panel.getByRole("radio", { name: "Hoher Kontrast" }), "its full name").toHaveCount(1);
     const chosenTheme = panel.locator(".segments .choice:has(input:checked)");
-    await expect(chosenTheme).toHaveText(/^Auto/);
-    expect(await chosenTheme.evaluate((e) => getComputedStyle(e, "::before").getPropertyValue("mask-image") || getComputedStyle(e, "::before").getPropertyValue("-webkit-mask-image")), "a check mark, not colour alone").toContain("data:image/svg+xml");
+    await expect(chosenTheme).toHaveText(/^\s*Auto/);
+    // Feedback of 2026-11-29: an icon for each (sun and moon, sun, moon, contrast); the
+    // check mark takes the chosen one's icon place; choosing moves nothing, no word breaks.
+    await expect(panel.locator(".segments .choice > .icon svg"), "an icon for each theme").toHaveCount(4);
+    const mask = (e: Element) => getComputedStyle(e).getPropertyValue("mask-image") || getComputedStyle(e).getPropertyValue("-webkit-mask-image");
+    expect(await chosenTheme.locator(".icon").evaluate(mask), "a check mark in the icon's place, not colour alone").toContain("data:image/svg+xml");
+    const boxes = () => panel.locator(".segments .choice").evaluateAll((all) => all.map((e) => {
+      const r = e.getBoundingClientRect();
+      return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(",");
+    }));
+    const before = await boxes();
+    await panel.getByRole("radio", { name: "Hoher Kontrast" }).check();
+    expect(await boxes(), "choosing moves no segment").toEqual(before);
+    expect(await panel.locator(".segments .choice__text").evaluateAll((all) => all.every((e) => e.getBoundingClientRect().height < 2.2 * parseFloat(getComputedStyle(e).fontSize))), "each word on one line").toBe(true);
     await panel.getByRole("radio", { name: "Automatisch" }).focus();
     await ben.keyboard.press("ArrowRight");
     await expect(panel.getByRole("radio", { name: "Tag" }), "arrow keys move the choice").toBeChecked();
@@ -1524,7 +1536,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator(".released-list summary")).toHaveText("Entlassene Einsatzmittel (1)");
     await ben.getByRole("button", { name: "RTW 83/1 wieder im Einsatz" }).click();
     await expect(card, "back in the incident, with its status").toContainText("4 – Am Einsatzort");
-    // [itest->dsn~unit-overview~2]
+    // [itest->dsn~unit-overview~3]
     // UNIT-10: the overview counts the units by group and type; Lage lists them by group.
     await openWorkspace(ben, "Führung");
     const unitsTile = ben.locator(".tile--units");
@@ -1938,7 +1950,16 @@ test("ORDO in the browser", async ({ browser }) => {
     await openWorkspace(ben, "Führung");
     await openView(ben, "Disposition");
     await ben.locator("#give-task-open").click();
+    // [itest->dsn~choice-control~2]
+    // Feedback of 2026-11-29: choosing a kind moves no segment and nothing below them.
+    const kinds = ben.locator(".new-task__form .segments .choice");
+    const kindBoxes = () => kinds.evaluateAll((all) => [...all, document.getElementById("task-unit")!].map((e) => {
+      const r = e.getBoundingClientRect();
+      return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(",");
+    }));
+    const kindsBefore = await kindBoxes();
     await ben.locator(".new-task__form").getByLabel("Sonstiger Auftrag").check();
+    expect(await kindBoxes(), "choosing moves nothing").toEqual(kindsBefore);
     await ben.locator("#task-unit").selectOption({ label: "Sanitätseinsatzleitung SanEL" });
     await ben.locator("#task-text").fill("Lage der UHS melden");
     await ben.getByRole("button", { name: "Auftrag anlegen" }).click();
@@ -2506,11 +2527,30 @@ test("ORDO in the browser", async ({ browser }) => {
       "SanTrp 1 · Zugewiesen",
       `${second} · Zugewiesen`,
     ]);
-    // [itest->dsn~unit-overview~2]
+    // [itest->dsn~unit-overview~3]
     // A unit's Auftrag in Lage leads back to its card (feedback of 2026-11-29).
     await openView(ben, "Lage");
     await ben.locator("#main .parts").getByRole("tab", { name: "Einsatzmittel" }).click();
-    await ben.locator(".unit-glance__item[data-unit='SanTrp 1']").getByRole("link", { name: "Auftrag: Patient: Bühne Nord, links" }).click();
+    const taskLink = ben.locator(".unit-glance__item[data-unit='SanTrp 1']").getByRole("link", { name: "Auftrag: Patient: Bühne Nord, links" });
+    // A preview of it on hover or keyboard focus, never by touch alone (WCAG 1.4.13): it
+    // shows after a short rest, Esc hides it, its words are the link's description.
+    const peek = ben.locator(".unit-glance__item[data-unit='SanTrp 1'] .peek__card");
+    await expect(peek, "no preview before").toBeHidden();
+    await taskLink.hover();
+    await expect(peek, "a preview after a short rest of the pointer").toBeVisible();
+    await expect(peek, "each unit with its state").toContainText(`SanTrp 1 · Zugewiesen, ${second} · Zugewiesen`);
+    await expect(peek, "who gave it and when").toContainText("Gegeben");
+    await expect(taskLink, "the preview's words describe the link").toHaveAccessibleDescription(/Zugewiesen/);
+    const peekBox = await peek.boundingBox();
+    const peekHost = await ben.locator(".unit-glance__item[data-unit='SanTrp 1']").boundingBox();
+    expect(peekBox!.x + peekBox!.width, "inside its entry, no page scroll").toBeLessThanOrEqual(peekHost!.x + peekHost!.width + 1);
+    await ben.keyboard.press("Escape");
+    await expect(peek, "Esc hides it, the pointer staying").toBeHidden();
+    await ben.mouse.move(0, 0);
+    await taskLink.focus();
+    await expect(peek, "with the keyboard on the link too").toBeVisible();
+    await shot(ben, "lage-task-preview", false);
+    await taskLink.click();
     await expect(report, "Disposition opens at the Auftrag").toBeFocused();
     if (placed) {
       // REP-4, ADR-0104: the pin is a chip; its dialog shows it on a small map and moves it.

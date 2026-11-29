@@ -50,6 +50,16 @@ pub static THEMES: LazyLock<[(&str, &str); 4]> = LazyLock::new(|| {
         ("high-contrast", theme_high_contrast()),
     ]
 });
+/// A theme's icon beside its name (ADR-0112): the sun, the moon, both for Auto, a half-filled
+/// circle for high contrast.
+pub fn theme_icon(id: &str) -> &'static str {
+    match id {
+        "" => "sun-moon",
+        "day" => "sun",
+        "night" => "moon",
+        _ => "contrast",
+    }
+}
 /// A theme's short form, where the four share one row (ADR-0112).
 pub fn theme_short(id: &str) -> String {
     match id {

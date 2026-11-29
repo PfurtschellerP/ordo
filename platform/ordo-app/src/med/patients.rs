@@ -2663,7 +2663,7 @@ fn FieldInput(
                                         prop:checked=checked
                                         on:change=move |_| value.set(Value::One(option.clone()))
                                     />
-                                    {label}
+                                    <crate::shell::ui::ChoiceText text=label />
                                 </label>
                             }
                         })
@@ -2738,7 +2738,7 @@ fn FieldInput(
                                         });
                                     }
                                 />
-                                {o.label.clone()}
+                                <crate::shell::ui::ChoiceText text=o.label.clone() />
                             </label>
                         }
                     })

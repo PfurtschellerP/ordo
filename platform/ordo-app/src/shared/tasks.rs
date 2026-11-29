@@ -491,6 +491,55 @@ pub(crate) fn TaskItem(
     }
 }
 
+// [impl->dsn~unit-overview~3]
+/// An Auftrag in short, for a preview beside a link to it (feedback of 2026-11-29): what and
+/// where, its state and who has it, each unit's state where there are several, when and by
+/// whom it was given, the follow-up and patients taken over. No actions: those are on its
+/// card in *Disposition*.
+#[component]
+pub(crate) fn TaskPreview(core: Handle, task: Task) -> impl IntoView {
+    let who = assignee(core, &task, &crate::shared::command::structure(core));
+    let phase = task.phase();
+    let by = {
+        let (at, user) = (
+            core::clock(task.given_at().wall_ms),
+            task.history[0].by.clone(),
+        );
+        crate::shell::profile::naming(move || {
+            text::task_given_by(&at, crate::shell::profile::display_name(core, &user))
+        })
+    };
+    let units = (task.units.len() > 1).then(|| {
+        task.units
+            .iter()
+            .filter(|p| p.status != TaskStatus::Cancelled)
+            .map(|p| format!("{} · {}", p.unit, part_phase(p.status)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    });
+    let follow_up = task
+        .follow_up
+        .filter(|_| task.status.is_open())
+        .map(|at| text::follow_up_at(core::clock(at)));
+    let taken: Vec<String> = task
+        .patients
+        .iter()
+        .map(|p| text::task_taken(&p.unit, core::clock(p.at.wall_ms)))
+        .collect();
+    view! {
+        <TaskHead task=task.clone() assignee=who.clone() />
+        <p class="peek__status">
+            <strong>{text::task_phase(phase)}</strong>
+            // With several units, each is named below with its state.
+            {(!who.is_empty() && units.is_none()).then(|| view! { " · " {who.clone()} })}
+        </p>
+        {units.map(|u| view! { <p>{text::task_units()} ": " {u}</p> })}
+        <p class="peek__hint">{by}</p>
+        {follow_up.map(|f| view! { <p>{f}</p> })}
+        {taken.into_iter().map(|t| view! { <p>{t}</p> }).collect_view()}
+    }
+}
+
 // [impl->dsn~crew-workspace~4]
 /// The crew's part of a card (REP-3, REP-4): the pin on a small map with the link for the
 /// maps app, and on a patient Auftrag the unit has not taken a patient from yet, "Patient
@@ -1093,7 +1142,7 @@ fn NewTask(
     view! {
         <div class="new-task">
             <form id="new-task" class="form new-task__form" novalidate on:submit=submit>
-                // [impl->dsn~choice-control~1]
+                // [impl->dsn~choice-control~2]
                 // Three short kinds: segments (ADR-0112); none chosen at first.
                 <fieldset class="choices choices--segments">
                     <legend>{text::task_kind_label()}</legend>
@@ -1103,7 +1152,7 @@ fn NewTask(
                                 <input type="radio" name="task-kind" value=k.id()
                                     prop:checked=move || kind.get() == Some(k)
                                     on:change=move |_| kind.set(Some(k)) />
-                                {k.label()}
+                                <crate::shell::ui::ChoiceText text=k.label() />
                             </label>
                         }).collect_view()}
                     </div>
@@ -1122,22 +1171,24 @@ fn NewTask(
                         </select>
                         <p id="task-unit-hint" class="hint">{text::task_unit_hint()}</p>
                     </div>
-                    <Show when=move || kind.get() == Some(NewKind::Other)>
-                        <div class="field">
-                            <label for="task-template">{text::task_template()}</label>
-                            <select id="task-template" prop:value=move || template.get() on:change=move |ev| {
-                                let id = event_target_value(&ev);
-                                if let Some(t) = TEMPLATES.templates.iter().find(|t| t.id == id) {
-                                    text_value.set(t.text.clone());
-                                }
-                                template.set(id);
-                            }>
-                                <option value="">{text::task_template_none()}</option>
-                                {TEMPLATES.templates.iter().map(|t| view! { <option value=t.id.clone()>{t.label.clone()}</option> }).collect_view()}
-                            </select>
-                        </div>
-                    </Show>
                 </div>
+                // Its own row below, so the unit's field keeps its width (feedback of
+                // 2026-11-29: nothing moves when the kind is chosen).
+                <Show when=move || kind.get() == Some(NewKind::Other)>
+                    <div class="field">
+                        <label for="task-template">{text::task_template()}</label>
+                        <select id="task-template" prop:value=move || template.get() on:change=move |ev| {
+                            let id = event_target_value(&ev);
+                            if let Some(t) = TEMPLATES.templates.iter().find(|t| t.id == id) {
+                                text_value.set(t.text.clone());
+                            }
+                            template.set(id);
+                        }>
+                            <option value="">{text::task_template_none()}</option>
+                            {TEMPLATES.templates.iter().map(|t| view! { <option value=t.id.clone()>{t.label.clone()}</option> }).collect_view()}
+                        </select>
+                    </div>
+                </Show>
                 <div class="field">
                     <label for="task-place">{text::task_place()}</label>
                     <input id="task-place" type="text" autocomplete="off" maxlength=ordo_tasks::PLACE_MAX bind:value=place />

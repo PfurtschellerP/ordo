@@ -35,6 +35,7 @@ icons!(
     "chevron-right",
     "circle-check",
     "clipboard-list",
+    "contrast",
     "cloud-check",
     "cloud-off",
     "cloud-upload",
@@ -52,6 +53,7 @@ icons!(
     "log-out",
     "map",
     "map-pin",
+    "moon",
     "mouse-pointer-2",
     "network",
     "notebook-text",
@@ -63,6 +65,8 @@ icons!(
     "scan-line",
     "search",
     "spline",
+    "sun",
+    "sun-moon",
     "tablet-smartphone",
     "tent",
     "trash-2",
@@ -894,6 +898,53 @@ pub fn Ago(at: u64) -> impl IntoView {
     }
 }
 
+// [impl->dsn~unit-overview~3]
+/// A preview card (*Vorschau*) for a link (`children`): shown after a short rest of the
+/// pointer on it or while the keyboard is on it, never by touch alone, so a tap still just
+/// follows the link. It stays while the pointer moves onto it, and Esc hides it without
+/// moving the pointer or the focus (WCAG 1.4.13). Its words are the link's description
+/// (`aria-describedby` the `id`), so a screen reader hears them too. The card is a
+/// `role="tooltip"`: text only, nothing to operate.
+#[component]
+pub fn Peek(
+    /// The card's ID, for the link's `aria-describedby`.
+    id: String,
+    /// What the card shows.
+    card: ViewFn,
+    children: Children,
+) -> impl IntoView {
+    let hidden = RwSignal::new(false);
+    // Where it is: the pointer resting on it, or the focus in it. Esc goes to the focused
+    // element, not to the one under the pointer, so it is heard on the window.
+    let (pointer, focused) = (RwSignal::new(false), RwSignal::new(false));
+    let esc = window_event_listener(leptos::ev::keydown, move |ev| {
+        if ev.key() == "Escape"
+            && (pointer.get_untracked() || focused.get_untracked())
+            && !hidden.get_untracked()
+        {
+            hidden.set(true);
+            ev.stop_propagation();
+        }
+    });
+    on_cleanup(move || esc.remove());
+    view! {
+        <span class="peek" class:peek--hidden=move || hidden.get()
+            on:mouseenter=move |_| pointer.set(true)
+            on:mouseleave=move |_| {
+                pointer.set(false);
+                hidden.set(false);
+            }
+            on:focusin=move |_| focused.set(true)
+            on:focusout=move |_| {
+                focused.set(false);
+                hidden.set(false);
+            }>
+            {children()}
+            <span class="peek__card" role="tooltip" id=id>{card.run()}</span>
+        </span>
+    }
+}
+
 /// One entry of a history: time, what happened, who.
 pub type HistoryEntry = (String, String, String);
 
@@ -954,12 +1005,14 @@ pub fn Actions(actions: Vec<Action>) -> impl IntoView {
     }
 }
 
-// [impl->dsn~choice-control~1]
+// [impl->dsn~choice-control~2]
 /// *Auswahl*, choosing one of a few (ADR-0112): native radio buttons in a fieldset with its
 /// legend (one tab stop, arrow keys, the group's name read out), drawn as chips, or with
-/// `segments` as one bar for up to four short options. The chosen one is filled, bold and
-/// has a check mark, never colour alone. With `short`, each option shows its short form and
-/// keeps the full text as its name and tooltip (e.g. "Kontrast" for "Hoher Kontrast").
+/// `segments` as one bar for up to four short options. The chosen one is filled and has a
+/// check mark, never colour alone; with `icons`, the mark takes the chosen one's icon
+/// place. A chip keeps its size when chosen (see [`ChoiceText`]), so nothing moves. With
+/// `short`, each option shows its short form and keeps the full text as its name and
+/// tooltip (e.g. "Kontrast" for "Hoher Kontrast").
 #[component]
 pub fn RadioChips(
     legend: &'static str,
@@ -970,6 +1023,9 @@ pub fn RadioChips(
     #[prop(optional)]
     segments: bool,
     #[prop(optional)] short: Option<fn(&str) -> String>,
+    /// An icon per option (by ID), shown before or, in segments, above the text.
+    #[prop(optional)]
+    icons: Option<fn(&str) -> &'static str>,
     /// Called with the chosen option, e.g. to apply a theme at once.
     #[prop(optional)]
     on_change: Option<Callback<String>>,
@@ -981,17 +1037,18 @@ pub fn RadioChips(
         .into_iter()
         .map(|(option, text)| {
             let shown = short.map(|f| f(&option)).filter(|s| *s != text);
+            let icon = icons.map(|f| f(&option));
             let checked = {
                 let option = option.clone();
                 move || value.get() == option
             };
             let label = match shown {
                 Some(s) => view! {
-                    <abbr title=text.clone() aria-hidden="true">{s}</abbr>
+                    <ChoiceText text=s title=text.clone() />
                     <span class="visually-hidden">{text}</span>
                 }
                 .into_any(),
-                None => view! { {text} }.into_any(),
+                None => view! { <ChoiceText text /> }.into_any(),
             };
             view! {
                 <label class="choice chip">
@@ -1002,6 +1059,7 @@ pub fn RadioChips(
                                 f.run(option.clone());
                             }
                         } />
+                    {icon.map(|name| view! { <Icon name /> })}
                     {label}
                 </label>
             }
@@ -1011,11 +1069,33 @@ pub fn RadioChips(
         <fieldset class="choices" class:choices--segments=segments id=id>
             <legend>{legend}</legend>
             {if segments {
-                view! { <div class="segments">{items}</div> }.into_any()
+                view! {
+                    <div class="segments-box">
+                        <div class="segments" class:segments--icons=icons.is_some()>{items}</div>
+                    </div>
+                }
+                .into_any()
             } else {
                 items.into_any()
             }}
         </fieldset>
+    }
+}
+
+/// A chip's visible text. A radio chip keeps the check mark's room beside it in every
+/// state, so choosing one neither widens it nor moves its neighbours (ADR-0112). With
+/// `title`, the text is a short form and the title the full one, for the tooltip.
+#[component]
+pub fn ChoiceText(
+    #[prop(into)] text: String,
+    #[prop(optional)] title: Option<String>,
+) -> impl IntoView {
+    match title {
+        Some(title) => view! {
+            <span class="choice__text"><abbr title=title aria-hidden="true">{text}</abbr></span>
+        }
+        .into_any(),
+        None => view! { <span class="choice__text">{text}</span> }.into_any(),
     }
 }
 
@@ -1065,10 +1145,10 @@ pub fn CheckChips(
                                 } />
                             {match shown.filter(|s| *s != text) {
                                 Some(s) => view! {
-                                    <abbr title=text.clone() aria-hidden="true">{s}</abbr>
+                                    <ChoiceText text=s title=text.clone() />
                                     <span class="visually-hidden">{text.clone()}</span>
                                 }.into_any(),
-                                None => view! { {text.clone()} }.into_any(),
+                                None => view! { <ChoiceText text=text.clone() /> }.into_any(),
                             }}
                         </label>
                     }

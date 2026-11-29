@@ -374,7 +374,7 @@ Needs: impl, utest, itest
 Tags: must, m29
 
 #### Units at a glance
-`dsn~unit-overview~2`
+`dsn~unit-overview~3`
 
 The tab *Einsatzmittel* of *Führung – Lage* ([Lage](#lage),
 [ADR-0099](../adr/0099-units-and-treatment-places-in-lage.md)) lists the units present
@@ -390,7 +390,13 @@ and the UHS, which count as units ([UHS as a unit](#uhs-as-a-unit)).
   current Auftrag ([Tasks](#tasks)) or open transport (from which UHS to which
   destination, no patient data); strength and the crew's qualifications in short. For
   those who lead, the Auftrag is a link back to it: *Disposition* opens with its card in
-  view and focused (feedback of 2026-11-29). Its
+  view and focused (feedback of 2026-11-29). Resting the pointer on the link, or the
+  keyboard on it, shows a preview of the Auftrag (`shell::ui::Peek`,
+  `shared::tasks::TaskPreview`): what and where, its state and who has it, each unit's
+  state where there are several, when and by whom it was given, the follow-up and the
+  patients taken over, no actions. It follows WCAG 1.4.13: it shows after a short rest,
+  stays while the pointer moves onto it, Esc hides it, and its words are the link's
+  description. Touch alone never opens it, so a tap just follows the link. Its
   actions: *Auf der Karte* where it is placed, *Details* with the status select, *Auftrag
   geben* (opens *Disposition*) and the crew's names, for those who may edit units.
 * **A UHS's entry:** name, free places of all, staff count; *Auf der Karte*.

@@ -288,7 +288,7 @@ pub fn CommandOverview(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     {move || o.with(|o| o.with_units.clone()).map(|t| view! { <p class="tile__with-units">{t}</p> })}
                 </section>
 
-                // [impl->dsn~unit-overview~2]
+                // [impl->dsn~unit-overview~3]
                 // Units by group, free per type (UNIT-10), beside the places and the people.
                 <section class="tile tile--units" aria-labelledby="tile-units">
                     <TileHead id="tile-units" icon="truck" title=text::units_title() route=lage_units link=text::open_lage() />

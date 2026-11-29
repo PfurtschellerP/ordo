@@ -1383,7 +1383,7 @@ pub(crate) fn my_roles(core: Handle) -> String {
 }
 
 // [impl->dsn~profile-page~2]
-// [impl->dsn~choice-control~1]
+// [impl->dsn~choice-control~2]
 /// The appearance in the person's menu, one tap away at dusk (ADR-0100): all four themes in
 /// one row of segments, the same as on the profile page (ADR-0112). Auto follows the
 /// device's light or dark setting; the others fix it.
@@ -1391,7 +1391,7 @@ pub(crate) fn my_roles(core: Handle) -> String {
 fn AppearanceChoice(theme: RwSignal<String>, name: &'static str) -> impl IntoView {
     view! {
         <crate::shell::ui::RadioChips legend=text::appearance() name segments=true
-            options=themes() value=theme short=text::theme_short
+            options=themes() value=theme short=text::theme_short icons=text::theme_icon
             on_change=Callback::new(|id: String| apply_theme(&id)) />
     }
 }
@@ -1453,7 +1453,7 @@ pub(crate) fn ProfileDevice() -> impl IntoView {
         <section class="card profile-part" aria-labelledby="profile-device-title">
             <h2 id="profile-device-title">{text::profile_device()}</h2>
             <p class="hint">{text::profile_device_hint()}</p>
-            // [impl->dsn~choice-control~1]
+            // [impl->dsn~choice-control~2]
             <div id="theme" class="field">
                 <AppearanceChoice theme name="theme" />
             </div>

@@ -1770,7 +1770,7 @@ Needs: impl, itest
 Tags: should, m83
 
 #### Choice control
-`dsn~choice-control~1`
+`dsn~choice-control~2`
 
 Choosing one of a few is one component, *Auswahl* (`shell::ui::RadioChips`,
 [ADR-0112](../adr/0112-one-control-for-one-of-a-few.md)), in two forms:
@@ -1778,7 +1778,9 @@ Choosing one of a few is one component, *Auswahl* (`shell::ui::RadioChips`,
 * **Segments** for up to four short options, as one bar: *Darstellung* (Auto · Tag ·
   Nacht · Kontrast, in the person's menu and on the profile page), *Bedienung mit*, the
   kind of a new Auftrag, the Einsatzmittel's filter and the kind of a new one. A long word
-  wraps within its segment.
+  wraps within its segment. *Darstellung* has an icon above each word (sun and moon, sun,
+  moon, a half-filled circle); its words never break, and where four do not fit in one
+  row the bar becomes two rows of two (a container query).
 * **Chips** for more options or longer words, wrapping: *Übermittelt*, the kind of an
   order, a form's choice fields, the transport's type and priority, the units' type in
   *Lage*.
@@ -1786,8 +1788,14 @@ Choosing one of a few is one component, *Auswahl* (`shell::ui::RadioChips`,
 Underneath are native radio buttons in a `fieldset` with its `legend`, unseen but
 focusable: one tab stop, arrow keys, the group's name read out, no ARIA roles. The whole
 chip or segment is the target, at least the touch target high; the focus ring is drawn
-around it. The chosen one is filled with the primary action's colours, bold and has a
-check mark (a CSS mask, not read out), never colour alone. Short forms (*Auto*,
+around it. The chosen one is filled with the primary action's colours and has a check
+mark (a CSS mask, not read out), never colour alone. With icons, the mark takes the chosen
+one's icon place. Choosing never changes a chip's size, so nothing beside it moves
+(feedback of 2026-11-29): the text keeps its weight, the room for the mark is kept free
+beside the text (half on each side until chosen), and a ticked check chip draws its
+thicker border inside. A hidden bold copy of the text was tried and dropped: it joined the
+option's accessible name.
+Short forms (*Auto*,
 *Kontrast*) keep the full name (*Automatisch*, *Hoher Kontrast*) as accessible name and
 tooltip. A select stays above six options or for lists not known in advance (language,
 hospital); triage keeps its own buttons, the kind of a handover its cards with a
@@ -1853,7 +1861,9 @@ its own item does (feedback of 2026-11-21). The card's button (`shell::ui::EditB
 names the action with its item and gets the focus back. The dialog has a header with the
 item's name and a close button (✕), and a body that scrolls below it and puts the item's
 parts (e.g. *Angaben*, *Auf der Lagekarte*, *Personal*) in columns of at least 20 rem
-where there is room (up to 72 rem wide). It has no footer with *Fertig*: next to a
+where there is room (up to 72 rem wide). It hangs from the top of the screen instead of
+being centred, so when its content changes (the fields of another kind of Auftrag) only
+what lies below moves (feedback of 2026-11-29). It has no footer with *Fertig*: next to a
 form's own action (*Auftrag anlegen*) a second button that only closed was taken for
 saving (feedback of 2026-11-29). A form ends in its one action; ✕ closes. It keeps the
 focus inside and closes on Escape, on ✕, or on a press and release on the

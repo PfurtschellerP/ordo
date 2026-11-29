@@ -30,6 +30,9 @@ Chosen: option 1, decided by the product owner on 2026-11-29.
 * *Segments*: up to four short options in one bar, each at least the touch target high.
 * *Chips*: more options or longer words; the whole chip is the target and they wrap.
 * The chosen option is filled, bold and has a check mark: never colour alone.
+  *Note of 2026-11-29:* no longer bold. The wider bold text made the control jump when
+  chosen (product owner's feedback); fill and check mark remain, see
+  [Choice control](../architecture/08-concepts.md#choice-control).
 * Above six options, or where the list is not known in advance (language, hospital), a
   select stays.
 * The appearance has all four themes in one control, the same in the person's menu and on

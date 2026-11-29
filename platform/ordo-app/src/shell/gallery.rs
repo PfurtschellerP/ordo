@@ -356,7 +356,7 @@ pub fn GalleryPage(
             </p>
             <div class="gallery__theme field" lang="de">
                 <crate::shell::ui::RadioChips id="gallery-theme" legend=text::appearance() name="gallery-theme"
-                    segments=true short=text::theme_short value=theme
+                    segments=true short=text::theme_short icons=text::theme_icon value=theme
                     options=text::THEMES.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned())).collect()
                     on_change=Callback::new(|id: String| show_theme(&id)) />
             </div>
@@ -496,6 +496,7 @@ pub(crate) fn icon_meaning(name: &str) -> &'static str {
         "chevron-right" => "opens its dialog (an object chip)",
         "circle-check" => "a unit available",
         "clipboard-list" => "Aufträge, Disposition",
+        "contrast" => "the high-contrast theme",
         "cloud-check" => "connected and sent",
         "cloud-off" => "offline",
         "cloud-upload" => "sending",
@@ -513,6 +514,7 @@ pub(crate) fn icon_meaning(name: &str) -> &'static str {
         "log-out" => "log out, left the incident",
         "map" => "situation map",
         "map-pin" => "show on the map",
+        "moon" => "the night theme",
         "mouse-pointer-2" => "select on the map",
         "network" => "command structure",
         "notebook-text" => "incident log",
@@ -524,6 +526,8 @@ pub(crate) fn icon_meaning(name: &str) -> &'static str {
         "scan-line" => "scan a code",
         "search" => "search, command palette",
         "spline" => "draw a line",
+        "sun" => "the day theme",
+        "sun-moon" => "the theme following the device",
         "tablet-smartphone" => "devices",
         "tent" => "a UHS",
         "trash-2" => "remove or dissolve",

@@ -716,7 +716,7 @@ pub struct StatusCode {
     pub group: StatusGroup,
 }
 
-// [impl->dsn~unit-overview~2]
+// [impl->dsn~unit-overview~3]
 /// The groups the incident command sees its units in (UNIT-10, ADR-0099), in the order it
 /// sees them. The profile gives each status code its group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -765,7 +765,7 @@ impl StatusCatalogue {
         self.group(code) == Some(StatusGroup::Available)
     }
 
-    // [impl->dsn~unit-overview~2]
+    // [impl->dsn~unit-overview~3]
     /// The group of a status code; none for codes the profile does not have.
     pub fn group(&self, code: &str) -> Option<StatusGroup> {
         self.get(code).map(|c| c.group)
@@ -1246,7 +1246,7 @@ mod tests {
         assert!(StatusCatalogue::default().check().is_err());
     }
 
-    // [utest->dsn~unit-overview~2]
+    // [utest->dsn~unit-overview~3]
     #[test]
     fn the_german_profile_groups_its_status_codes_as_the_command_needs() {
         let de: StatusCatalogue =

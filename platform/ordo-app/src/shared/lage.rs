@@ -13,7 +13,7 @@ use crate::shared::text;
 use crate::shared::units::{QualificationChips, STATUS, StrengthText};
 use crate::shell::ui::{Ago, Icon, RadioChips};
 
-// [impl->dsn~unit-overview~2]
+// [impl->dsn~unit-overview~3]
 /// The icon of a group (Lucide), always shown with its word; none for units without a
 /// status. Shapes stay with the triage categories.
 pub fn group_icon(group: StatusGroup) -> &'static str {
@@ -47,7 +47,7 @@ fn group_key(group: Option<StatusGroup>) -> &'static str {
     }
 }
 
-// [impl->dsn~unit-overview~2]
+// [impl->dsn~unit-overview~3]
 /// A group: its icon and its word, never the icon alone (gallery: *Statusgruppe*).
 #[component]
 pub fn GroupLabel(group: Option<StatusGroup>) -> impl IntoView {
@@ -79,7 +79,7 @@ pub struct UnitCounts {
 }
 
 impl UnitCounts {
-    // [impl->dsn~unit-overview~2]
+    // [impl->dsn~unit-overview~3]
     /// Counts the units present.
     pub fn of<'a>(units: impl IntoIterator<Item = &'a Unit>) -> Self {
         let mut counts = Self::default();
@@ -124,8 +124,8 @@ struct UnitEntry {
     group: Option<StatusGroup>,
     /// Its transport in words, without patient data.
     doing: Option<String>,
-    /// Its current Auftrag: ID and label, a way back to it in *Disposition*.
-    task: Option<(String, String)>,
+    /// Its current Auftrag, a way back to it in *Disposition*.
+    task: Option<ordo_tasks::Task>,
     chips: Vec<(String, String, usize)>,
     placed: bool,
 }
@@ -152,7 +152,7 @@ fn entries(core: Handle) -> (Vec<UnitEntry>, Vec<UhsEntry>) {
                 .is_none()
                 .then(|| tasks.of_unit(&u.unit).first().copied())
                 .flatten()
-                .map(|t| (t.given.task.clone(), crate::shared::tasks::label(t)));
+                .cloned();
             let chips = crate::shared::units::qualification_counts(
                 u.crew
                     .iter()
@@ -192,7 +192,7 @@ fn shown(e: &UnitEntry, kind: &str, only_available: bool) -> bool {
         && (!only_available || e.group == Some(StatusGroup::Available))
 }
 
-// [impl->dsn~unit-overview~2]
+// [impl->dsn~unit-overview~3]
 // [impl->dsn~command-lage~1]
 /// The tab *Einsatzmittel* of *Lage*: every unit and UHS, by group, with filters by type.
 #[component]
@@ -385,22 +385,29 @@ fn UnitItem(
                 {since.map(|at| view! { " " <Ago at /> })}
             </p>
             {doing.map(|d| view! { <p class="unit-glance__doing">{d}</p> })}
-            // [impl->dsn~unit-overview~2]
+            // [impl->dsn~unit-overview~3]
             // Its Auftrag, a way back to it in *Disposition* for those who lead
             // (feedback of 2026-11-29).
-            {task.map(|(id, label)| {
-                let words = format!("{}: {label}", text::card_current_task());
+            // [impl->dsn~unit-overview~3]
+            // With a preview of it on hover or keyboard focus (feedback of 2026-11-29).
+            {task.map(|task| {
+                let id = task.given.task.clone();
+                let words = format!("{}: {}", text::card_current_task(), crate::shared::tasks::label(&task));
                 if !editable {
                     return view! { <p class="unit-glance__doing">{words}</p> }.into_any();
                 }
                 let route = crate::shell::nav::Route::view("command.lead", "dispatch");
                 let follow = crate::shell::views::follow_route(route.clone());
+                let peek = format!("peek-{}", crate::core::slug(&id));
                 view! {
-                    <p class="unit-glance__doing">
-                        <a class="unit-glance__task" href=route.to_path() on:click=move |ev| {
-                            crate::shared::object_card::reveal_task_next(&id);
-                            follow(ev);
-                        }>{words}</a>
+                    <p class="unit-glance__doing peek-host">
+                        <crate::shell::ui::Peek id=peek.clone()
+                            card=ViewFn::from(move || view! { <crate::shared::tasks::TaskPreview core task=task.clone() /> })>
+                            <a class="unit-glance__task" href=route.to_path() aria-describedby=peek on:click=move |ev| {
+                                crate::shared::object_card::reveal_task_next(&id);
+                                follow(ev);
+                            }>{words}</a>
+                        </crate::shell::ui::Peek>
                     </p>
                 }.into_any()
             })}
@@ -472,7 +479,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~unit-overview~2]
+    // [utest->dsn~unit-overview~3]
     #[test]
     fn units_count_by_group_and_type_as_the_profile_groups_their_status() {
         let units = [
