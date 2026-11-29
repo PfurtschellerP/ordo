@@ -76,6 +76,22 @@ fn symbol_url(id: &str) -> Option<String> {
     })
 }
 
+// [impl->dsn~org-chart~4]
+/// A position kind's tactical sign in one colour, as a `data:` URL for a CSS mask over the
+/// text colour (ADR-0110); none where the profile has no sign for the kind.
+pub fn position_sign(kind: &str) -> Option<String> {
+    static IMAGES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
+        serde_json::from_str(SYMBOL_IMAGES).expect("symbols were checked at build time")
+    });
+    let symbol = SYMBOLS.for_position(kind)?;
+    IMAGES.get(&symbol.id).map(|svg| {
+        format!(
+            "url(\"data:image/svg+xml;base64,{}\")",
+            base64::engine::general_purpose::STANDARD.encode(ordo_map::symbols::one_colour(svg))
+        )
+    })
+}
+
 // [impl->dsn~tactical-symbols~2]
 /// Which symbol each object gets (MAP-3), by object ID: a unit by its type or service, a
 /// UHS by its kind, a position by its kind, the incident location its own. Objects this

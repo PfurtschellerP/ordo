@@ -374,7 +374,7 @@ Needs: impl, utest, itest
 Tags: must, m29
 
 #### Units at a glance
-`dsn~unit-overview~1`
+`dsn~unit-overview~2`
 
 The tab *Einsatzmittel* of *Führung – Lage* ([Lage](#lage),
 [ADR-0099](../adr/0099-units-and-treatment-places-in-lage.md)) lists the units present
@@ -388,7 +388,9 @@ and the UHS, which count as units ([UHS as a unit](#uhs-as-a-unit)).
   follow, then the UHS.
 * **A unit's entry:** call sign, type, organisation; its status and since when; its
   current Auftrag ([Tasks](#tasks)) or open transport (from which UHS to which
-  destination, no patient data); strength and the crew's qualifications in short. Its
+  destination, no patient data); strength and the crew's qualifications in short. For
+  those who lead, the Auftrag is a link back to it: *Disposition* opens with its card in
+  view and focused (feedback of 2026-11-29). Its
   actions: *Auf der Karte* where it is placed, *Details* with the status select, *Auftrag
   geben* (opens *Disposition*) and the crew's names, for those who may edit units.
 * **A UHS's entry:** name, free places of all, staff count; *Auf der Karte*.
@@ -494,7 +496,7 @@ Tags: should, m79
 ### 5.5.1b Shared module `command`
 
 #### Command structure
-`dsn~command-structure~1`
+`dsn~command-structure~2`
 
 Crate `ordo-command`, module `command`, in the shared `incident` compartment, following
 [ADR-0031](../adr/0031-command-structure-from-doctrine.md). Positions grow with the incident:
@@ -506,7 +508,11 @@ profile names them after FwDV 100 and the medical response (*Einsatzleitung*,
 *Behandlungsplatz*, *Transportorganisation*, staff functions S1–S6, *Verbindungsperson*).
 `command.leaderSet` names the leader; each one after the first is a handover, kept with
 time and both people (CMD-4). `command.assigned` puts a unit (call sign) or a UHS under a
-position, or takes it out; the latest assignment counts. Everything is ordered by hybrid
+position, or takes it out; the latest assignment counts. `command.positionMoved` places a
+position under another one, or at the top (no parent), with everything under it (CMD-6,
+[ADR-0109](../adr/0109-placing-a-position-under-another.md)); a place under the position
+itself or under one below it is ignored, checked against the tree as it is at that event,
+so concurrent moves never make a loop. Everything is ordered by hybrid
 logical clock, so every device computes the same tree.
 
 The command workspace's view *Führung* shows the tree as nested lists with the leader,
@@ -522,13 +528,14 @@ Covers:
 * [req~cmd-2~1](../requirements/02-shared.md#cmd-2--assign-units-to-sectors)
 * [req~cmd-3~1](../requirements/02-shared.md#cmd-3--command-structure-view)
 * [req~cmd-4~1](../requirements/02-shared.md#cmd-4--hand-over-leadership)
+* [req~cmd-6~1](../requirements/02-shared.md#cmd-6--place-a-position-under-another)
 
 Needs: impl, utest, itest
 
-Tags: must, m32
+Tags: must, m32, m84
 
 #### Org chart
-`dsn~org-chart~3`
+`dsn~org-chart~4`
 
 The command structure is drawn from the same nested lists, by CSS alone, as a tree from
 left to right ([ADR-0106](../adr/0106-command-structure-from-left-to-right.md)). Several
@@ -538,8 +545,13 @@ the card is at least 36rem wide (container query), the positions under one stand
 another to its right, joined to it by lines in the border colour; narrower, each level is
 indented with a line, the same structure. Each position is a compact card: its title, its
 lead (a missing lead in words with a warning icon, not by colour alone), the handovers
-collapsed, and one "⋯" with all its actions (lead, sub-position, UHS, place on the map,
-closing last). The units and UHS under a position are small dashed chips with their icon,
+collapsed, and one "⋯" with all its actions (lead, sub-position, UHS, *Unterstellen*
+under another position or at the top, place on the map, closing last). *Unterstellen*
+asks in the structure's dialog, offering only the positions it may go under (CMD-6). Before
+its title stands the kind's tactical sign from the profile, in one colour: its lines in
+the text colour by a CSS mask, the DV 102 colours left to the map
+([ADR-0110](../adr/0110-tactical-signs-in-the-command-structure.md)); decorative, the kind
+is in words beside it. The units and UHS under a position are small dashed chips with their icon,
 their kind in words for screen readers. A wide tree scrolls within its own region, which
 takes keyboard focus. The lists stay the semantics, so screen readers hear a nested list.
 Org chart libraries (d3-org-chart, OrgChart.js) were not needed: they draw from JSON with
@@ -549,9 +561,9 @@ Covers:
 
 * [req~cmd-3~1](../requirements/02-shared.md#cmd-3--command-structure-view)
 
-Needs: impl, itest
+Needs: impl, utest, itest
 
-Tags: must, m57, m81
+Tags: must, m57, m81, m84
 
 #### Struktur (command structure and space)
 `dsn~command-and-space~2`
@@ -1916,7 +1928,7 @@ Needs: impl, itest
 Tags: must, m5
 
 #### Header and profile menu
-`dsn~header-layout~3`
+`dsn~header-layout~4`
 
 The header is one row of 48 pixels ([ADR-0102](../adr/0102-building-blocks-screen-space-and-calm-pages.md)):
 at the left the menu button, ORDO's mark (the ring and centre of the app icon, without its
@@ -1935,7 +1947,10 @@ in, the roles, the appearance and the ways to the profile page, the person's dev
 another incident and signing out ([Profile page](#profile-page)). Escape closes either menu
 and returns the focus to its button; a click or tap anywhere outside a menu, its buttons
 and its panel closes it too and leaves the focus where the click put it. The connection
-state's menu behaves the same. Handedness ("right" by default, or "left") is kept on the
+state's menu behaves the same. The header stays still while people work (feedback of
+2026-11-29): each part is redrawn only when what it shows changes (the picture, a number,
+the state), and an input sent at once is not shown as sending; only one still unsent after
+1.5 seconds turns the connection icon. Handedness ("right" by default, or "left") is kept on the
 device like the theme and set as `data-hand` on `<html>`; with "left", the bottom bar puts
 the menu first.
 

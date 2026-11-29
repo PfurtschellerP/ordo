@@ -29,7 +29,7 @@ pub(crate) const PARTS: &[Part] = &[Part {
             access: "Plain text and numbers, read as written.",
             show: strength,
         },
-        // [impl->dsn~unit-overview~1]
+        // [impl->dsn~unit-overview~2]
         Example {
             id: "status-group",
             name: "Status group",

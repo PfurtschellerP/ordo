@@ -303,6 +303,10 @@
   }
 
   .form--inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ordo-space-3); margin-top: var(--ordo-space-4); }
+  /* A row of fields alone lines up at the top, so hints of different lengths below the
+     inputs do not shift them (feedback of 2026-11-29); a row ending in a button keeps it
+     level with the inputs. */
+  .form--inline:not(:has(> .button, > button, > .row)) { align-items: start; }
   /* A field's parts sit at its top: in a row of fields, one without a hint does not stretch
      its input to the row's height. */
   .field { display: grid; gap: var(--ordo-space-2); align-content: start; flex: 1 1 14rem; min-width: 0; }
@@ -1340,6 +1344,17 @@
   }
   .position__card > * { grid-column: 1; }
   .position__card > .position__actions { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+  /* The kind's tactical sign (ADR-0110): the profile's drawing as a mask over the text
+     colour, so it is one colour in every theme, like the icons. */
+  .position__title { display: flex; align-items: center; gap: var(--ordo-space-2); }
+  /* Beside the sign a long name still wraps inside its card (WebKit at 320 px). */
+  .position__title > strong { min-inline-size: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .position__sign {
+    /* DV 102 signs are 5 : 3 (75 × 45); a place's circle sits in the middle. */
+    flex: none; block-size: calc(var(--ordo-size-icon) * 1.2); inline-size: calc(var(--ordo-size-icon) * 2);
+    background-color: currentColor;
+    mask: var(--sign) center / contain no-repeat;
+  }
   .position__leader { display: flex; align-items: flex-start; gap: var(--ordo-space-1); color: var(--ordo-color-text-secondary); hyphens: manual; }
   .position__leader > .icon { margin-block-start: 0.15em; }
   .position__leader--open { color: var(--ordo-color-feedback-warning-text); font-weight: var(--ordo-font-weight-bold); }
@@ -1797,13 +1812,12 @@
     box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.35);
   }
   .edit-dialog[open] { display: flex; }
-  .edit-dialog__header, .edit-dialog__footer {
+  .edit-dialog__header {
     display: flex; align-items: center; gap: var(--ordo-space-3);
     padding: var(--ordo-space-3) var(--ordo-space-5);
     background: var(--ordo-color-surface-raised);
   }
   .edit-dialog__header { justify-content: space-between; border-block-end: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
-  .edit-dialog__footer { justify-content: flex-end; border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   .edit-dialog__title { margin: 0; font-size: var(--ordo-font-size-4); }
   .edit-dialog__body {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -1828,7 +1842,7 @@
   .danger-zone .actions { display: flex; flex-wrap: wrap; gap: var(--ordo-space-2); }
   @media (max-width: 40rem) {
     .edit-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
-    .edit-dialog__header, .edit-dialog__footer, .edit-dialog__body { padding-inline: var(--ordo-space-4); }
+    .edit-dialog__header, .edit-dialog__body { padding-inline: var(--ordo-space-4); }
   }
   .palette__content { display: grid; gap: var(--ordo-space-3); padding: var(--ordo-space-4); }
   .palette__title { margin: 0; font-size: var(--ordo-font-size-3); }

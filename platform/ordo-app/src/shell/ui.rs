@@ -301,7 +301,7 @@ pub fn DisclosureButton(
     }
 }
 
-// [impl->dsn~header-layout~3]
+// [impl->dsn~header-layout~4]
 /// Closes a menu when the person clicks or taps anywhere outside the elements matching
 /// `inside` (its buttons and panel), as menus do elsewhere. The focus stays where the click
 /// put it. A click on an element that left the page meanwhile (the panel re-rendered)
@@ -363,7 +363,7 @@ pub fn Disclosure(
     }
 }
 
-// [impl->dsn~edit-dialog~3]
+// [impl->dsn~edit-dialog~4]
 /// The button that opens a list's [`EditDialog`] for one item: it names the item, says it
 /// opens a dialog, and gets the focus back when the dialog closes (its ID is the dialog's
 /// `back`).
@@ -400,7 +400,7 @@ pub fn EditButton(
     .into_any()
 }
 
-// [impl->dsn~edit-dialog~3]
+// [impl->dsn~edit-dialog~4]
 /// What an [`EditDialog`] saves before it closes: each part with input typed and not yet
 /// saved registers its save, which says whether the dialog may close (its check passed).
 #[derive(Clone, Copy)]
@@ -442,13 +442,14 @@ impl PendingSaves {
     }
 }
 
-// [impl->dsn~edit-dialog~3]
+// [impl->dsn~edit-dialog~4]
 /// Editing an item of a card list (pattern "edit dialog"): a modal dialog with the item's
 /// form, one per list rather than one per card, so the list can update under it (new
 /// events, other people's changes) without closing or rebuilding it. Header with the title
-/// and a close button stays at the top, a footer with "Fertig" at the bottom; the body
-/// scrolls between them, in columns on wide screens. Escape, either button or a click on
-/// the backdrop closes it, after saving what was typed and not yet saved
+/// and a close button stays at the top; the body scrolls below it, in columns on wide
+/// screens. There is no "Fertig": a form ends in its own action ("Auftrag anlegen"), and ✕
+/// closes (feedback of 2026-11-29). Escape, ✕ or a click on the backdrop closes it, after
+/// saving what was typed in an item's parts and not yet saved
 /// ([`PendingSaves`]); a failed check keeps it open with its error in view. The focus then
 /// returns to `back`. On phones it fills the screen.
 #[component]
@@ -549,9 +550,6 @@ pub fn EditDialog(
             <div class="edit-dialog__body">
                 <leptos::context::Provider value=pending>{children()}</leptos::context::Provider>
             </div>
-            <footer class="edit-dialog__footer">
-                <button type="button" class="button" on:click=move |_| done.run(())>{crate::text::done()}</button>
-            </footer>
         </dialog>
     }
 }

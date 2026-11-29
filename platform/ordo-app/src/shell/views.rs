@@ -493,7 +493,7 @@ pub(crate) fn stored_theme() -> String {
     core::preference(THEME_KEY).unwrap_or_default()
 }
 
-// [impl->dsn~header-layout~3]
+// [impl->dsn~header-layout~4]
 /// Applies the handedness (`""` = right, `"left"`) and remembers it on this device: the
 /// bottom bar puts the menu at the end the thumb reaches.
 pub(crate) fn apply_hand(hand: &str) {
@@ -551,7 +551,7 @@ fn page_with_tabs(
 /// colour so it follows the theme (ADR-0102).
 const ORDO_MARK: &str = r#"<svg viewBox="78 78 356 356" focusable="false"><path d="M383.2 176.5A150 150 0 0 1 383.2 335.5M335.5 383.2A150 150 0 0 1 176.5 383.2M128.8 335.5A150 150 0 0 1 128.8 176.5M176.5 128.8A150 150 0 0 1 335.5 128.8" fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round"/><circle cx="256" cy="256" r="46" fill="currentColor"/></svg>"#;
 
-// [impl->dsn~header-layout~3]
+// [impl->dsn~header-layout~4]
 /// The header's menu button: ORDO's mark and name; its accessible name and tooltip say
 /// what it does ("Menü – Arbeitsbereich wechseln").
 #[component]
@@ -883,7 +883,7 @@ fn Workspace(
             .map(ToString::to_string)
             .unwrap_or_default()
     });
-    let incident_name = Signal::derive(move || {
+    let incident_name = Memo::new(move |_| {
         revision.track();
         core.with_value(|c| c.incident_info().map(|i| i.name))
             .unwrap_or_else(|| format!("{}…", incident.chars().take(10).collect::<String>()))
@@ -901,7 +901,7 @@ fn Workspace(
         core::forget_device();
         on_unpair.with_value(|f| f());
     };
-    // [impl->dsn~header-layout~3]
+    // [impl->dsn~header-layout~4]
     // The path, "Führung › Lage" (ADR-0102); the package for screen readers and search.
     // [impl->dsn~package-accent~1]
     // The open workspace's package colours the frame (ADR-0108): the header's line, the
@@ -976,7 +976,7 @@ fn Workspace(
         }
     });
     on_cleanup(move || keys.remove());
-    // [impl->dsn~header-layout~3]
+    // [impl->dsn~header-layout~4]
     crate::shell::ui::close_on_click_outside(
         open,
         "#launcher-button, #launcher-bar-button, #launcher-panel".to_owned(),
@@ -1092,7 +1092,7 @@ fn Workspace(
                     </DisclosureButton>
                     <div id="launcher-panel" class="launcher__panel" hidden=move || !open.get()>
                         <h2 class="launcher__title">{text::launcher()}</h2>
-                        // [impl->dsn~header-layout~3]
+                        // [impl->dsn~header-layout~4]
                         // On phones, where the header has no room for it, the incident's
                         // name stands at the top of the menu (ADR-0102).
                         <p class="launcher__incident" hidden=move || incident_name.with(String::is_empty)>
@@ -1553,6 +1553,31 @@ fn ConnectionStatus(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             )
         })
     });
+    // [impl->dsn~header-layout~4]
+    // An input sent at once is not shown as sending: only one still unsent after a moment
+    // turns the icon, so the header stays still while working online (feedback of
+    // 2026-11-29).
+    let unsent = Memo::new(move |_| state.with(|s| s.1));
+    let lingering = RwSignal::new(false);
+    Effect::new(move |_| {
+        if unsent.get() == 0 {
+            lingering.set(false);
+        } else if !lingering.get_untracked() {
+            set_timeout(
+                move || {
+                    if unsent.get_untracked() > 0 {
+                        lingering.set(true);
+                    }
+                },
+                std::time::Duration::from_millis(1500),
+            );
+        }
+    });
+    let shown = Memo::new(move |_| {
+        let (connection, n, ..) = state.get();
+        let offline = connection != Connection::Online;
+        (connection, if offline || lingering.get() { n } else { 0 })
+    });
     let words = move || match state.get().0 {
         Connection::Online => text::online(),
         Connection::Connecting => text::connecting(),
@@ -1561,12 +1586,13 @@ fn ConnectionStatus(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     // One design on every screen (ADR-0049): an icon whose shape tells the state and whose
     // colour repeats it (never colour alone), the number of unsent inputs, and the words
     // behind the button. Offline is a warning, not an error: inputs are kept and sent later.
-    let kind = move || match state.get() {
-        (Connection::Online, 0, ..) => ("synced", "cloud-check"),
-        (Connection::Online, ..) => ("sending", "cloud-upload"),
-        (Connection::Connecting, ..) => ("connecting", "refresh-cw"),
-        (Connection::Offline, ..) => ("offline", "cloud-off"),
-    };
+    let kind = Memo::new(move |_| match shown.get() {
+        (Connection::Online, 0) => ("synced", "cloud-check"),
+        (Connection::Online, _) => ("sending", "cloud-upload"),
+        (Connection::Connecting, _) => ("connecting", "refresh-cw"),
+        (Connection::Offline, _) => ("offline", "cloud-off"),
+    });
+    let kind = move || kind.get();
     let label =
         Signal::derive(move || text::connection_label(words(), text::pending(state.get().1)));
     let open = RwSignal::new(false);
@@ -1577,7 +1603,7 @@ fn ConnectionStatus(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             button=Box::new(move || view! {
                 {move || view! { <Icon name=kind().1 /> }}
                 <span class="connection__count">{move || {
-                    let n = state.get().1;
+                    let n = shown.get().1;
                     (n > 0).then(|| n.to_string())
                 }}</span>
             }.into_any())>

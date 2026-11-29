@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use leptos::prelude::*;
 use ordo_command::{
     Assigned, CommandStructure, LeaderSet, Position, PositionClosed, PositionCreated,
-    StructureCatalogue,
+    PositionMoved, StructureCatalogue,
 };
 
 use crate::core::{self, Handle};
@@ -17,12 +17,14 @@ use crate::shell::ui::{Action, EditDialog, History, Icon, Suggestions};
 
 // [impl->dsn~building-blocks~1]
 /// What the structure's dialog is open for (ADR-0102): a new position (under a parent, or
-/// at the top), its lead, or a UHS under it; with the ID of the button that opened it.
+/// at the top), its lead, a UHS under it, or its place under another (CMD-6); with the ID
+/// of the button that opened it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum FormAsk {
     Create(Option<String>),
     Lead(String),
     Assign(String),
+    Move(String),
 }
 
 /// The dialog's state: what it is open for, and where the focus goes back.
@@ -107,7 +109,7 @@ fn position_item(
             })
             .collect::<Vec<_>>()
     });
-    // [impl->dsn~org-chart~3]
+    // [impl->dsn~org-chart~4]
     // Units and UHS under a position: chips beside its subordinates (ADR-0106), each with
     // its icon and, for screen readers, its kind in words.
     let members: Vec<AnyView> = p
@@ -135,7 +137,7 @@ fn position_item(
         .span_exceeded()
         .then(|| text::span_of_control(p.subordinates()));
     // [impl->dsn~command-and-space~2]
-    // [impl->dsn~org-chart~3]
+    // [impl->dsn~org-chart~4]
     // The position's actions, all behind its "⋯" (ADR-0102, ADR-0106): its lead, a
     // sub-position, a UHS under it, its place on the map (CMD-5), and closing it last. The
     // forms open in the dialog; the focus comes back to the "⋯".
@@ -145,7 +147,8 @@ fn position_item(
     let actions = editable.then(|| {
         let mut list = Vec::new();
         let (lead, sub, uhs, close) = (id.to_owned(), id.to_owned(), id.to_owned(), id.to_owned());
-        let (b1, b2, b3) = (back.clone(), back.clone(), back.clone());
+        let moving = id.to_owned();
+        let (b1, b2, b3, b4) = (back.clone(), back.clone(), back.clone(), back.clone());
         list.push(Action {
             text: text::position_action_lead(),
             label: text::leader_set_label(&title),
@@ -165,6 +168,13 @@ fn position_item(
             label: text::uhs_assign_label(&title),
             quiet: false,
             run: Callback::new(move |()| asked.open(FormAsk::Assign(uhs.clone()), b3.clone())),
+        });
+        // [impl->dsn~org-chart~4]
+        list.push(Action {
+            text: text::position_action_move(),
+            label: text::position_move_label(&title),
+            quiet: false,
+            run: Callback::new(move |()| asked.open(FormAsk::Move(moving.clone()), b4.clone())),
         });
         if let Some((asks, placed)) = map {
             let asks = *asks;
@@ -226,7 +236,15 @@ fn position_item(
     view! {
         <li class="position" data-position=id.to_owned()>
             <div class="position__card">
-                <p class="position__title"><strong>{title.clone()}</strong></p>
+                // [impl->dsn~org-chart~4]
+                // The kind's tactical sign before the title, in the text colour; the kind is
+                // in words beside it.
+                <p class="position__title">
+                    {crate::shared::situation::position_sign(&p.created.kind).map(|sign| view! {
+                        <span class="position__sign" aria-hidden="true" style:--sign=sign></span>
+                    })}
+                    <strong>{title.clone()}</strong>
+                </p>
                 // Not led: said by an icon and the words, not by colour alone.
                 <p class="position__leader" class:position__leader--open=open>
                     {open.then(|| view! { <Icon name="triangle-alert" /> })}{leader}
@@ -241,7 +259,7 @@ fn position_item(
     .into_any()
 }
 
-// [impl->dsn~command-structure~1]
+// [impl->dsn~command-structure~2]
 /// The view *Führung*: the command structure as a tree (CMD-3), the forms of the command,
 /// and the roster below.
 #[component]
@@ -292,7 +310,7 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     .iter()
                     .map(|id| position_item(core, revision, &s, id, &names, editable, map.as_ref(), asked))
                     .collect();
-                // [impl->dsn~org-chart~3]
+                // [impl->dsn~org-chart~4]
                 // An org chart where the card is wide enough, else an indented tree; a wide
                 // chart scrolls within its own region, reachable by keyboard.
                 view! {
@@ -357,13 +375,49 @@ fn CommandForms(
     // UHS under a position.
     let uhs = RwSignal::new(String::new());
     let uhs_position = RwSignal::new(String::new());
+    // Placed under another (CMD-6): where it is now, chosen among the allowed places.
+    let moving = RwSignal::new(String::new());
+    let move_parent = RwSignal::new(String::new());
+    let places = Memo::new(move |_| {
+        let id = moving.get();
+        tree.with(|s| {
+            s.places_for(&id)
+                .into_iter()
+                .map(|p| (p.created.position.clone(), position_title(p)))
+                .collect::<Vec<_>>()
+        })
+    });
     // The dialog opens with the position it was opened at.
     Effect::new(move || match ask.get() {
         Some(FormAsk::Create(p)) => parent.set(p.unwrap_or_default()),
         Some(FormAsk::Lead(p)) => lead_position.set(p),
         Some(FormAsk::Assign(p)) => uhs_position.set(p),
+        Some(FormAsk::Move(p)) => {
+            let now = tree.with_untracked(|s| s.positions.get(&p).and_then(|x| x.parent.clone()));
+            moving.set(p);
+            move_parent.set(now.unwrap_or_default());
+        }
         None => {}
     });
+    // [impl->dsn~command-structure~2]
+    let place = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        let parent = move_parent.get_untracked();
+        let m = PositionMoved {
+            position: moving.get_untracked(),
+            parent: (!parent.is_empty()).then_some(parent),
+        };
+        if core::command_event(
+            core,
+            revision,
+            ordo_command::kinds::POSITION_MOVED,
+            &m.encode().unwrap_or_default(),
+        )
+        .is_ok()
+        {
+            ask.set(None);
+        }
+    };
     let leader = RwSignal::new(String::new());
     let lead = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
@@ -417,6 +471,14 @@ fn CommandForms(
         match ask.get() {
             Some(FormAsk::Lead(_)) => text::leader_set(),
             Some(FormAsk::Assign(_)) => text::uhs_assign(),
+            Some(FormAsk::Move(id)) => {
+                return tree
+                    .with(|s| s.positions.get(&id).map(position_title))
+                    .map_or_else(
+                        || text::position_move().to_owned(),
+                        |t| text::position_move_label(&t),
+                    );
+            }
             _ => text::position_create(),
         }
         .to_owned()
@@ -491,6 +553,19 @@ fn CommandForms(
                 </div>
             </div>
             <div class="row"><button type="submit" class="button">{text::uhs_assign()}</button></div>
+        </form>
+        <form class="form command-form" novalidate on:submit=place
+            hidden=move || !showing(|a| matches!(a, FormAsk::Move(_)))()>
+            <div class="field">
+                <label for="move-parent">{text::position_parent()}</label>
+                <select id="move-parent" aria-describedby="move-parent-hint" prop:value=move || move_parent.get()
+                    on:change=move |ev| move_parent.set(event_target_value(&ev))>
+                    <option value="">{text::position_top()}</option>
+                    {move || places.get().into_iter().map(|(id, title)| view! { <option value=id>{title}</option> }).collect_view()}
+                </select>
+                <p id="move-parent-hint" class="hint">{text::position_move_hint()}</p>
+            </div>
+            <div class="row"><button type="submit" class="button button--primary">{text::position_move()}</button></div>
         </form>
         </EditDialog>
     }

@@ -224,7 +224,7 @@ pub fn patient_transports(core: Handle, tag: &str) -> Vec<Transport> {
     })
 }
 
-// [impl->dsn~unit-overview~1]
+// [impl->dsn~unit-overview~2]
 /// Each unit's open transport in words, from which UHS to which destination, without
 /// patient data (*Lage*, UNIT-10): by call sign, the latest transport of a unit.
 pub fn unit_transports(core: Handle) -> std::collections::BTreeMap<String, String> {
@@ -722,7 +722,7 @@ fn HospitalBoard(
     board: Memo<TransportBoard>,
 ) -> impl IntoView {
     let sent = Memo::new(move |_| board.with(TransportBoard::sent_to_hospitals));
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // One dialog for the list (ADR-0102): the free places a hospital reports.
     let editing = RwSignal::new(None::<String>);
     let edited = Memo::new(move |_| {
@@ -775,7 +775,7 @@ pub fn HospitalsSetup(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         revision.track();
         core.with_value(|c| HospitalList::from_events(&c.events(med::hospitals::COMPARTMENT)))
     });
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // One dialog for the list; the hospital it shows changes only when its entry does.
     let editing = RwSignal::new(None::<String>);
     let back = RwSignal::new(String::new());
@@ -1064,7 +1064,7 @@ fn HospitalForm(
             true
         })
     };
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // In the edit dialog, closing it saves what was changed; a new one is only added by its
     // button.
     if entry.is_some() {

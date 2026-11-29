@@ -299,6 +299,17 @@ const DESCRIBE: &[(&str, Describe)] = &[
             text::log_position_closed(c.get("position", &p.position)).into()
         })
     }),
+    (ordo_command::POSITION_MOVED, |e, c, _| {
+        Some({
+            let p = decode::<ordo_command::PositionMoved>(e)?;
+            let title = c.get("position", &p.position);
+            match p.parent.as_deref() {
+                Some(parent) => text::log_position_moved(title, c.get("position", parent)),
+                None => text::log_position_top(title),
+            }
+            .into()
+        })
+    }),
     (ordo_command::LEADER_SET, |e, c, name| {
         Some({
             let p = decode::<ordo_command::LeaderSet>(e)?;

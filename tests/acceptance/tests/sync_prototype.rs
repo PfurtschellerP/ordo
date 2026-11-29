@@ -1386,7 +1386,7 @@ fn tasks_reach_every_device_with_status_and_follow_up() {
     assert_eq!(open, ["t2", "t1"], "the due follow-up first");
 }
 
-// [itest->dsn~command-structure~1]
+// [itest->dsn~command-structure~2]
 /// The command creates the medical branch, hands over its lead and assigns a unit; every
 /// device computes the same tree.
 #[test]

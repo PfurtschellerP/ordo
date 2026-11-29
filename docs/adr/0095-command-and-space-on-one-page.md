@@ -21,7 +21,7 @@ How do the command structure and the map share one page?
 * The command sets up sectors and places them (a command post, a UHS, a sector's
   leader) in one go; switching pages loses the place in both.
 * At most four views per workspace; every main function at most two taps away (UX-1).
-* The org chart needs about 40rem to be drawn as a chart (`dsn~org-chart~3`), the map
+* The org chart needs about 40rem to be drawn as a chart (`dsn~org-chart~4`), the map
   editor needs width for its map.
 * Phones and tablets, keyboard and screen readers (WCAG 2.2 AA).
 

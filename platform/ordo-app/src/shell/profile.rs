@@ -81,10 +81,13 @@ pub fn Avatar(core: Handle, revision: RwSignal<u64>, user: UserId) -> impl IntoV
         });
     }
     let initials = initials(&user);
-    let image = move || {
+    // Redrawn only when the picture changes, not with every new event (feedback of
+    // 2026-11-29: the header flickered on each change).
+    let image = Memo::new(move |_| {
         revision.track();
         core.with_value(|c| c.avatars.get(&user).cloned().flatten())
-    };
+    });
+    let image = move || image.get();
     move || {
         match image() {
         Some(url) => view! { <img class="avatar" src=url alt="" /> }.into_any(),

@@ -1811,7 +1811,7 @@ Needs: impl, itest
 Tags: should, m64
 
 #### Edit dialog
-`dsn~edit-dialog~3`
+`dsn~edit-dialog~4`
 
 Editing an item of a card list (a UHS, a unit's crew) opens a modal `dialog` instead of
 unfolding the form inside the card, so the list keeps its layout (feedback of
@@ -1819,14 +1819,16 @@ unfolding the form inside the card, so the list keeps its layout (feedback of
 events, other people's changes) without closing or rebuilding it, and it changes only when
 its own item does (feedback of 2026-11-21). The card's button (`shell::ui::EditButton`)
 names the action with its item and gets the focus back. The dialog has a header with the
-item's name and a close button, a body that scrolls between header and footer and puts the
-item's parts (e.g. *Angaben*, *Auf der Lagekarte*, *Personal*) in columns of at least
-20 rem where there is room (up to 72 rem wide), and a footer with *Fertig*. It keeps the
-focus inside and closes on Escape, on either button, or on a press and release on the
+item's name and a close button (✕), and a body that scrolls below it and puts the item's
+parts (e.g. *Angaben*, *Auf der Lagekarte*, *Personal*) in columns of at least 20 rem
+where there is room (up to 72 rem wide). It has no footer with *Fertig*: next to a
+form's own action (*Auftrag anlegen*) a second button that only closed was taken for
+saving (feedback of 2026-11-29). A form ends in its one action; ✕ closes. It keeps the
+focus inside and closes on Escape, on ✕, or on a press and release on the
 backdrop, but not on a click on its scrollbar or a text selection dragged out of a field.
-Saving says so (*Gespeichert.*). Closing it in any of these ways first saves what was
-typed in its parts and not yet saved (feedback of 2026-11-22: *Fertig* had dropped the
-places per category): each part with such input registers its save with the dialog
+Saving says so (*Gespeichert.*). Closing an item's dialog in any of these ways first
+saves what was typed in its parts and not yet saved (feedback of 2026-11-22: closing had
+dropped the places per category): each part with such input registers its save with the dialog
 (`shell::ui::PendingSaves`). A part whose check fails keeps the dialog open and shows its
 error, scrolled into view; fields that break a check are marked invalid while typing
 (`aria-invalid`, `.field--invalid`). On phones it fills the screen. Actions with consequences

@@ -767,7 +767,7 @@ mod tests {
             "tasks.given",
             &commander
         ));
-        // [utest->dsn~command-structure~1]
+        // [utest->dsn~command-structure~2]
         assert!(
             !p.can_write(
                 &erik,

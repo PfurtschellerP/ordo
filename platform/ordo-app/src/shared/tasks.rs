@@ -997,7 +997,7 @@ fn NewTask(
         revision.track();
         present_units(core)
     });
-    // [impl->dsn~command-structure~1]
+    // [impl->dsn~command-structure~2]
     // Tasks can also go to a position (CMD-1).
     let positions = Memo::new(move |_| {
         revision.track();

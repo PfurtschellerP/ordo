@@ -30,6 +30,7 @@ fuzz_target!(|data: &[u8]| {
     round_trip::<ordo_command::PositionClosed>(data);
     round_trip::<ordo_command::LeaderSet>(data);
     round_trip::<ordo_command::Assigned>(data);
+    round_trip::<ordo_command::PositionMoved>(data);
     round_trip::<ordo_map::ObjectPlaced>(data);
     round_trip::<ordo_map::ObjectRemoved>(data);
     // Med package.

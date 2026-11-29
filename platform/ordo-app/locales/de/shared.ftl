@@ -332,6 +332,9 @@ log-pause-since = Pause ab { $at }
 log-address = Anschrift
 log-task-given = Auftrag an { $to }: { $task }
 log-position-closed = { $title } aufgelöst
+# Variables: $title, $parent
+log-position-moved = { $title } unterstellt: { $parent }
+log-position-top = { $title } auf die oberste Ebene gestellt
 log-leader = { $title }: Leitung { $leader }
 log-map-placed = { $label } auf der Lagekarte platziert
 log-map-removed = { $label } von der Lagekarte entfernt
@@ -597,6 +600,10 @@ position-action-uhs = UHS zuordnen
 position-action-map-set = Auf der Karte setzen
 position-action-map-show = Auf der Karte zeigen
 position-more-label = Aktionen: { $title }
+position-action-move = Unterstellen
+position-move-label = Unterstellen: { $title }
+position-move = Unterstellen
+position-move-hint = Mit Leitung, Einsatzmitteln, UHS und allem darunter. Nicht unter sich selbst oder eine Funktion darunter.
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Einsatzmittel
 ## One list of Einsatzmittel with the kinds of the packages (ADR-0105).

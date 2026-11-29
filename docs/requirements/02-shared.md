@@ -252,6 +252,20 @@ Tags: should, shared, m72
 
 Needs: dsn
 
+#### CMD-6 — Place a position under another
+`req~cmd-6~1`
+
+When the incident command places a position under another position, or at the top,
+ORDO shall move it there with its lead, units, UHS and the positions under it, and shall
+refuse a place under the position itself or under one of the positions below it.
+
+Rationale: a sector created before the Einsatzleitung, or under the wrong one, is
+corrected without creating it again (feedback of 2026-11-29).
+
+Tags: should, shared, m84
+
+Needs: dsn
+
 ### 4.4 Shared: tasks and orders
 
 #### TASK-1 — Give tasks

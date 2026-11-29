@@ -340,7 +340,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await details.getByLabel("Name der UHS").fill("UHS Eingang");
     await details.getByRole("button", { name: "Speichern" }).click();
     await expect(eingang.locator(".uhs-card__name")).toHaveText("UHS Eingang");
-    // [itest->dsn~edit-dialog~3]
+    // [itest->dsn~edit-dialog~4]
     // Editing happens in a dialog, so the list does not shift; Escape closes it and the
     // focus goes back to its button.
     const editButton = dora.getByRole("button", { name: "Ort und Personal von UHS Eingang" });
@@ -1066,7 +1066,7 @@ test("ORDO in the browser", async ({ browser }) => {
     });
     expect(barBottom, "the bar sits at the bottom").toBe(viewportHeight);
     expect(menuInBar, "the menu is in the bar").toBe(true);
-    // [itest->dsn~header-layout~3]
+    // [itest->dsn~header-layout~4]
     await expect(anna.getByRole("button", { name: "Menü – Arbeitsbereich wechseln" }), "exactly one menu button: the one in the bar").toHaveCount(1);
     await expect(anna.locator("#launcher-button"), "the header's menu button is hidden on phones").toBeHidden();
     const menuAtEnd = () =>
@@ -1091,7 +1091,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.keyboard.press("Escape");
     await expect(anna.locator("#connection-panel")).toBeHidden();
     await expect(connection, "focus returns to it").toBeFocused();
-    // [itest->dsn~header-layout~3]
+    // [itest->dsn~header-layout~4]
     // ADR-0102: on phones too one slim row: ORDO's mark, the view, then the icons.
     const headerRows = await anna.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
@@ -1241,7 +1241,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.keyboard.press("Escape");
     await expect(ben.locator("#launcher-panel"), "Escape closes the menu").toBeHidden();
     await expect(ben.locator("#launcher-button"), "focus returns to the menu button").toBeFocused();
-    // [itest->dsn~header-layout~3]
+    // [itest->dsn~header-layout~4]
     const header = await ben.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const [menu, title, search, status, person, bar] = ["#launcher-button", ".app-header__title", "#palette-button", "#connection-button", "#profile-button", ".app-header"].map(box);
@@ -1506,7 +1506,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator(".released-list summary")).toHaveText("Entlassene Einsatzmittel (1)");
     await ben.getByRole("button", { name: "RTW 83/1 wieder im Einsatz" }).click();
     await expect(card, "back in the incident, with its status").toContainText("4 – Am Einsatzort");
-    // [itest->dsn~unit-overview~1]
+    // [itest->dsn~unit-overview~2]
     // UNIT-10: the overview counts the units by group and type; Lage lists them by group.
     await openWorkspace(ben, "Führung");
     const unitsTile = ben.locator(".tile--units");
@@ -1566,16 +1566,18 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(uhsDialog.locator(".hint", { hasText: "Zurzeit" }), "the split, as typed").toContainText("Zurzeit 11 Plätze nach Kategorie: mehr als die Kapazität von 5.");
     await expect(uhsDialog.getByLabel("SK III", { exact: true }), "marked while typed").toHaveAttribute("aria-invalid", "true");
     await expect(uhsDialog.getByLabel("SK IV", { exact: true }), "an empty field is not").not.toHaveAttribute("aria-invalid", "true");
-    // [itest->dsn~edit-dialog~3]
-    // Fertig saves what was typed (feedback of 2026-11-22); a failed check keeps it open.
-    await uhsDialog.getByRole("button", { name: "Fertig" }).click();
+    // [itest->dsn~edit-dialog~4]
+    // Closing saves what was typed (feedback of 2026-11-22); a failed check keeps it open.
+    // No "Fertig" beside ✕ (feedback of 2026-11-29).
+    await expect(uhsDialog.getByRole("button", { name: "Fertig" }), "only ✕ closes").toHaveCount(0);
+    await uhsDialog.getByRole("button", { name: "Schließen" }).click();
     await expect(uhsDialog.getByRole("alert"), "more places than the capacity are refused").toHaveText(/Die Plätze nach Kategorie \(11\) sind mehr als die Kapazität \(5\)/);
     await expect(uhsDialog, "the dialog stays open").toBeVisible();
     await uhsDialog.getByLabel("SK III", { exact: true }).fill("2");
     await expect(uhsDialog.locator(".hint", { hasText: "Zurzeit" })).toContainText("Zurzeit 4 nach Kategorie, 1 ohne Kategorie.");
     await expect(uhsDialog.getByLabel("SK III", { exact: true })).not.toHaveAttribute("aria-invalid", "true");
     await shot(ben, "edit-dialog");
-    await uhsDialog.getByRole("button", { name: "Fertig" }).click();
+    await uhsDialog.getByRole("button", { name: "Schließen" }).click();
     await expect(uhsDialog, "saved and closed").toBeHidden();
     await uhsCard.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
     await expect(uhsDialog.getByLabel("SK I", { exact: true }), "the places per category were saved").toHaveValue("1");
@@ -1668,7 +1670,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.evaluate(() => delete document.documentElement.dataset.theme);
   });
 
-  // [itest->dsn~command-structure~1]
+  // [itest->dsn~command-structure~2]
   await test.step("helper register: personal data only the incident command reads", async () => {
     // [itest->dsn~helper-register~3]
     await openWorkspace(ben, "Vorbereitung");
@@ -1866,7 +1868,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dialog).toBeHidden();
     // The UHS stands under its position as a chip, its kind in words for screen readers.
     await expect(sanel.locator(":scope > .position__below > .position__members > .position--member[data-member='uhs']")).toHaveText("UHS Eingang · UHS");
-    // [itest->dsn~org-chart~3]
+    // [itest->dsn~org-chart~4]
     // CMD-3, ADR-0106: where the card has room, the tree runs from left to right: the
     // positions under one one below another, to its right; a further top stands below.
     await create("Einsatzabschnitt", "Nord", "Einsatzleitung Stadtfest");
@@ -1883,6 +1885,30 @@ test("ORDO in the browser", async ({ browser }) => {
     const [nord, third, region] = [await card("Einsatzabschnitt Nord"), await card("Unterabschnitt Nord-West"), (await ben.locator(".org-chart").boundingBox())!];
     expect(third.x, "the third level right of the second").toBeGreaterThan(nord.x + nord.width);
     expect(third.x + third.width, "and in view").toBeLessThanOrEqual(region.x + region.width + 1);
+    // [itest->dsn~command-structure~2]
+    // CMD-6, ADR-0109: a top made too early is placed under the Einsatzleitung later,
+    // never under itself or a position below it.
+    await positionStep("Einsatzabschnitt Nord", "Unterstellen");
+    await expect(dialog.getByRole("heading"), "named for the position").toHaveText("Unterstellen: Einsatzabschnitt Nord");
+    await expect(ben.locator("#move-parent option:checked"), "where it is now").toHaveText("Einsatzleitung Stadtfest");
+    await expect(ben.locator("#move-parent option"), "not under itself or below it").not.toContainText(["Unterabschnitt Nord-West"]);
+    await expect(ben.locator("#move-parent option", { hasText: "Einsatzabschnitt Nord" }), "not under itself").toHaveCount(0);
+    await ben.keyboard.press("Escape");
+    await positionStep("Einsatzabschnitt Bereitstellung", "Unterstellen");
+    await expect(ben.locator("#move-parent option:checked"), "a top: at the top").toHaveText("oberste Ebene");
+    await ben.locator("#move-parent").selectOption({ label: "Einsatzleitung Stadtfest" });
+    await dialog.getByRole("button", { name: "Unterstellen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(ben.locator(".position-tree--root > .position > .position__card .position__title"), "one top left").toHaveText(["Einsatzleitung Stadtfest"]);
+    await expect(ben.locator(".position-tree--root > .position > .position__below > .position-tree > .position > .position__card .position__title"), "now under the Einsatzleitung").toHaveText([
+      "Sanitätseinsatzleitung SanEL",
+      "Einsatzabschnitt Nord",
+      "Einsatzabschnitt Bereitstellung",
+    ]);
+    // ADR-0110: each kind's tactical sign before the title, a mask in the text colour.
+    const sign = ben.locator(".position__card", { hasText: "Einsatzleitung Stadtfest" }).first().locator(".position__sign");
+    await expect(sign, "decorative: the kind is in words").toHaveAttribute("aria-hidden", "true");
+    expect(await sign.evaluate((e) => getComputedStyle(e).getPropertyValue("mask-image") || getComputedStyle(e).getPropertyValue("-webkit-mask-image")), "the profile's sign").toContain("data:image/svg+xml");
     await expect(sanel.locator(".position__leader--open"), "led: no warning").toHaveCount(0);
     await expect(ben.locator(".position__card", { hasText: "Einsatzabschnitt Nord" }).locator(".position__leader"), "not led: said in words and with an icon").toHaveClass(/position__leader--open/);
     await expect(ben.getByRole("region", { name: "Führungsstruktur als Organigramm" }), "a wide chart scrolls by keyboard").toHaveAttribute("tabindex", "0");
@@ -2205,7 +2231,7 @@ test("ORDO in the browser", async ({ browser }) => {
     const entry = hospitals.locator(".hospital-card");
     await expect(entry.locator("h3")).toHaveText("Klinikum Mitte");
     await expect(entry).toContainText("Unfallchirurgie · Schockraum");
-    // [itest->dsn~edit-dialog~3]
+    // [itest->dsn~edit-dialog~4]
     // The entry is changed in the list's edit dialog, as every item of a card list.
     await entry.getByRole("button", { name: "Bearbeiten: Klinikum Mitte" }).click();
     const hospitalDialog = ben.getByRole("dialog", { name: "Klinikum Mitte bearbeiten" });
@@ -2402,6 +2428,9 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator("#tasks-title")).toHaveText("Offene Aufträge (0)");
     await ben.locator("#give-task-open").click();
     const form = ben.locator(".new-task");
+    // [itest->dsn~edit-dialog~4]
+    // One action ends the form; ✕ closes (feedback of 2026-11-29).
+    await expect(ben.locator("#give-task-dialog").getByRole("button", { name: "Fertig" }), "no Fertig beside Auftrag anlegen").toHaveCount(0);
     await form.getByRole("button", { name: "Auftrag anlegen" }).click();
     await expect(form.locator("[role=alert]"), "the kind is chosen, never assumed").toHaveText("Bitte die Art wählen.");
     await form.getByLabel("Patient", { exact: true }).check();
@@ -2434,8 +2463,17 @@ test("ORDO in the browser", async ({ browser }) => {
     const assignDialog = ben.locator("#task-assign-dialog");
     await expect(assignDialog.getByRole("heading"), "named for the Auftrag").toHaveText("Zuweisen: Patient: Bühne Nord, links");
     await audit(ben, "Assign dialog");
+    // [itest->dsn~header-layout~4]
+    // The header stays still on a change (feedback of 2026-11-29): its parts are the same
+    // nodes afterwards, not drawn anew.
+    const headerParts = ".app-header__title, #incident-name, .profile-menu__button .avatar, #connection-button svg, #attention-button svg";
+    await ben.evaluate((sel) => document.querySelectorAll(sel).forEach((e) => ((e as unknown as { probe: boolean }).probe = true)), headerParts);
     await assignDialog.locator(".assign-list__unit", { hasText: "SanTrp 1" }).click();
     await expect(assignDialog, "one tap assigns").toBeHidden();
+    expect(
+      await ben.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => !(e as unknown as { probe?: boolean }).probe).map((e) => e.outerHTML.slice(0, 60)), headerParts),
+      "no part of the header redrawn",
+    ).toEqual([]);
     await expect(ben.locator("#attention-button"), "assigned: nothing left").toHaveAccessibleName("Hinweise: keine");
     await expect(report.locator(".task-card__status"), "one card, one state, its one unit").toContainText("Zugewiesen · SanTrp 1");
     await expect(ben.locator(".task-card"), "one card for the report and its unit").toHaveCount(1);
@@ -2450,6 +2488,12 @@ test("ORDO in the browser", async ({ browser }) => {
       "SanTrp 1 · Zugewiesen",
       `${second} · Zugewiesen`,
     ]);
+    // [itest->dsn~unit-overview~2]
+    // A unit's Auftrag in Lage leads back to its card (feedback of 2026-11-29).
+    await openView(ben, "Lage");
+    await ben.locator("#main .parts").getByRole("tab", { name: "Einsatzmittel" }).click();
+    await ben.locator(".unit-glance__item[data-unit='SanTrp 1']").getByRole("link", { name: "Auftrag: Patient: Bühne Nord, links" }).click();
+    await expect(report, "Disposition opens at the Auftrag").toBeFocused();
     if (placed) {
       // REP-4, ADR-0104: the pin is a chip; its dialog shows it on a small map and moves it.
       const chip = report.getByRole("button", { name: "Pin: Patient: Bühne Nord, links" });

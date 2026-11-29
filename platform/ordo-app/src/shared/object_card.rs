@@ -26,6 +26,11 @@ pub fn reveal_next(selector: String) {
     REVEAL.with_borrow_mut(|r| *r = Some(selector));
 }
 
+/// Brings the Auftrag `task` into view in the next *Disposition*.
+pub fn reveal_task_next(task: &str) {
+    reveal_next(format!(".task-card[data-task={}]", quoted(task)));
+}
+
 /// Opens the form for a new Auftrag for `unit` in the next *Disposition*.
 pub fn give_next(unit: String) {
     GIVE.with_borrow_mut(|g| *g = Some(unit));
@@ -170,11 +175,11 @@ fn TaskPart(core: Handle, kind: ObjectKind, reference: String, editable: bool) -
         <ul class="object-card__list">
             {list.into_iter().map(|t| {
                 let received = t.phase() == Phase::Received;
-                let selector = format!(".task-card[data-task={}]", quoted(&t.given.task));
+                let task = t.given.task.clone();
                 let route = Route::view("command.lead", "dispatch");
                 let follow = crate::shell::views::follow_route(route.clone());
                 let open = move |ev| {
-                    reveal_next(selector.clone());
+                    reveal_task_next(&task);
                     follow(ev);
                 };
                 view! {

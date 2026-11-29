@@ -255,7 +255,7 @@ fn UhsDetailsPanel(
             }
         })
     };
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     crate::shell::ui::PendingSaves::register(Callback::new(move |()| {
         !changed_here.get_untracked() || save.run(())
     }));
@@ -306,7 +306,7 @@ fn UhsDetailsPanel(
             }
         })
     };
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // A person typed and not yet added is added when the dialog closes.
     crate::shell::ui::PendingSaves::register(add_person);
     let add = move |ev: leptos::ev::SubmitEvent| {
@@ -600,7 +600,7 @@ pub(crate) fn uhs_items(
                 .collect::<Vec<_>>()
         })
     });
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // One dialog for the list: the UHS being edited, as the dialog shows it, changes only
     // when that UHS changes; the list may update under it.
     let draft = UhsDraft::new();

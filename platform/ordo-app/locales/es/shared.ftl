@@ -332,6 +332,9 @@ log-pause-since = Pausa desde las { $at }
 log-address = Dirección
 log-task-given = Misión para { $to }: { $task }
 log-position-closed = { $title } disuelto
+# Variables: $title, $parent
+log-position-moved = { $title } depende de: { $parent }
+log-position-top = { $title } pasa al nivel superior
 log-leader = { $title }: dirección { $leader }
 log-map-placed = { $label } colocado en el mapa de situación
 log-map-removed = { $label } quitado del mapa de situación
@@ -597,6 +600,10 @@ position-action-uhs = Asignar un PMA
 position-action-map-set = Colocar en el mapa
 position-action-map-show = Mostrar en el mapa
 position-more-label = Acciones: { $title }
+position-action-move = Cambiar dependencia
+position-move-label = Cambiar de quién depende: { $title }
+position-move = Cambiar dependencia
+position-move-hint = Con su mando, sus recursos, sus PMA y todo lo que depende de él. Ni de sí mismo ni de un puesto que dependa de él.
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Unidad
 ## One list of Einsatzmittel with the kinds of the packages (ADR-0105).

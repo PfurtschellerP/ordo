@@ -122,7 +122,6 @@ order-recorded = { $tag }: orden verbal registrada
 section-close = Cerrar
 # Closes a dialog.
 close = Cerrar
-done = Hecho
 discharge = Alta
 readmitted = { $tag } readmitido
 hospital-saved = Hospital guardado: { $name }

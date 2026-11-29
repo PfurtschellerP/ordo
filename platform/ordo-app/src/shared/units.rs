@@ -635,7 +635,7 @@ fn CrewEditor(
         ev.prevent_default();
         add_person();
     };
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // A person typed and not yet added is added when the dialog closes; a question about
     // them (moved here, not registered) keeps it open.
     crate::shell::ui::PendingSaves::register(Callback::new(move |()| {
@@ -816,7 +816,7 @@ fn UnitCard(
             </p>
             // The status is set in *Führung – Disposition* (ADR-0070); shown here.
             <p class="unit-card__status">{text::col_status()} ": " <strong>{shown}</strong></p>
-            // [impl->dsn~command-structure~1]
+            // [impl->dsn~command-structure~2]
             // Under which position: one choice, two taps (CMD-2).
             {(editable && !positions.is_empty()).then(|| {
                 let name = name.clone();
@@ -903,7 +903,7 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         core.with_value(|c| UnitRegister::from_events(&c.events(ordo_units::COMPARTMENT)))
     });
     let present = Memo::new(move |_| register.with(|r| r.present().cloned().collect::<Vec<_>>()));
-    // [impl->dsn~edit-dialog~3]
+    // [impl->dsn~edit-dialog~4]
     // One crew dialog for the list; the unit in it changes only when that unit changes.
     let draft = CrewDraft {
         person: RwSignal::new(String::new()),

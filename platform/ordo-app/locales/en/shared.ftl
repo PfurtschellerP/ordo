@@ -332,6 +332,9 @@ log-pause-since = Pause from { $at }
 log-address = Address
 log-task-given = Task for { $to }: { $task }
 log-position-closed = { $title } dissolved
+# Variables: $title, $parent
+log-position-moved = { $title } now reports to { $parent }
+log-position-top = { $title } moved to the top level
 log-leader = { $title }: lead { $leader }
 log-map-placed = { $label } placed on the situation map
 log-map-removed = { $label } removed from the situation map
@@ -597,6 +600,10 @@ position-action-uhs = Assign a care unit
 position-action-map-set = Place on the map
 position-action-map-show = Show on the map
 position-more-label = Actions: { $title }
+position-action-move = Place under
+position-move-label = Place under another position: { $title }
+position-move = Place under
+position-move-hint = With its lead, units, care units and everything below it. Not under itself or a position below it.
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Unit
 ## One list of Einsatzmittel with the kinds of the packages (ADR-0105).

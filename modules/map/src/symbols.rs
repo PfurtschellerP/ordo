@@ -178,6 +178,46 @@ impl SymbolCatalogue {
     }
 }
 
+// [impl->dsn~org-chart~4]
+/// A symbol's SVG drawn in one colour (ADR-0110), for use as a CSS mask over the text
+/// colour: every fill in a colour (the organisation's, a white body) becomes empty; black
+/// fills, lines and text stay. Works on the attribute (`fill="…"`) and the style property
+/// (`fill:…`) forms the profile's files use.
+pub fn one_colour(svg: &str) -> String {
+    fn kept(value: &str) -> bool {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "none" | "transparent" | "black" | "#000" | "#000000" | "currentcolor"
+        )
+    }
+    let mut out = String::with_capacity(svg.len());
+    let mut rest = svg;
+    while let Some(at) = rest.find("fill") {
+        let (before, from) = rest.split_at(at);
+        out.push_str(before);
+        let after = &from[4..];
+        // `fill="…"` or `fill:…` (up to `;` or the attribute's quote); not `fill-opacity`.
+        let (open, close): (&str, &[char]) = if after.starts_with("=\"") {
+            ("=\"", &['"'])
+        } else if after.starts_with(':') {
+            (":", &[';', '"'])
+        } else {
+            out.push_str("fill");
+            rest = after;
+            continue;
+        };
+        let value_start = &after[open.len()..];
+        let end = value_start.find(close).unwrap_or(value_start.len());
+        let value = &value_start[..end];
+        out.push_str("fill");
+        out.push_str(open);
+        out.push_str(if kept(value) { value } else { "none" });
+        rest = &value_start[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -261,6 +301,23 @@ mod tests {
         let mut c = catalogue();
         c.symbols[1].group = Some("nowhere".into());
         assert!(c.check().is_err(), "a symbol's topic must exist");
+    }
+
+    // [utest->dsn~org-chart~4]
+    #[test]
+    fn one_colour_keeps_lines_and_black_and_empties_coloured_fills() {
+        let svg = r##"<svg fill="transparent" stroke="black"><path fill="#fafa00" d="M1"/><rect fill="black"/><circle fill="#FFFFFF"/><text fill="currentColor" style="fill:red;font-size:3px">EL</text><path fill-opacity="0.5"/></svg>"##;
+        assert_eq!(
+            one_colour(svg),
+            r##"<svg fill="transparent" stroke="black"><path fill="none" d="M1"/><rect fill="black"/><circle fill="none"/><text fill="currentColor" style="fill:none;font-size:3px">EL</text><path fill-opacity="0.5"/></svg>"##
+        );
+        let de = include_str!("../../../profiles/de/symbols/sector-command.svg");
+        let mono = one_colour(de);
+        assert!(
+            !mono.contains("#fafa00"),
+            "the organisation's colour is gone"
+        );
+        assert!(mono.contains(r#"fill="black""#), "the black band stays");
     }
 
     // [utest->dsn~tactical-symbols~2]

@@ -1034,7 +1034,7 @@ pub fn readmit(core: Handle, revision: RwSignal<u64>, tag: &str) -> Result<(), S
     )
 }
 
-// [impl->dsn~command-structure~1]
+// [impl->dsn~command-structure~2]
 /// Creates a position of the command structure (CMD-1) with a new ID.
 pub fn create_position(
     core: Handle,

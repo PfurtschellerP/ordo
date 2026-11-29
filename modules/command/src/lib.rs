@@ -21,6 +21,8 @@ pub const POSITION_CLOSED: &str = "command.positionClosed";
 pub const LEADER_SET: &str = "command.leaderSet";
 /// Event type: a unit or a UHS was put under a position, or taken out.
 pub const ASSIGNED: &str = "command.assigned";
+/// Event type: a position was placed under another one, or at the top (CMD-6, ADR-0109).
+pub const POSITION_MOVED: &str = "command.positionMoved";
 /// More direct subordinates than this are pointed out (span of control, FwDV 100 3.2.4).
 pub const SPAN_OF_CONTROL: usize = 5;
 
@@ -166,6 +168,24 @@ impl Assigned {
     }
 }
 
+/// Payload of `command.positionMoved` (CMD-6): a position placed under another one, with
+/// everything under it, or (without a parent) at the top.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PositionMoved {
+    /// The position.
+    pub position: String,
+    /// Its new superior; none for the top of a tree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+}
+
+impl PositionMoved {
+    /// CBOR payload.
+    pub fn encode(&self) -> Result<Vec<u8>, CodecError> {
+        codec::to_cbor(self)
+    }
+}
+
 /// A change of leader (CMD-4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Handover {
@@ -184,6 +204,8 @@ pub struct Handover {
 pub struct Position {
     /// As created.
     pub created: PositionCreated,
+    /// The position it reports to now: as created, or where it was placed since (CMD-6).
+    pub parent: Option<String>,
     /// Whether it still exists (not closed).
     pub open: bool,
     /// Every leader, oldest first; the last is the current one.
@@ -219,6 +241,7 @@ enum Change {
     Closed(PositionClosed),
     Leader(LeaderSet),
     Assigned(Assigned),
+    Moved(PositionMoved),
 }
 
 /// The command structure of an incident, computed from events.
@@ -235,7 +258,7 @@ pub struct CommandStructure {
 }
 
 impl CommandStructure {
-    // [impl->dsn~command-structure~1]
+    // [impl->dsn~command-structure~2]
     /// Computes the structure. The result doesn't depend on the order of `events`: changes
     /// apply in clock order; a position created twice keeps its first version; leaders,
     /// closings and assignments for unknown positions are ignored; the latest assignment of
@@ -250,6 +273,7 @@ impl CommandStructure {
                     POSITION_CLOSED => Change::Closed(codec::from_cbor(&e.payload).ok()?),
                     LEADER_SET => Change::Leader(codec::from_cbor(&e.payload).ok()?),
                     ASSIGNED => Change::Assigned(codec::from_cbor(&e.payload).ok()?),
+                    POSITION_MOVED => Change::Moved(codec::from_cbor(&e.payload).ok()?),
                     _ => return None,
                 };
                 Some((e.body.hlc, e.body.author.user.clone(), change))
@@ -266,6 +290,7 @@ impl CommandStructure {
                         s.positions.insert(
                             c.position.clone(),
                             Position {
+                                parent: c.parent.clone(),
                                 created: c,
                                 open: true,
                                 leaders: Vec::new(),
@@ -274,6 +299,23 @@ impl CommandStructure {
                                 children: Vec::new(),
                             },
                         );
+                    }
+                }
+                // [impl->dsn~command-structure~2]
+                // Under an open position that is neither itself nor below it, or at the top;
+                // anything else is ignored, so concurrent moves never make a loop.
+                Change::Moved(m) => {
+                    let allowed = match &m.parent {
+                        None => true,
+                        Some(parent) => {
+                            s.positions.get(parent).is_some_and(|p| p.open)
+                                && !s.reaches(parent, &m.position)
+                        }
+                    };
+                    if let Some(p) = s.positions.get_mut(&m.position).filter(|p| p.open)
+                        && allowed
+                    {
+                        p.parent = m.parent;
                     }
                 }
                 Change::Closed(c) => {
@@ -336,11 +378,13 @@ impl CommandStructure {
             let Some(p) = s.positions.get(&id).filter(|p| p.open) else {
                 continue;
             };
+            // Two positions created under each other (on two devices at once) would hide
+            // both: the loop is broken at the one that closes it.
             match p
-                .created
                 .parent
                 .clone()
                 .filter(|parent| open(parent, &s.positions))
+                .filter(|parent| !s.reaches(parent, &id))
             {
                 Some(parent) => {
                     if let Some(parent) = s.positions.get_mut(&parent) {
@@ -351,6 +395,31 @@ impl CommandStructure {
             }
         }
         s
+    }
+
+    /// Whether following the superiors up from `from` (itself included) reaches `to`.
+    fn reaches(&self, from: &str, to: &str) -> bool {
+        let mut seen = HashSet::new();
+        let mut at = Some(from);
+        while let Some(id) = at {
+            if id == to {
+                return true;
+            }
+            if !seen.insert(id) {
+                return false;
+            }
+            at = self.positions.get(id).and_then(|p| p.parent.as_deref());
+        }
+        false
+    }
+
+    /// The positions `position` may be placed under (CMD-6): the open ones that are
+    /// neither itself nor below it, in tree order.
+    pub fn places_for(&self, position: &str) -> Vec<&Position> {
+        self.open_positions()
+            .into_iter()
+            .filter(|p| !self.reaches(&p.created.position, position))
+            .collect()
     }
 
     /// The open positions, in order of creation within the tree (depth first).
@@ -392,8 +461,18 @@ pub mod kinds {
     pub const ASSIGNED: EventKind =
         EventKind::new(super::COMPARTMENT, super::MODULE, super::ASSIGNED, 1);
 
+    /// See [`super::POSITION_MOVED`].
+    pub const POSITION_MOVED: EventKind =
+        EventKind::new(super::COMPARTMENT, super::MODULE, super::POSITION_MOVED, 1);
+
     /// Every kind above, e.g. for the incident log to check it names them all.
-    pub const ALL: &[EventKind] = &[POSITION_CREATED, POSITION_CLOSED, LEADER_SET, ASSIGNED];
+    pub const ALL: &[EventKind] = &[
+        POSITION_CREATED,
+        POSITION_CLOSED,
+        LEADER_SET,
+        ASSIGNED,
+        POSITION_MOVED,
+    ];
 }
 
 #[cfg(test)]
@@ -460,7 +539,7 @@ mod tests {
         event(n, ASSIGNED, a.encode().unwrap())
     }
 
-    // [utest->dsn~command-structure~1]
+    // [utest->dsn~command-structure~2]
     #[test]
     fn the_tree_grows_with_leaders_handovers_and_units_in_any_order() {
         let mut events = vec![
@@ -498,7 +577,7 @@ mod tests {
         assert_eq!(order, ["el", "sanel", "bhp"]);
     }
 
-    // [utest->dsn~command-structure~1]
+    // [utest->dsn~command-structure~2]
     #[test]
     fn closing_a_position_frees_its_units_and_span_of_control_is_only_pointed_out() {
         let mut events = vec![
@@ -531,6 +610,74 @@ mod tests {
             "units of a closed position are free again"
         );
         assert_eq!(s.roots, ["ua"], "its open sub-position moves to the top");
+    }
+
+    fn moved(n: u64, id: &str, parent: Option<&str>) -> AppliedEvent {
+        let m = PositionMoved {
+            position: id.into(),
+            parent: parent.map(Into::into),
+        };
+        event(n, POSITION_MOVED, m.encode().unwrap())
+    }
+
+    // [utest->dsn~command-structure~2]
+    #[test]
+    fn a_position_moves_with_everything_under_it_and_never_into_a_loop() {
+        let events = vec![
+            created(1, "el", "incident-command", None),
+            created(2, "ea1", "sector", None), // made before it was placed
+            created(3, "ua", "sub-sector", Some("ea1")),
+            leader(4, "ea1", "Zugführer A."),
+            assign(5, "RTW 1", Some("ua")),
+            moved(6, "ea1", Some("el")),
+        ];
+        let s = CommandStructure::from_events(&events);
+        assert_eq!(s.roots, ["el"]);
+        assert_eq!(s.positions["el"].children, ["ea1"]);
+        assert_eq!(
+            s.positions["ea1"].children,
+            ["ua"],
+            "what is under it moves along"
+        );
+        assert_eq!(s.positions["ea1"].leader(), Some("Zugführer A."));
+        assert_eq!(s.positions["ua"].units, ["RTW 1"]);
+        let places: Vec<&str> = s
+            .places_for("ea1")
+            .iter()
+            .map(|p| p.created.position.as_str())
+            .collect();
+        assert_eq!(places, ["el"], "neither itself nor below it");
+
+        // Under its own sub-position: ignored. Two moves at once, each fine alone: the
+        // later one would close a loop and is ignored on every device.
+        let mut later = events.clone();
+        later.push(moved(7, "ea1", Some("ua")));
+        later.push(created(8, "ea2", "sector", Some("el")));
+        later.push(moved(9, "ea2", Some("ua")));
+        later.push(moved(10, "ea1", Some("ea2")));
+        later.reverse();
+        let s = CommandStructure::from_events(&later);
+        assert_eq!(s.positions["ea1"].parent.as_deref(), Some("el"));
+        assert_eq!(s.positions["ua"].children, ["ea2"]);
+        assert_eq!(s.roots, ["el"]);
+        assert_eq!(s.open_positions().len(), 4, "nothing hidden in a loop");
+
+        // Back to the top.
+        let mut top = events;
+        top.push(moved(7, "ea1", None));
+        let s = CommandStructure::from_events(&top);
+        assert_eq!(s.roots, ["el", "ea1"]);
+    }
+
+    // [utest->dsn~command-structure~2]
+    #[test]
+    fn positions_created_under_each_other_are_not_hidden() {
+        let events = vec![
+            created(1, "a", "sector", Some("b")),
+            created(2, "b", "sector", Some("a")),
+        ];
+        let s = CommandStructure::from_events(&events);
+        assert_eq!(s.open_positions().len(), 2);
     }
 
     #[test]

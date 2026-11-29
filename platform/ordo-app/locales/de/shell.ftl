@@ -122,7 +122,6 @@ order-recorded = { $tag }: Mündliche Anordnung erfasst
 section-close = Schließen
 # Closes a dialog.
 close = Schließen
-done = Fertig
 discharge = Entlassen
 readmitted = { $tag } wieder aufgenommen
 hospital-saved = Klinik gespeichert: { $name }

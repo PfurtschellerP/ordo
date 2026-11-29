@@ -122,7 +122,6 @@ order-recorded = { $tag } : prescription orale enregistrée
 section-close = Fermer
 # Closes a dialog.
 close = Fermer
-done = Terminé
 discharge = Sortie
 readmitted = { $tag } réadmis
 hospital-saved = Hôpital enregistré : { $name }
