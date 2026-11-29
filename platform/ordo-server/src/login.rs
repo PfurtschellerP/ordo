@@ -30,12 +30,12 @@ use openidconnect::core::{
     CoreTokenIntrospectionResponse, CoreTokenType,
 };
 use openidconnect::{
-    AdditionalClaims, AdditionalProviderMetadata, AuthType, AuthorizationCode, ClientId,
-    ClientSecret, CsrfToken, DeviceAuthorizationUrl, EmptyExtraTokenFields, EndpointMaybeSet,
-    EndpointNotSet, EndpointSet, IdTokenClaims, IdTokenFields, IssuerUrl, Nonce,
-    OAuth2TokenResponse as _, PkceCodeChallenge, PkceCodeVerifier, ProviderMetadata, RedirectUrl,
-    RefreshToken, RequestTokenError, Scope, StandardErrorResponse, StandardTokenResponse,
-    TokenResponse as _,
+    AdditionalClaims, AdditionalProviderMetadata, AuthType, AuthorizationCode,
+    ClaimsVerificationError, ClientId, ClientSecret, CsrfToken, DeviceAuthorizationUrl,
+    EmptyExtraTokenFields, EndpointMaybeSet, EndpointNotSet, EndpointSet, IdTokenClaims,
+    IdTokenFields, IssuerUrl, Nonce, NonceVerifier, OAuth2TokenResponse as _, PkceCodeChallenge,
+    PkceCodeVerifier, ProviderMetadata, RedirectUrl, RefreshToken, RequestTokenError, Scope,
+    StandardErrorResponse, StandardTokenResponse, TokenResponse as _,
 };
 use ordo_core::{DeviceId, Ulid, UserId};
 use ordo_crypto::ed25519_dalek::VerifyingKey;
@@ -139,6 +139,12 @@ type OidcClient<HasDeviceAuthUrl = EndpointSet> = openidconnect::Client<
     EndpointMaybeSet,
 >;
 type Claims = IdTokenClaims<Groups, CoreGenderClaim>;
+type IdToken = openidconnect::IdToken<
+    Groups,
+    CoreGenderClaim,
+    CoreJweContentEncryptionAlgorithm,
+    CoreJwsSigningAlgorithm,
+>;
 
 struct PendingLogin {
     purpose: Purpose,
@@ -263,6 +269,34 @@ impl Login {
     /// Forgets the discovered provider, e.g. after its signing keys changed.
     async fn forget_client(&self) {
         *self.client.lock().await = None;
+    }
+
+    /// Checks an ID token (issuer, audience, signature, nonce). Providers change their
+    /// signing keys, Dex every six hours. When the signature does not fit the keys known
+    /// since discovery, the provider is discovered again and the same token is checked once
+    /// more, so the first login after a change does not fail.
+    // [impl->dsn~oidc-login~2]
+    async fn verify<N>(
+        &self,
+        client: &OidcClient,
+        token: &IdToken,
+        nonce: N,
+    ) -> Result<Claims, LoginError>
+    where
+        N: NonceVerifier + Copy,
+    {
+        match token.claims(&client.id_token_verifier(), nonce) {
+            Ok(claims) => Ok(claims.clone()),
+            Err(ClaimsVerificationError::SignatureVerification(_)) => {
+                self.forget_client().await;
+                let fresh = self.client().await?;
+                token
+                    .claims(&fresh.id_token_verifier(), nonce)
+                    .cloned()
+                    .map_err(|e| LoginError::Token(e.to_string()))
+            }
+            Err(e) => Err(LoginError::Token(e.to_string())),
+        }
     }
 
     fn secure_cookie(&self) -> &'static str {
@@ -416,7 +450,7 @@ async fn refresh_avatars(
     }
 }
 
-// [impl->dsn~oidc-login~1]
+// [impl->dsn~oidc-login~2]
 /// Registers the device of a person who logged in: user mapping, roles, device key.
 async fn finish(
     app: &Arc<App>,
@@ -789,13 +823,7 @@ pub(crate) async fn callback(
             .await
             .map_err(|e| LoginError::Token(e.to_string()))?;
         let id_token = tokens.id_token().ok_or(LoginError::Invalid)?;
-        let claims = match id_token.claims(&client.id_token_verifier(), &pending.nonce) {
-            Ok(claims) => claims.clone(),
-            Err(e) => {
-                login.forget_client().await;
-                return Err(LoginError::Token(e.to_string()));
-            }
-        };
+        let claims = login.verify(&client, id_token, &pending.nonce).await?;
         match pending.purpose {
             Purpose::Pair { device, key, name } => {
                 finish(&app, &claims, tokens.refresh_token(), device, *key, name)
@@ -943,10 +971,7 @@ pub(crate) async fn device_start(
             let id_token = tokens.id_token().ok_or(LoginError::Invalid)?;
             // The device flow has no nonce; the token is bound to this device code.
             let no_nonce = |_: Option<&Nonce>| Ok::<(), String>(());
-            let claims = id_token
-                .claims(&client.id_token_verifier(), no_nonce)
-                .map_err(|e| LoginError::Token(e.to_string()))?
-                .clone();
+            let claims = login.verify(&client, id_token, no_nonce).await?;
             finish(&waiting, &claims, tokens.refresh_token(), device, key, name).await
         }
         .await;
@@ -1110,5 +1135,106 @@ mod tests {
         headers.insert(header::COOKIE, "a=1; ordo_login=xyz; b=2".parse().unwrap());
         assert_eq!(cookie(&headers).as_deref(), Some("xyz"));
         assert_eq!(cookie(&HeaderMap::new()), None);
+    }
+
+    /// A provider that publishes one signing key at a time and can change it, as Dex does.
+    struct Provider {
+        issuer: String,
+        key: Arc<std::sync::Mutex<&'static str>>,
+    }
+
+    const KEY_A: &str = include_str!("../tests/fixtures/oidc-test-key-a.pem");
+    const KEY_B: &str = include_str!("../tests/fixtures/oidc-test-key-b.pem");
+
+    fn signing_key(pem: &str) -> openidconnect::core::CoreRsaPrivateSigningKey {
+        let kid = if pem == KEY_A { "a" } else { "b" };
+        openidconnect::core::CoreRsaPrivateSigningKey::from_pem(
+            pem,
+            Some(openidconnect::JsonWebKeyId::new(kid.into())),
+        )
+        .expect("test key")
+    }
+
+    async fn provider() -> Provider {
+        use openidconnect::PrivateSigningKey as _;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let issuer = format!("http://{}", listener.local_addr().unwrap());
+        let key = Arc::new(std::sync::Mutex::new(KEY_A));
+        let (discovery, keys) = (issuer.clone(), key.clone());
+        let router = axum::Router::new()
+            .route(
+                "/.well-known/openid-configuration",
+                axum::routing::get(move || async move {
+                    Json(serde_json::json!({
+                        "issuer": discovery,
+                        "authorization_endpoint": format!("{discovery}/auth"),
+                        "token_endpoint": format!("{discovery}/token"),
+                        "device_authorization_endpoint": format!("{discovery}/device/code"),
+                        "jwks_uri": format!("{discovery}/keys"),
+                        "response_types_supported": ["code"],
+                        "subject_types_supported": ["public"],
+                        "id_token_signing_alg_values_supported": ["RS256"],
+                    }))
+                }),
+            )
+            .route(
+                "/keys",
+                axum::routing::get(move || async move {
+                    let pem = *keys.lock().unwrap();
+                    let public = signing_key(pem).as_verification_key();
+                    Json(openidconnect::JsonWebKeySet::new(vec![public]))
+                }),
+            );
+        tokio::spawn(async move { axum::serve(listener, router).await });
+        Provider { issuer, key }
+    }
+
+    fn id_token(issuer: &str, pem: &str) -> IdToken {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let claims: Claims = serde_json::from_value(serde_json::json!({
+            "iss": issuer, "aud": "ordo", "sub": "ben", "iat": now, "exp": now + 300,
+        }))
+        .unwrap();
+        IdToken::new(
+            claims,
+            &signing_key(pem),
+            CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256,
+            None,
+            None,
+        )
+        .unwrap()
+    }
+
+    // [utest->dsn~oidc-login~2]
+    #[tokio::test]
+    async fn a_login_after_the_provider_changed_its_keys_succeeds() {
+        let provider = provider().await;
+        let login = Login::new(OidcConfig {
+            issuer: provider.issuer.clone(),
+            client_id: "ordo".into(),
+            client_secret: "secret".into(),
+            public_url: "https://ordo.example.org".into(),
+        })
+        .unwrap();
+        let no_nonce = |_: Option<&Nonce>| Ok::<(), String>(());
+        let client = login.client().await.unwrap();
+        let first = id_token(&provider.issuer, KEY_A);
+        assert!(login.verify(&client, &first, no_nonce).await.is_ok());
+
+        // The provider changes its key; the server still holds the old one.
+        *provider.key.lock().unwrap() = KEY_B;
+        let after = id_token(&provider.issuer, KEY_B);
+        let claims = login.verify(&client, &after, no_nonce).await.unwrap();
+        assert_eq!(claims.subject().as_str(), "ben");
+
+        // A token signed with a key the provider no longer publishes stays refused.
+        let client = login.client().await.unwrap();
+        assert!(matches!(
+            login.verify(&client, &first, no_nonce).await,
+            Err(LoginError::Token(_))
+        ));
     }
 }

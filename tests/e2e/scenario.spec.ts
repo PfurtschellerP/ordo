@@ -187,7 +187,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await dora.getByRole("link", { name: "Zurück" }).click();
     await expect(dora.getByRole("button", { name: "Anmelden" })).toBeVisible();
     await expect(dora.locator("html"), "the device's own theme again: the gallery stores none").not.toHaveAttribute("data-theme", /.+/);
-    // [itest->dsn~oidc-login~1]
+    // [itest->dsn~oidc-login~2]
     await expect(dora.locator("#device-name"), "a device name is suggested from the browser").toHaveValue(/^\w+ auf \w+$/);
     await loginPair(dora, server, "dora@example.org", "Laptop Einsatzplanung");
     await expect(dora.locator(".incident-card"), "no incident planned yet").toHaveCount(0);

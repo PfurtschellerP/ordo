@@ -537,7 +537,7 @@ Needs: impl, utest, itest
 Tags: must, m7
 
 #### OpenID Connect login
-`dsn~oidc-login~1`
+`dsn~oidc-login~2`
 
 The ORDO server is the relying party (backend for frontend); the browser never sees a
 token. The pairing page creates a device key pair, keeps the private key on the device and
@@ -546,13 +546,15 @@ with PKCE and binds it to the browser with a cookie; on return it verifies the I
 (issuer, audience, signature, nonce), maps the provider's subject to a stable ORDO user ID
 (preferred user name or e-mail), takes the `groups` claim as roles, stores the device key
 and registers it with the hub. The provider is discovered on first use, so a field server
-also starts without it ([ADR-0038](../adr/0038-login-and-device-pairing.md)).
+also starts without it ([ADR-0038](../adr/0038-login-and-device-pairing.md)). Providers
+change their signing keys (Dex every six hours); when a signature does not fit the known
+keys, the server discovers the provider again and checks the same token once more.
 
 Covers:
 
 * [req~sec-3~2](../requirements/07-quality.md#sec-3--login-and-single-sign-on)
 
-Needs: impl, itest
+Needs: impl, utest, itest
 
 Tags: must, m8
 

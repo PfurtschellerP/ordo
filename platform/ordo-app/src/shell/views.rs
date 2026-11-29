@@ -175,7 +175,7 @@ fn GuestPairing(pairing: RwSignal<Option<Pairing>>, code: String) -> impl IntoVi
     }
 }
 
-// [impl->dsn~oidc-login~1]
+// [impl->dsn~oidc-login~2]
 // [impl->dsn~qr-pairing~1]
 /// Pairing: log in with the organisation's account, or pair a shared tablet by QR code;
 /// the device makes its own key, which never leaves it (ADR-0038). With `relogin`, the
