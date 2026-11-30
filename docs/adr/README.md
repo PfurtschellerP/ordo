@@ -122,5 +122,6 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0115](0115-calmer-position-cards.md) | Calmer position cards in the command structure | accepted | 2026-11-30 |
 | [0116](0116-the-thumb-side-on-phones.md) | The thumb side on phones | accepted | 2026-11-30 |
 | [0117](0117-place-a-position-in-a-dialog.md) | Place a position in a dialog | accepted | 2026-11-30 |
+| [0118](0118-put-off-a-condition-for-later.md) | Put off a condition for later | accepted | 2026-11-30 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

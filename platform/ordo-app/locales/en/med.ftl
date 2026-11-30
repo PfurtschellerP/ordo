@@ -297,8 +297,6 @@ record-triaged = Triaged
 record-since = Since
 
 ## The patient list's tabs (chapter 8.6.5, *Tabs*).
-patients-tab = Patients
-register-tab = Register
 staff-request-tab = Request staff
 staff-request-short = Staff
 quick-actions = Quick entry

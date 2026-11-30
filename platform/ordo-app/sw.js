@@ -1,4 +1,4 @@
-// [impl->dsn~offline-app-shell~2]
+// [impl->dsn~offline-app-shell~3]
 // ORDO service worker: keeps the app shell on the device so ORDO starts without a
 // network connection (offline-first, OFF-1, UX-5). Data never passes through here:
 // sync uses the WebSocket at /sync, which service workers do not intercept.

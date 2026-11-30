@@ -7,7 +7,7 @@
 //! was taken over). Every notice has a severity, said by shape, colour and word.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use leptos::prelude::*;
 
@@ -15,7 +15,7 @@ use crate::core::{self, Handle};
 use crate::shell::nav::Route;
 use crate::text;
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// How urgent a notice is, most urgent first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
@@ -45,7 +45,7 @@ impl Severity {
     }
 }
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// One notice: a stable ID (a message is read once per ID), its severity, what it says,
 /// when it happened, and where it is dealt with.
 #[derive(Clone, Debug, PartialEq)]
@@ -92,7 +92,7 @@ pub fn provide() {
     provide_context(Local(RwSignal::new(Vec::new())));
 }
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// Tells the person something that happened on this device, as a message of the bell.
 pub fn notify(notice: Notice) {
     if let Some(Local(list)) = use_context::<Local>() {
@@ -141,6 +141,61 @@ fn mark_read(incident: &str, ids: impl IntoIterator<Item = String>) {
     }
 }
 
+/// Where this device keeps the conditions put off for later, per incident: ID and until when.
+fn snoozed_key(incident: &str) -> String {
+    format!("ordo.attention.snoozed.{incident}")
+}
+
+/// How long *Später* puts a condition off (ADR-0118).
+const SNOOZE_MS: u64 = 10 * 60_000;
+
+fn snoozed_ids(incident: &str) -> BTreeMap<String, u64> {
+    core::preference(&snoozed_key(incident))
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+/// Puts the conditions `ids` off until `until` (`None`: shows them again now); what has
+/// run out is dropped.
+fn snooze(incident: &str, ids: impl IntoIterator<Item = String>, until: Option<u64>) {
+    let now = core::now_ms();
+    let mut snoozed = snoozed_ids(incident);
+    snoozed.retain(|_, u| *u > now);
+    for id in ids {
+        match until {
+            Some(u) => {
+                snoozed.insert(id, u);
+            }
+            None => {
+                snoozed.remove(&id);
+            }
+        }
+    }
+    let json = serde_json::to_string(&snoozed).ok();
+    core::set_preference(
+        &snoozed_key(incident),
+        json.as_deref().filter(|_| !snoozed.is_empty()),
+    );
+}
+
+// [impl->dsn~notification-centre~2]
+/// The conditions to show now, and those put off with until when (ADR-0118).
+fn split_snoozed(
+    conditions: Vec<Notice>,
+    snoozed: &BTreeMap<String, u64>,
+    now: u64,
+) -> (Vec<Notice>, Vec<(Notice, u64)>) {
+    let mut shown = Vec::new();
+    let mut later = Vec::new();
+    for n in conditions {
+        match snoozed.get(&n.id) {
+            Some(until) if *until > now => later.push((n, *until)),
+            _ => shown.push(n),
+        }
+    }
+    (shown, later)
+}
+
 fn since(incident: &str) -> u64 {
     if let Some(at) = core::preference(&since_key(incident)).and_then(|s| s.parse().ok()) {
         return at;
@@ -155,6 +210,8 @@ fn since(incident: &str) -> u64 {
 struct Gathered {
     conditions: Vec<Notice>,
     messages: Vec<(Notice, bool)>,
+    /// Conditions put off on this device, with until when; not counted.
+    later: Vec<(Notice, u64)>,
 }
 
 impl Gathered {
@@ -167,10 +224,16 @@ impl Gathered {
     }
 }
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// Every package's conditions and messages, the app's own messages, with what this device
 /// has read; the conditions most urgent first, the messages newest first.
-fn gather(core: Handle, local: &[Notice], read: &BTreeSet<String>) -> Gathered {
+fn gather(
+    core: Handle,
+    local: &[Notice],
+    read: &BTreeSet<String>,
+    snoozed: &BTreeMap<String, u64>,
+    now: u64,
+) -> Gathered {
     let Some(incident) = core.with_value(|c| c.incident.as_ref().map(ToString::to_string)) else {
         return Gathered::default();
     };
@@ -180,6 +243,7 @@ fn gather(core: Handle, local: &[Notice], read: &BTreeSet<String>) -> Gathered {
         .flat_map(|p| (p.conditions)(core))
         .collect();
     conditions.sort_by_key(|n| n.severity);
+    let (conditions, later) = split_snoozed(conditions, snoozed, now);
     let mut messages: Vec<(Notice, bool)> = crate::shell::registry::PACKAGES
         .iter()
         .flat_map(|p| (p.messages)(core))
@@ -196,12 +260,13 @@ fn gather(core: Handle, local: &[Notice], read: &BTreeSet<String>) -> Gathered {
     Gathered {
         conditions,
         messages,
+        later,
     }
 }
 
 // [impl->dsn~tasks~9]
 // [impl->dsn~package-registry~1]
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// The bell in the header (TASK-3, UX-19), for everyone in an incident, on every page: *Jetzt*,
 /// what needs attention now, and *Neu*, what happened and is not read yet, each item linking
 /// to where it is dealt with. The number is text, never colour alone; each item's severity
@@ -227,12 +292,30 @@ pub fn AttentionBell(
             read.set(read_ids(&i));
         }
     });
+    // [impl->dsn~notification-centre~2]
+    // What was put off, as this device keeps it; a condition comes back when its time is up
+    // (checked every 30 seconds).
+    let snoozed = RwSignal::new(BTreeMap::<String, u64>::new());
+    Effect::new(move || {
+        revision.track();
+        if let Some(i) = incident() {
+            snoozed.set(snoozed_ids(&i));
+        }
+    });
+    let now = RwSignal::new(core::now_ms());
+    if let Ok(tick) = set_interval_with_handle(
+        move || now.set(core::now_ms()),
+        std::time::Duration::from_secs(30),
+    ) {
+        on_cleanup(move || tick.clear());
+    }
     let gathered = Memo::new(move |_| {
         revision.track();
         let local = local.map(|l| l.get()).unwrap_or_default();
-        read.with(|r| gather(core, &local, r))
+        let now = now.get();
+        read.with(|r| snoozed.with(|z| gather(core, &local, r, z, now)))
     });
-    // [impl->dsn~notification-centre~1]
+    // [impl->dsn~notification-centre~2]
     // A change of the person's roles in this incident is a message of its own; not their
     // first arrival with the incident's roster.
     Effect::new(move |before: Option<Option<BTreeSet<String>>>| {
@@ -285,6 +368,25 @@ pub fn AttentionBell(
                 </button>
             }
         });
+        // [impl->dsn~notification-centre~2]
+        // A condition is put off for ten minutes on this device with *Später* (ADR-0118).
+        let later = unread.is_none().then(|| {
+            let (id, title) = (n.id.clone(), n.title.clone());
+            let label = text::attention_snooze_label(&title);
+            view! {
+                <button type="button" class="button button--small icon-button notice-item__dismiss"
+                    aria-label=label.clone() data-tip=label
+                    on:click=move |_| {
+                        if let Some(i) = incident() {
+                            snooze(&i, [id.clone()], Some(core::now_ms() + SNOOZE_MS));
+                            snoozed.set(snoozed_ids(&i));
+                        }
+                    }>
+                    <crate::shell::ui::Icon name="clock" />
+                    <span class="icon-button__word" aria-hidden="true">{text::attention_snooze()}</span>
+                </button>
+            }
+        });
         let follow = n.route.clone().map(crate::shell::views::follow_route);
         let on_click = move |ev: leptos::ev::MouseEvent| {
             if let Some(i) = incident() {
@@ -315,6 +417,7 @@ pub fn AttentionBell(
                 }}
                 {when.map(|w| view! { <span class="notice-item__when" title=title>{w}</span> })}
                 {dismiss}
+                {later}
             </li>
         }
     };
@@ -341,7 +444,30 @@ pub fn AttentionBell(
                 </div>
                 {move || {
                     let g = gathered.get();
+                    // [impl->dsn~notification-centre~2]
+                    // What was put off, in one line with the way to show it again now.
+                    let put_off = (!g.later.is_empty()).then(|| {
+                        let until = g.later.iter().map(|(_, u)| *u).max().unwrap_or_default();
+                        let ids: Vec<String> = g.later.iter().map(|(n, _)| n.id.clone()).collect();
+                        view! {
+                            <p class="hint attention__later">
+                                {text::attention_snoozed(g.later.len(), core::moment(until))} " "
+                                <button id="attention-unsnooze" type="button" class="button button--small button--quiet"
+                                    on:click=move |_| {
+                                        if let Some(i) = incident() {
+                                            snooze(&i, ids.clone(), None);
+                                            snoozed.set(snoozed_ids(&i));
+                                        }
+                                    }>
+                                    {text::attention_unsnooze()}
+                                </button>
+                            </p>
+                        }
+                    });
                     if g.conditions.is_empty() && g.messages.is_empty() {
+                        if let Some(put_off) = put_off {
+                            return view! { <p>{text::attention_none()}</p> {put_off} }.into_any();
+                        }
                         return view! { <p>{text::attention_none()}</p> }.into_any();
                     }
                     view! {
@@ -352,6 +478,7 @@ pub fn AttentionBell(
                                 {g.conditions.into_iter().map(|n| item(n, None)).collect_view()}
                             </ul>
                         })}
+                        {put_off}
                         {(!g.messages.is_empty()).then(|| view! {
                             <h3 class="attention__scope">{text::attention_new()}</h3>
                             <ul class="attention__list attention__list--messages">
@@ -379,7 +506,7 @@ pub fn AttentionBell(
 /// Where the device keeps whether urgent notices also sound and vibrate.
 pub const ALERT_KEY: &str = "ordo.alert";
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// An urgent notice, new on this page, also shows at the page's edge for a while, announced
 /// to screen readers; where chosen under *Dieses Gerät*, with a sound and a vibration.
 #[component]
@@ -447,7 +574,7 @@ fn alert() {
 mod tests {
     use super::*;
 
-    // [utest->dsn~notification-centre~1]
+    // [utest->dsn~notification-centre~2]
     #[test]
     fn the_most_urgent_come_first_and_a_count_holds_conditions_and_unread_messages() {
         assert!(Severity::Urgent < Severity::Attention && Severity::Attention < Severity::Info);
@@ -457,8 +584,35 @@ mod tests {
                 (Notice::new("b", Severity::Info, "B"), false),
                 (Notice::new("c", Severity::Info, "C"), true),
             ],
+            later: vec![(Notice::new("d", Severity::Urgent, "D"), 5)],
         };
         assert_eq!(g.unread(), 1);
-        assert_eq!(g.count(), 2, "a read message does not count");
+        assert_eq!(
+            g.count(),
+            2,
+            "a read message and a condition put off do not count"
+        );
+    }
+
+    // [utest->dsn~notification-centre~2]
+    #[test]
+    fn a_condition_put_off_comes_back_when_its_time_is_up() {
+        let conditions = || {
+            vec![
+                Notice::new("a", Severity::Urgent, "A"),
+                Notice::new("b", Severity::Attention, "B"),
+            ]
+        };
+        let snoozed = BTreeMap::from([("a".to_owned(), 100)]);
+        let (shown, later) = split_snoozed(conditions(), &snoozed, 50);
+        assert_eq!(
+            shown.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(),
+            ["b"]
+        );
+        assert_eq!(later.len(), 1);
+        assert_eq!(later[0].1, 100, "with until when");
+        let (shown, later) = split_snoozed(conditions(), &snoozed, 100);
+        assert_eq!(shown.len(), 2, "back once the time is up");
+        assert!(later.is_empty());
     }
 }

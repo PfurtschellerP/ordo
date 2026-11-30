@@ -864,7 +864,7 @@ pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
     items
 }
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// The bell's messages for those who carry Aufträge out (ADR-0107): an Auftrag given to them
 /// or their unit that the command cancelled, once each; it leaves their list at once.
 pub(crate) fn messages(core: Handle) -> Vec<crate::shell::attention::Notice> {

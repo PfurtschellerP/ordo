@@ -127,7 +127,7 @@ fn main() {
         "registration-cards.toml",
         CardCatalogue::check,
     );
-    // [impl->dsn~helper-register~3]
+    // [impl->dsn~helper-register~4]
     embed(
         &profile.join("helpers"),
         "register.toml",

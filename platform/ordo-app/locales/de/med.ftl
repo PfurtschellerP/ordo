@@ -297,8 +297,6 @@ record-triaged = Gesichtet
 record-since = Seit
 
 ## The patient list's tabs (chapter 8.6.5, *Tabs*).
-patients-tab = Patienten
-register-tab = Registrieren
 staff-request-tab = Personal anfordern
 staff-request-short = Personal
 quick-actions = Schnell erfassen

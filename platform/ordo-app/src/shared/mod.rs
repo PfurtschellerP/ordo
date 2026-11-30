@@ -49,8 +49,14 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             ),
             // [impl->dsn~crew-patients~1]
             // Filled by the Med package (ADR-0093), for those who read clinical data.
+            // [impl->dsn~page-tabs~6]
             nav::View {
                 requires: &["med.clinical"],
+                tabs: &[
+                    nav::tab("list", crate::shared::text::patients_tab, 0),
+                    nav::tab("register", crate::shared::text::register_tab, 0),
+                ],
+                own_tabs: true,
                 ..nav::view(
                     "patients",
                     crate::shared::text::crew_patients,
@@ -77,7 +83,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                 "incident description date time start pause resume close",
                 "flag",
             ),
-            // [impl->dsn~page-tabs~5]
+            // [impl->dsn~page-tabs~6]
             // Two parts in tabs (feedback of 2026-11-21): the helpers and taking people in,
             // the devices (admin package, place 30). The command structure is on
             // Führung & Raum (ADR-0095).
@@ -93,7 +99,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                     "id-card",
                 )
             },
-            // [impl->dsn~page-tabs~5]
+            // [impl->dsn~page-tabs~6]
             // Two parts in tabs (feedback of 2026-11-22): the units and UHS, and the hospital
             // list the Med package keeps there (place 40).
             nav::View {
@@ -112,7 +118,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
             // [impl->dsn~command-and-space~3]
             // *Struktur* (ADR-0095, named so by ADR-0103): the command structure and the map
             // prepared on one page, its region last.
-            // [impl->dsn~page-tabs~5]
+            // [impl->dsn~page-tabs~6]
             // The structure beside the map where both fit, tabs where narrower (ADR-0097).
             nav::View {
                 tabs: &[
@@ -160,7 +166,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                 "layout-grid",
             ),
             // [impl->dsn~command-lage~1]
-            // [impl->dsn~page-tabs~5]
+            // [impl->dsn~page-tabs~6]
             // *Lage* (ADR-0099): the map beside the units or the treatment places (Med
             // package, place 30) where both fit; tabs where narrower. Its address stays.
             nav::View {
@@ -195,7 +201,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                     "clipboard-list",
                 )
             },
-            // [impl->dsn~page-tabs~5]
+            // [impl->dsn~page-tabs~6]
             // The transports beside the free units and hospitals they are assigned to, where
             // both fit; tabs where narrower (feedback of 2026-11-22). Filled by the Med
             // package.

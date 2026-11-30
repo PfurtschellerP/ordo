@@ -361,3 +361,12 @@ keymap-vim-use = Vim-Tasten verwenden
 keymap-vim-hint = Die üblichen Tastenkürzel gelten immer; Vim-Tasten kommen dazu.
 sign-out-hint = Danach muss dieses Gerät neu gekoppelt werden; eine andere Person kann sich dann anmelden.
 language-person-hint = Folgt Ihnen auf jedes Gerät, auf dem Sie angemeldet sind.
+
+## Putting a condition under *Jetzt* off for later (ADR-0118).
+attention-snooze = Später
+attention-snooze-label = In 10 Minuten wieder zeigen: { $title }
+attention-snoozed = { $n ->
+    [one] Ein Hinweis
+   *[other] { $n } Hinweise
+} zurückgestellt bis { $until }.
+attention-unsnooze = Wieder zeigen

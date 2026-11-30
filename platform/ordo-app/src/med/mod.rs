@@ -29,12 +29,25 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[nav::Workspace {
     permission: None,
     or_organisation: &[],
     views: &[
-        nav::view(
-            "patients",
-            crate::med::text::patients_title,
-            "patients",
-            "users",
-        ),
+        // [impl->dsn~page-tabs~6]
+        // The list column's tabs, shown by the page itself beside the record (ADR-0103).
+        nav::View {
+            tabs: &[
+                nav::tab("list", crate::shared::text::patients_tab, 0),
+                nav::tab("register", crate::shared::text::register_tab, 0),
+                nav::PageTab {
+                    short: Some(crate::med::text::staff_request_short),
+                    ..nav::tab("staff", crate::med::text::staff_request_tab, 0)
+                },
+            ],
+            own_tabs: true,
+            ..nav::view(
+                "patients",
+                crate::med::text::patients_title,
+                "patients",
+                "users",
+            )
+        },
         nav::view(
             "orders",
             crate::med::text::orders,
@@ -145,7 +158,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
                 view! { <transports::HospitalsSetup core revision /> }.into_any(),
             )]
         }
-        // [impl->dsn~page-tabs~5]
+        // [impl->dsn~page-tabs~6]
         ("command.lead", "transports") => transports::transport_sections(core, revision),
         // [impl->dsn~profile-page~2]
         // The triage aid of this device, for those who triage (PAT-11, ADR-0100).

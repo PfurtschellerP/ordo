@@ -44,7 +44,7 @@ impl RegisterSettings {
         Ok(())
     }
 
-    // [impl->dsn~helper-register~3]
+    // [impl->dsn~helper-register~4]
     /// A phone number in the international form of E.164: `+`, the country code and the
     /// number, 7 to 15 digits. Spaces and the usual separators are dropped, `00` becomes
     /// `+`, a leading `0` the profile's calling code, and an `(0)` after a country code
@@ -65,7 +65,7 @@ impl RegisterSettings {
         ok.then(|| format!("+{digits}"))
     }
 
-    // [impl->dsn~helper-register~3]
+    // [impl->dsn~helper-register~4]
     /// Whether `text` is a postcode of the profile's pattern.
     pub fn postcode_ok(&self, text: &str) -> bool {
         let text: Vec<char> = text.trim().chars().collect();
@@ -91,7 +91,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~helper-register~3]
+    // [utest->dsn~helper-register~4]
     #[test]
     fn phone_numbers_become_international() {
         let s = de();
@@ -117,7 +117,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~helper-register~3]
+    // [utest->dsn~helper-register~4]
     #[test]
     fn postcodes_follow_the_pattern() {
         let s = de();

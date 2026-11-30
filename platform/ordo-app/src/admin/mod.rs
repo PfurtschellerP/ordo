@@ -94,7 +94,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
         or_organisation: &[],
         views: &[
             // [impl->dsn~profile-page~2]
-            // [impl->dsn~page-tabs~5]
+            // [impl->dsn~page-tabs~6]
             // The person's and the device's settings, side by side where both fit.
             nav::View {
                 tabs: &[

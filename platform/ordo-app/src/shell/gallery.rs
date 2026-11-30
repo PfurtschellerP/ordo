@@ -504,6 +504,7 @@ pub(crate) fn icon_meaning(name: &str) -> &'static str {
         "chevron-right" => "opens its dialog (an object chip)",
         "circle-check" => "a unit available",
         "clipboard-list" => "Aufträge, Disposition",
+        "clock" => "show again later (snooze)",
         "contrast" => "the high-contrast theme",
         "cloud-check" => "connected and sent",
         "cloud-off" => "offline",

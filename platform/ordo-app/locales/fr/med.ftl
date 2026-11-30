@@ -297,8 +297,6 @@ record-triaged = Trié
 record-since = Depuis
 
 ## The patient list's tabs (chapter 8.6.5, *Tabs*).
-patients-tab = Patients
-register-tab = Enregistrer
 staff-request-tab = Demander du personnel
 staff-request-short = Personnel
 quick-actions = Saisie rapide

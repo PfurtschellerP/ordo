@@ -158,6 +158,13 @@ pub fn PatientsView(
     scope: Scope,
 ) -> impl IntoView {
     provide_context(scope);
+    // [impl->dsn~page-tabs~6]
+    // A tab's key in the path opens the page on that tab (as for every page), not a record.
+    let record = Signal::derive(move || {
+        record
+            .get()
+            .filter(|r| !["list", "register", "staff"].contains(&r.as_str()))
+    });
     let events = move || core.with_value(|c| c.events(med::COMPARTMENT));
     // The UHS the person works at: as chosen on this device, else the one whose staff
     // list names them, else all.
@@ -227,43 +234,45 @@ pub fn PatientsView(
                 })
             })
     });
-    // [impl->dsn~page-tabs~5]
+    // [impl->dsn~page-tabs~6]
     // The list, registering and staff requests are separate tasks: tabs (feedback of
-    // 2026-11-22), the list first.
-    let part = RwSignal::new(LIST_PART);
-    let mut master_parts = vec![
-        Part {
-            key: LIST_PART,
-            label: text::patients_tab().to_owned(),
-            short: None,
-            column: Column::Start,
-            content: view! {
-                <PatientList core revision nav register records selected=record />
-                // [impl->dsn~crew-places~1]
-                {(scope == Scope::Crew).then(|| view! { <crate::med::overview::CrewPlaces core revision /> })}
-            }
-            .into_any(),
-        },
-        Part {
-            key: "register",
-            label: text::register_tab().to_owned(),
-            short: None,
-            column: Column::Start,
-            content: view! { <RegisterForm core revision nav register /> }.into_any(),
-        },
-    ];
-    // [impl->dsn~uhs-staff-request~2]
-    if scope == Scope::Uhs {
-        master_parts.push(Part {
-            key: "staff",
-            label: text::staff_request_tab().to_owned(),
-            short: Some(text::staff_request_short().to_owned()),
-            column: Column::Start,
-            content: view! {
-                <crate::med::staffing::StaffRequestPanel core revision uhs=Signal::from(working.0) />
-            }
-            .into_any(),
-        });
+    // 2026-11-22), the list first. They are declared with the view (ADR-0103) and shown
+    // here, in the list column beside the record; the shell keeps the chosen one.
+    let workspace = match scope {
+        Scope::Uhs => "med.uhs",
+        Scope::Crew => "units.crew",
+    };
+    let part = use_context::<crate::shell::ui::PageTabs>()
+        .map_or_else(|| RwSignal::new(LIST_PART), |t| t.0);
+    let master_parts: Vec<Part> = crate::shell::nav::declared_tabs(workspace, VIEW)
+        .iter()
+        .filter_map(|tab| {
+            let content = match tab.key {
+                LIST_PART => view! {
+                    <PatientList core revision nav register records selected=record />
+                    // [impl->dsn~crew-places~1]
+                    {(scope == Scope::Crew).then(|| view! { <crate::med::overview::CrewPlaces core revision /> })}
+                }
+                .into_any(),
+                "register" => view! { <RegisterForm core revision nav register /> }.into_any(),
+                // [impl->dsn~uhs-staff-request~2]
+                "staff" if scope == Scope::Uhs => view! {
+                    <crate::med::staffing::StaffRequestPanel core revision uhs=Signal::from(working.0) />
+                }
+                .into_any(),
+                _ => return None,
+            };
+            Some(Part {
+                key: tab.key,
+                label: (tab.label)().to_owned(),
+                short: tab.short.map(|s| s().to_owned()),
+                column: Column::Start,
+                content,
+            })
+        })
+        .collect();
+    if !master_parts.iter().any(|p| p.key == part.get_untracked()) {
+        part.set(LIST_PART);
     }
     view! {
         <crate::med::handover::TakeDialog core revision nav register taking />
@@ -375,7 +384,7 @@ pub fn writable_holders(core: Handle) -> Vec<(Holder, String)> {
         .collect()
 }
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// Where this person works (ADR-0101): the UHS whose staff list names them and the units
 /// whose crew does, whatever else their role lets them write.
 pub fn assigned_holders(core: Handle) -> Vec<Holder> {

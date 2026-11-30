@@ -38,9 +38,13 @@ pub struct View {
     /// Whether the tabs are always tabs, or columns where the page is wide enough
     /// (chapter 8.6.5, *Tabs*).
     pub columns: crate::shell::ui::TabsMode,
+    /// The page's own component shows the tabs, in its list column beside a record (the
+    /// patients, ADR-0103): the shell does not arrange sections into them, but gives the
+    /// component the chosen tab as for any page.
+    pub own_tabs: bool,
 }
 
-// [impl->dsn~page-tabs~5]
+// [impl->dsn~page-tabs~6]
 /// A tab of a page: its key, its label, and the first place of the sections it holds.
 pub struct PageTab {
     /// Stable key, e.g. `helpers`.
@@ -106,7 +110,15 @@ pub(crate) const fn view(
         requires: &[],
         tabs: &[],
         columns: crate::shell::ui::TabsMode::Always,
+        own_tabs: false,
     }
+}
+
+/// The tabs view `view` of workspace `workspace` declares (empty if none).
+pub fn declared_tabs(workspace: &str, view: &str) -> &'static [PageTab] {
+    self::workspace(workspace)
+        .and_then(|w| w.views.iter().find(|v| v.id == view))
+        .map_or(&[], |v| v.tabs)
 }
 
 /// The workspace with `id`.

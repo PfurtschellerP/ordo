@@ -1493,7 +1493,7 @@ Needs: impl, itest
 Tags: must, m49, m56
 
 #### Notification centre
-`dsn~notification-centre~1`
+`dsn~notification-centre~2`
 
 The bell in the header is the app's notification centre
 ([ADR-0107](../adr/0107-notification-centre.md)), in `shell::attention`. A notice has a
@@ -1507,12 +1507,20 @@ person or their unit cancelled, each *Info*); `attention::notify` adds the app's
 person's roles in the incident changed). Messages are read per device, by ID (`localStorage`,
 per incident); those older than the device's first look at the incident count as read.
 The panel shows *Jetzt* (conditions, most urgent first, with one line saying they leave by
-themselves once dealt with) and *Neu* (unread messages, newest first; each cleared with its
-✕, all with "Alle gelesen", and then gone), each item with its severity as a shape
+themselves once dealt with; each can be put off with *Später*) and *Neu* (unread
+messages, newest first; each cleared with its ✕, all with "Alle gelesen", and then gone),
+each item with its severity as a shape
 (triangle, square, circle), its colour and its word as the shape's name. The bell
 counts conditions and unread messages, as text. An urgent notice new on the page shows for
 eight seconds at the page's edge (`role="alert"`); with *Ton und Vibration bei dringenden
 Hinweisen* on under *Dieses Gerät*, the device vibrates and gives a short tone.
+
+*Später* on a condition ([ADR-0118](../adr/0118-put-off-a-condition-for-later.md)) puts it
+off for ten minutes on this device (`localStorage`, per incident, ID and until when): it
+leaves *Jetzt*, the bell's count and the page's edge, and a line under *Jetzt* says how
+many are put off until when, with *Wieder zeigen*. When the time is up (checked every 30
+seconds) and the cause is still there, it comes back; once dealt with, it is gone as
+before. Nothing is sent: other people's devices still show it.
 
 Covers:
 

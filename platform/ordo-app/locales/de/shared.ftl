@@ -626,3 +626,10 @@ not-set = nicht angegeben
 strength-detailed-short = Stärke ausführlich
 yes = ja
 no = nein
+
+## The patients page's tabs, declared for the UHS and the crew (ADR-0103).
+patients-tab = Patienten
+register-tab = Registrieren
+
+## A person's row on the Personal page (ADR-0102).
+person-more-label = Weitere Aktionen: { $name }

@@ -12,7 +12,7 @@ use ordo_units::UnitCatalogue;
 use crate::core::{self, Handle};
 use crate::shared::text;
 use crate::shared::units::CATALOGUE;
-use crate::shell::ui::{Action, Actions, CheckChips, Suggestions};
+use crate::shell::ui::{Action, CheckChips, Suggestions};
 
 /// Formats of registration cards from the profile (`helpers/registration-cards.toml`,
 /// checked at build time; ADR-0072).
@@ -190,7 +190,7 @@ fn shown_name(core: Handle, p: &Person) -> String {
     }
 }
 
-// [impl->dsn~helper-register~3]
+// [impl->dsn~helper-register~4]
 // [impl->dsn~incident-roles~1]
 /// *Vorbereitung – Personal* (ADR-0076): the incident's people in one list, each with their
 /// roles in the incident, and one form that registers a helper and grants their role. The
@@ -260,7 +260,7 @@ pub fn HelpersView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         request_animation_frame(|| crate::shell::views::focus("guest-pass-title"));
     });
     view! {
-        // [impl->dsn~helper-register~3]
+        // [impl->dsn~helper-register~4]
         // Who is there, then the form to take someone in: two sections (feedback of
         // 2026-11-14), each person a card of short lines.
         <section aria-labelledby="helpers-title" class="card helpers">
@@ -293,7 +293,7 @@ pub fn HelpersView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 let diets = diet_counts(&registered, now);
                 view! {
                     {(!diets.is_empty()).then(|| view! { <p class="helper-diets">{text::diet_counts(&diets)}</p> })}
-                    <ul class="roster helper-list" data-keys="list">
+                    <ul class="item-rows helper-list" data-keys="list">
                         {people
                             .into_iter()
                             .map(|p| view! { <PersonEntry core revision person=p editing error manage readable now /> })
@@ -370,7 +370,7 @@ fn PersonEntry(
             } else {
                 text::duty_pause_label(&name)
             },
-            quiet: true,
+            quiet: false,
             run: Callback::new(move |()| {
                 let change = HelperChange {
                     helper: id.clone(),
@@ -399,7 +399,8 @@ fn PersonEntry(
             } else {
                 text::duty_start_label(&name)
             },
-            quiet: true,
+            // Ending the duty is set apart in the menu; starting it is the step at hand.
+            quiet: on_duty,
             run: Callback::new(move |()| {
                 let now = core::now_ms();
                 // A pause ends with the duty, and a new duty starts without one.
@@ -444,7 +445,7 @@ fn PersonEntry(
         .map(|(user, h)| Action {
             text: text::guest_access(),
             label: text::guest_access_label(&name),
-            quiet: true,
+            quiet: false,
             // [impl->dsn~guest-access~4]
             run: Callback::new(move |()| {
                 let now = core::now_ms();
@@ -495,8 +496,9 @@ fn PersonEntry(
         })
         .unwrap_or_default();
     view! {
-        <li class="roster__entry person-card" data-helper=person.helper.as_ref().map(|h| h.id.clone()) data-user=account.clone()>
-            <p class="person-card__head">
+        <li class="roster__entry person-row" data-helper=person.helper.as_ref().map(|h| h.id.clone()) data-user=account.clone()>
+            <div class="person-row__text">
+            <p class="person-row__head">
                 {account.as_deref().and_then(|a| a.parse::<ordo_core::UserId>().ok()).map(|id| view! {
                     <crate::shell::profile::Avatar core revision user=id />
                 })}
@@ -513,10 +515,10 @@ fn PersonEntry(
                     view! { <Show when=move || differs.get()><span class="roster__id">{a.clone()}</span></Show> }
                 })}
             </p>
-            {(!line.is_empty()).then(|| view! { <p class="person-card__duty">{line}</p> })}
-            {guest_until.map(|t| view! { <p class="person-card__duty helper-list__guest">{t}</p> })}
+            {(!line.is_empty()).then(|| view! { <p class="person-row__duty">{line}</p> })}
+            {guest_until.map(|t| view! { <p class="person-row__duty helper-list__guest">{t}</p> })}
             {(!quals.is_empty()).then(|| view! {
-                <ul class="chip-row person-card__quals" aria-label=text::crew_qualifications()>
+                <ul class="chip-row person-row__quals" aria-label=text::crew_qualifications()>
                     {quals.into_iter().map(|(short, full)| view! {
                         <li class="tag">
                             <abbr title=full.clone() aria-hidden="true">{short}</abbr>
@@ -560,7 +562,11 @@ fn PersonEntry(
                     }).collect_view()}
                 </ul>
             })}
-            <span class="row helper-list__actions">
+            </div>
+            // [impl->dsn~building-blocks~1]
+            // At the right: editing, the next step of the duty at hand, the rest behind "⋯"
+            // (ADR-0102, ADR-0104).
+            <div class="person-row__actions">
                 <Show when=move || readable.get()>
                     // [impl->dsn~icon-rules~1]
                     // Editing a registered helper is a pencil; completing one keeps its words.
@@ -581,14 +587,23 @@ fn PersonEntry(
                     </button>
                 </Show>
                 {
+                    // Not on duty: starting it; on duty: the pause or its end; then a guest's
+                    // new code, and ending the duty last.
+                    let (start, end) = match duty_action {
+                        Some(a) if a.quiet => (None, Some(a)),
+                        a => (a, None),
+                    };
                     let actions: Vec<Action> = pause_action
                         .into_iter()
-                        .chain(duty_action)
+                        .chain(start)
                         .chain(guest_action.filter(|_| manage.get_untracked()))
+                        .chain(end)
                         .collect();
-                    (!actions.is_empty()).then(|| view! { <Actions actions /> })
+                    let id = format!("person-{}", core::slug(&name));
+                    let label = text::person_more_label(&name);
+                    (!actions.is_empty()).then(|| view! { <crate::shell::ui::MoreActions id label actions /> })
                 }
-            </span>
+            </div>
         </li>
     }
 }
@@ -654,7 +669,7 @@ fn diet_choice(diet: &str) -> (String, String) {
     }
 }
 
-// [impl->dsn~helper-register~3]
+// [impl->dsn~helper-register~4]
 /// Registers a person, or changes the one in `person` (ADR-0076): their ORDO account first,
 /// which fills in the name, then their personal data and a role in the incident, granted
 /// with the registration. Without access to the register only account and role are asked.
@@ -998,7 +1013,7 @@ fn HelperForm(
             </div>
         </div>
     });
-    // [impl->dsn~helper-register~3]
+    // [impl->dsn~helper-register~4]
     // In the order of use: an account or a Meldekarte to start from, then what they did not
     // bring, then the role.
     view! {
@@ -1075,7 +1090,7 @@ struct HelperDraft<'a> {
     qualifications: RwSignal<BTreeSet<String>>,
 }
 
-// [impl->dsn~helper-register~3]
+// [impl->dsn~helper-register~4]
 /// Checks and saves the form's personal data: the phone number in international form, the
 /// postcode by the profile's pattern. Returns the helper's ID; on a problem, the message and
 /// the field to focus.
@@ -1216,7 +1231,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~helper-register~3]
+    // [utest->dsn~helper-register~4]
     #[test]
     fn diets_are_counted_for_those_still_on_duty() {
         let helpers = [

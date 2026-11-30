@@ -260,7 +260,7 @@ pub struct HelperRegister {
 }
 
 impl HelperRegister {
-    // [impl->dsn~helper-register~3]
+    // [impl->dsn~helper-register~4]
     /// Computes the register; the result does not depend on the order of `events`. A
     /// helper exists once registered; changes apply in clock order, also those made before
     /// the registration arrived.
@@ -389,7 +389,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~helper-register~3]
+    // [utest->dsn~helper-register~4]
     #[test]
     fn helpers_are_registered_and_changed_field_by_field_in_any_order() {
         let anna = change(

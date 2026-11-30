@@ -362,3 +362,12 @@ keymap-vim-use = Use Vim keys
 keymap-vim-hint = The usual shortcuts always work; Vim keys come on top.
 sign-out-hint = This device then has to be paired again; someone else can then sign in.
 language-person-hint = Follows you to every device you are signed in on.
+
+## Putting a condition under *Jetzt* off for later (ADR-0118).
+attention-snooze = Later
+attention-snooze-label = Show again in 10 minutes: { $title }
+attention-snoozed = { $n ->
+    [one] One notice
+   *[other] { $n } notices
+} put off until { $until }.
+attention-unsnooze = Show again

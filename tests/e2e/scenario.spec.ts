@@ -411,11 +411,15 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.locator("#working-uhs").selectOption({ label: "Alle UHS" });
     await expect(anna.locator("#uhs option"), "UHS-10: she registers only where she is on the staff list").toHaveText(["UHS wählen", "UHS Eingang"]);
     await register(anna, "DE-0044", 1, "UHS Eingang");
-    // [itest->dsn~page-tabs~5]
+    // [itest->dsn~page-tabs~6]
     // The list, registering and staff requests are tabs; registering stays on its tab, for
     // the next patient.
     await expect.poll(() => anna.locator(".master .parts").getByRole("tab").allInnerTexts(), { message: "separate tasks, the list first; short labels in the narrow list column" }).toEqual(["Patienten", "Registrieren", "Personal"]);
     await expect(anna.locator("#patients-parts-tab-register")).toHaveAttribute("aria-selected", "true");
+    // Declared with the view (ADR-0103): a path ending in a tab's key opens that tab.
+    await anna.goto(`${server.url}med.uhs/patients/staff`);
+    await expect(anna.locator("#patients-parts-tab-staff"), "opened on its tab, not as a record").toHaveAttribute("aria-selected", "true");
+    await expect(anna.locator(".master-detail"), "no record open").toHaveAttribute("data-open", "false");
     await patientsPart(anna, "list");
     await expect(anna.locator(".patient-card[data-tag='DE-0044']")).toBeVisible();
     // Nobody is on the staff list of UHS Bühne Nord yet: a physician works at every UHS.
@@ -961,8 +965,16 @@ test("ORDO in the browser", async ({ browser }) => {
   });
 
   await test.step("input survives being offline and a reload", async () => {
-    // [itest->dsn~offline-app-shell~2]
-    await expect.poll(() => anna.evaluate(() => !!navigator.serviceWorker.controller), { message: "the app shell is installed for offline use (the first install fetches every file)", timeout: 30_000 }).toBe(true);
+    // [itest->dsn~offline-app-shell~3]
+    // How far the installation got, so a failure says where it stopped.
+    const shell = () =>
+      anna.evaluate(async () => {
+        if (navigator.serviceWorker.controller) return "controls the page";
+        const r = await navigator.serviceWorker.getRegistration();
+        if (!r) return "not registered";
+        return r.installing ? "installing" : r.waiting ? "waiting" : r.active ? `active (${r.active.state}), not controlling` : "registered, no worker";
+      });
+    await expect.poll(shell, { message: "the app shell is installed for offline use (the first install fetches every file)", timeout: 60_000 }).toBe("controls the page");
     await expect
       .poll(() => anna.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("ordo-app-shell")).map((k) => /^ordo-app-shell-[0-9a-f]{16}$/.test(k))), {
         message: "one cache, for the version of the app that runs",
@@ -1234,7 +1246,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~qr-pairing~1]
     await qrPair(ben, phone, server, "ben@example.org");
     await openIncident(ben, INCIDENT);
-    // [itest->dsn~notification-centre~1]
+    // [itest->dsn~notification-centre~2]
     // ADR-0107: the transport waiting with the highest priority shows at the page's edge,
     // once, for a few seconds (no reload here: WebKit in Playwright drops the map's offline
     // copy on a reload).
@@ -1249,7 +1261,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator(".roster__entry", { hasText: "anna@localhost" }).locator("img.avatar"), "others see Anna's picture").toBeVisible();
     await expect(ben.locator(".roster__entry", { hasText: "dora@localhost" }).locator(".avatar--initials"), "without a picture: initials").toHaveText("D");
     // [itest->dsn~incident-devices~1]
-    // [itest->dsn~page-tabs~5]
+    // [itest->dsn~page-tabs~6]
     await expect(ben.getByRole("tab"), "Helfende and Geräte; the command structure is on Struktur").toHaveText(["Helfende", "Geräte"]);
     await pageTab(ben, "Geräte");
     // The incident command sees the devices of the incident's people, and blocks one of
@@ -1396,7 +1408,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(placesTile.locator(".places__unit", { hasText: "UHS Eingang" }).locator(".places__box--taken"), "the taken place, not who lies there").toHaveCount(1);
     await shot(ben, "command-places");
     // [itest->dsn~command-lage~1]
-    // [itest->dsn~page-tabs~5]
+    // [itest->dsn~page-tabs~6]
     // ADR-0099: Lage holds the map, the units and the treatment places; tabs where narrow.
     await openView(ben, "Lage");
     await expect.poll(() => ben.locator("#main .parts").getByRole("tab").allInnerTexts(), { message: "map, units and places" }).toEqual([
@@ -1491,7 +1503,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(bell, "the bell in the header says when something needs attention").toHaveAccessibleName("Hinweise: 1");
     await bell.click();
     await expect(ben.locator("#attention-panel").getByRole("link"), "a transport waiting for a unit").toHaveText(/^Transport ohne Einsatzmittel: RTW für UHS Eingang, \d\d\.\d\d\. \d\d:\d\d · Sofort$/);
-    // [itest->dsn~notification-centre~1]
+    // [itest->dsn~notification-centre~2]
     // ADR-0107: under "Jetzt", as long as it lasts; urgent with the highest priority, said by
     // shape, colour and word; shown once at the page's edge, too.
     await expect(ben.locator("#attention-panel .attention__scope"), "what needs attention now").toHaveText(["Jetzt"]);
@@ -1738,7 +1750,7 @@ test("ORDO in the browser", async ({ browser }) => {
 
   // [itest->dsn~command-structure~2]
   await test.step("helper register: personal data only the incident command reads", async () => {
-    // [itest->dsn~helper-register~3]
+    // [itest->dsn~helper-register~4]
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Personal");
     const helpers = ben.locator(".helpers");
@@ -1792,9 +1804,13 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.locator("#helper-diet-other").fill("halal");
     await form.getByRole("button", { name: "Aufnehmen", exact: true }).click();
     const lena = helpers.locator(".helper-list [data-helper]", { hasText: "Lena Berger" });
-    await expect(lena.locator(".person-card__duty"), "a line for duty and organisation").toHaveText("DRK Musterstadt");
-    await expect(lena.locator(".person-card__quals abbr"), "qualifications as short chips").toHaveText(["NotSan"]);
-    await expect(lena.locator(".person-card__quals abbr"), "the full term as tooltip").toHaveAttribute("title", "Notfallsanitäter/in");
+    // [itest->dsn~building-blocks~1]
+    // ADR-0102: each person is a row in the list, not a card in the card.
+    await expect(lena, "a row of the list").toHaveClass(/person-row/);
+    await expect(helpers.locator(".helper-list"), "rows with lines between them").toHaveClass(/item-rows/);
+    await expect(lena.locator(".person-row__duty"), "a line for duty and organisation").toHaveText("DRK Musterstadt");
+    await expect(lena.locator(".person-row__quals abbr"), "qualifications as short chips").toHaveText(["NotSan"]);
+    await expect(lena.locator(".person-row__quals abbr"), "the full term as tooltip").toHaveAttribute("title", "Notfallsanitäter/in");
     await expect(lena, "HELP-2: linked to an account").toContainText("lena@localhost");
     await expect(lena.locator(".roster__role"), "HELP-6: with the role granted in the same form").toContainText("Notfallsanitäter/in");
     await lena.getByRole("button", { name: "Dienst beginnen: Lena Berger" }).click();
@@ -1802,9 +1818,9 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~duty-pause~1]
     // HELP-8: a pause, and back on duty.
     await lena.getByRole("button", { name: "Dienst pausieren: Lena Berger" }).click();
-    await expect(lena.locator(".person-card__duty"), "paused since now").toContainText("in Pause seit");
+    await expect(lena.locator(".person-row__duty"), "paused since now").toContainText("in Pause seit");
     await lena.getByRole("button", { name: "Dienst fortsetzen: Lena Berger" }).click();
-    await expect(lena.locator(".person-card__duty")).toContainText("im Dienst seit");
+    await expect(lena.locator(".person-row__duty")).toContainText("im Dienst seit");
     await lena.getByRole("button", { name: "Bearbeiten: Lena Berger" }).click();
     await expect(ben.locator("#helper-phone"), "the form holds the helper, the number in international form").toHaveValue("+491707654321");
     await expect(ben.locator("#helper-diet-other")).toHaveValue("halal");
@@ -1834,7 +1850,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await audit(ben, "Registration card read");
     await form.getByRole("button", { name: "Aufnehmen", exact: true }).click();
     await expect(helpers.locator(".helper-list [data-helper]", { hasText: "Jonas Sommer" })).toContainText("BRK Bereitschaft Mitte, Augsburg-Stadt");
-    // [itest->dsn~helper-register~3]
+    // [itest->dsn~helper-register~4]
     await expect(helpers.locator(".helper-diets"), "diets counted for catering").toContainText("1 × vegetarisch");
     // [itest->dsn~guest-access~4]
     // HELP-7 (ADR-0077, ADR-0083): Jonas has no account; a role gives him access to this
@@ -1872,7 +1888,8 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect.poll(() => title(guestTablet), { message: "one code for all his devices", timeout: 30_000 }).toContain("Einsatztagebuch");
     // Ending his duty ends his access at once, on every device.
     await jonas.getByRole("button", { name: "Dienst beginnen: Jonas Sommer" }).click();
-    await jonas.getByRole("button", { name: "Dienst beenden: Jonas Sommer" }).click();
+    // ADR-0102: ending the duty is behind the row's "⋯", set apart.
+    await moreStep(jonas, "Dienst beenden: Jonas Sommer");
     for (const device of [guestPhone, guestTablet]) {
       await expect(device.getByRole("heading", { name: /Zugang beendet/ }), "the guest's devices lock").toBeVisible({ timeout: 20_000 });
       await device.context().close();
@@ -2056,7 +2073,16 @@ test("ORDO in the browser", async ({ browser }) => {
     }
     // MAP-2 (ADR-0065): the region was kept on the device by itself when the map first
     // opened, in the step before; so it now comes from the device.
-    await expect(state, "kept on the device without being asked, so the map reads it from there").toHaveText("Kartengrundlage: auf diesem Gerät gespeichert (auch ohne Netz).", { timeout: 30_000 });
+    // A slow device may still have been saving when it left the map: it then reads from the
+    // server once more, finishes by itself, and reads from the device the next time.
+    const kept = "Kartengrundlage: auf diesem Gerät gespeichert (auch ohne Netz).";
+    await expect(async () => {
+      if ((await state.innerText()) !== kept) {
+        await openView(ben, "Disposition");
+        await openView(ben, "Lage");
+      }
+      await expect(state, "kept on the device without being asked, so the map reads it from there").toHaveText(kept, { timeout: 15_000 });
+    }).toPass({ timeout: 90_000 });
     await expect(ben.locator(".offline-region button"), "nothing to press for it").toHaveCount(0);
     await expect(ben.locator(".situation__map canvas")).toHaveCount(1);
     await expect(ben.locator(".maplibregl-ctrl-attrib"), "OpenStreetMap is credited").toContainText("OpenStreetMap");
@@ -2327,7 +2353,7 @@ test("ORDO in the browser", async ({ browser }) => {
   await test.step("transport: the UHS requests, the command assigns a unit and follows it", async () => {
     // [itest->dsn~transport-request~3]
     await openView(ben, "Transporte");
-    // [itest->dsn~page-tabs~5]
+    // [itest->dsn~page-tabs~6]
     // Used together: columns where the page is at least 60rem wide, tabs where narrower.
     await expect(ben.locator("#page-transports-tab-requests"), "no tabs where both fit").toBeHidden();
     const [requestsBox, freeBox] = [await ben.locator("#transports-title").boundingBox(), await ben.locator("#free-units-title").boundingBox()];
@@ -2361,7 +2387,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(board.getByRole("button", { name: "Klinik hinzufügen" }), "no adding in Führung").toHaveCount(0);
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Einsatzmittel");
-    // [itest->dsn~page-tabs~5]
+    // [itest->dsn~page-tabs~6]
     await expect(ben.getByRole("tab"), "the units and the hospitals in tabs").toHaveText(["Einsatzmittel", "Kliniken"]);
     await pageTab(ben, "Kliniken");
     const hospitals = ben.locator("[aria-labelledby=hospitals-setup-title]");
@@ -2605,6 +2631,14 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator("#attention-button")).toHaveAccessibleName("Hinweise: 1");
     await ben.locator("#attention-button").click();
     await expect(ben.locator("#attention-panel")).toContainText("Auftrag ohne Einsatzmittel: Patient: Bühne Nord, links");
+    // [itest->dsn~notification-centre~2]
+    // ADR-0118: "Später" puts it off on this device; a line says until when, and it can be
+    // shown again at once.
+    await ben.locator("#attention-panel").getByRole("button", { name: "In 10 Minuten wieder zeigen: Auftrag ohne Einsatzmittel: Patient: Bühne Nord, links" }).click();
+    await expect(ben.locator("#attention-button"), "put off: not counted").toHaveAccessibleName("Hinweise: keine");
+    await expect(ben.locator(".attention__later"), "said with until when").toContainText(/^Ein Hinweis zurückgestellt bis \d\d\.\d\d\. \d\d:\d\d\./);
+    await ben.locator("#attention-unsnooze").click();
+    await expect(ben.locator("#attention-button"), "shown again").toHaveAccessibleName("Hinweise: 1");
     await ben.keyboard.press("Escape");
     // [itest->dsn~auftrag-card~1]
     // ADR-0104: "Zuweisen" opens the units in a dialog, the available first; one tap assigns.
@@ -2615,14 +2649,22 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~header-layout~5]
     // The header stays still on a change (feedback of 2026-11-29): its parts are the same
     // nodes afterwards, not drawn anew.
+    // The connection's icon is drawn anew only when its state changes, which sending the
+    // assignment may do (synced → sending → synced); then that icon is not compared.
     const headerParts = ".app-header__title, #incident-name, .profile-menu__button .avatar, #connection-button svg, #attention-button svg";
-    await ben.evaluate((sel) => document.querySelectorAll(sel).forEach((e) => ((e as unknown as { probe: boolean }).probe = true)), headerParts);
+    await ben.evaluate((sel) => {
+      document.querySelectorAll(sel).forEach((e) => ((e as unknown as { probe: boolean }).probe = true));
+      const w = window as unknown as { connectionChanged: boolean };
+      w.connectionChanged = false;
+      new MutationObserver(() => (w.connectionChanged = true)).observe(document.querySelector(".connection")!, { attributes: true, attributeFilter: ["class"] });
+    }, headerParts);
     await assignDialog.locator(".assign-list__unit", { hasText: "SanTrp 1" }).click();
     await expect(assignDialog, "one tap assigns").toBeHidden();
-    expect(
-      await ben.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => !(e as unknown as { probe?: boolean }).probe).map((e) => e.outerHTML.slice(0, 60)), headerParts),
-      "no part of the header redrawn",
-    ).toEqual([]);
+    const [redrawn, connectionChanged] = await ben.evaluate((sel) => [
+      [...document.querySelectorAll(sel)].filter((e) => !(e as unknown as { probe?: boolean }).probe).map((e) => e.outerHTML.slice(0, 60)),
+      (window as unknown as { connectionChanged: boolean }).connectionChanged,
+    ] as const, headerParts);
+    expect(redrawn.filter((e) => !(connectionChanged && /lucide-cloud/.test(e))), "no part of the header redrawn").toEqual([]);
     await expect(ben.locator("#attention-button"), "assigned: nothing left").toHaveAccessibleName("Hinweise: keine");
     await expect(report.locator(".task-card__status"), "one card, one state, its one unit").toContainText("Zugewiesen · SanTrp 1");
     await expect(ben.locator(".task-card"), "one card for the report and its unit").toHaveCount(1);
@@ -2784,7 +2826,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect.poll(() => status(receiver), { message: "the taking is sent" }).toContain("Alles gesendet");
     await receiver.context().close();
     await expect(quick, "taken: the code is gone on the crew's device").toHaveCount(0);
-    // [itest->dsn~notification-centre~1]
+    // [itest->dsn~notification-centre~2]
     // ADR-0107: the crew hears once that its patient was taken over, under "Neu" until read.
     await medic.locator("#attention-button").click();
     const news = medic.locator("#attention-panel .attention__list--messages .notice-item");

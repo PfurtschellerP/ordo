@@ -1159,26 +1159,32 @@
   .strength-on-scene ul, .crew-list { padding-inline-start: var(--ordo-space-5); }
   .unit-card__crew-panel[hidden] { display: none; }
   .unit-card--released { border-style: dashed; }
-  /* HELP-1: a helper's actions at the end of the line. */
-  .helper-list__actions { margin-inline-start: auto; }
-  /* The incident's people (ADR-0076): a card each, in short lines; qualifications and roles
-     as chips that wrap. */
-  .helper-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); align-items: stretch; }
-  /* Cards of a row are equally tall and their actions sit at the bottom, however many
-     roles or qualifications a person has. */
-  .person-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--ordo-space-2); }
-  .person-card .helper-list__actions { margin-block-start: auto; }
-  /* Not the roster's role list, which grows along a row: here it is a row of chips. */
-  .person-card .roster__roles { flex: none; display: flex; flex-wrap: wrap; }
-  .person-card .roster__role { display: inline-flex; align-items: center; gap: var(--ordo-space-1); }
-  .person-card .roster__role .button { margin-inline-start: 0; }
-  .person-card p, .person-card ul { margin: 0; }
-  .person-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-1) var(--ordo-space-2); }
-  .person-card__duty { color: var(--ordo-color-text-secondary); }
+  /* The incident's people (ADR-0076) as rows (ADR-0102): name, duty, then qualifications
+     and roles as chips that wrap; editing, the next step and "⋯" at the right, below on
+     phones. A line between rows, no card in the card. */
+  .helper-list { margin-block: var(--ordo-space-3); }
+  .roster__entry.person-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+    column-gap: var(--ordo-space-3); row-gap: var(--ordo-space-2);
+    padding: var(--ordo-space-2) 0; border: 0; border-radius: 0;
+    border-block-start: var(--ordo-size-border-thin) solid var(--ordo-color-border-subtle, var(--ordo-color-border-strong));
+  }
+  .roster__entry.person-row:first-child { border-block-start: 0; }
+  .person-row__text { display: grid; gap: var(--ordo-space-1); min-inline-size: 0; }
+  .person-row__text p, .person-row__text ul { margin: 0; }
+  .person-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-1) var(--ordo-space-2); }
+  .person-row__duty { color: var(--ordo-color-text-secondary); }
   .chip-row { display: flex; flex-wrap: wrap; gap: var(--ordo-space-1); padding: 0; list-style: none; }
-  .person-card .helper-list__actions { margin-inline-start: 0; display: flex; flex-wrap: wrap; gap: var(--ordo-space-2); }
-  .person-card .helper-list__actions .row { display: contents; }
-  .person-card .helper-list__actions .button--quiet { margin-inline-start: 0; }
+  .person-row .roster__roles { flex: none; display: flex; flex-wrap: wrap; }
+  .person-row .roster__role { display: inline-flex; align-items: center; gap: var(--ordo-space-1); }
+  .person-row .roster__role .button { margin-inline-start: 0; }
+  .person-row__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ordo-space-1); }
+  .person-row__actions .more-actions { display: flex; align-items: center; gap: var(--ordo-space-1); }
+  .person-row__actions .more-actions .row { display: contents; }
+  @media (max-width: 40rem) {
+    .roster__entry.person-row { grid-template-columns: minmax(0, 1fr); }
+    .person-row__actions { justify-content: flex-start; }
+  }
   /* The form: fields of a row start at the same height; hints hang below them. */
   .helper-form .form--inline { align-items: start; }
   .helper-form__start .helper-card { align-self: start; }

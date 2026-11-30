@@ -884,7 +884,7 @@ Tags: must, m36
 ### 5.5.1d Shared module `helpers`
 
 #### Helper register
-`dsn~helper-register~3`
+`dsn~helper-register~4`
 
 The helpers of an incident are events of the module `helpers` in the compartment `people`
 ([ADR-0071](../adr/0071-helper-register-in-its-own-compartment.md)), sealed and read only by
@@ -907,8 +907,11 @@ the incident command (`commander` in `command.cedar`).
 * **Page** ([ADR-0076](../adr/0076-people-and-roles-in-one-list.md)): *Vorbereitung –
   Personal* starts with the incident's people, then the form to take someone in, then the
   command structure, and the devices last. The list holds every helper, then everyone with
-  a role who is not in the register, with "Angaben ergänzen"; each a card of short lines:
-  name and account; duty and organisation; qualifications and roles as chips that wrap.
+  a role who is not in the register, with "Angaben ergänzen"; each a row of the list
+  ([ADR-0102](../adr/0102-building-blocks-screen-space-and-calm-pages.md)): name and account; duty and organisation;
+  qualifications and roles as chips that wrap. At the right (below on phones): the pencil
+  to edit, the duty's next step at hand (*Dienst beginnen*, *pausieren* or *fortsetzen*),
+  and behind "⋯" a guest's new code and, set apart, *Dienst beenden*.
   The form follows the order of use: the ORDO account, chosen from the people the server
   knows, which fills in the name, or a Meldekarte; then what is still missing; then a role
   in the incident, granted with the registration. A
@@ -1906,7 +1909,7 @@ Needs: impl, itest
 Tags: must, m3
 
 #### Offline app shell
-`dsn~offline-app-shell~2`
+`dsn~offline-app-shell~3`
 
 A service worker keeps the app shell on the device: on installation and after each page
 load it stores `index.html`, every file it references (Trunk's content-hashed assets) and
@@ -1918,6 +1921,8 @@ network first and from the store only when the network fails or takes longer tha
 seconds, so after a server update an old stored file never runs with the new app. So ORDO starts and shows the locally stored data even when the server is
 unreachable, e.g. after the browser was restarted at the scene. Sync traffic (WebSocket)
 and health endpoints are not intercepted. A web app manifest makes the app installable.
+A registration of the service worker that fails, e.g. without network at the first load,
+is tried again every 30 seconds and when the network returns.
 
 Covers:
 
@@ -2132,7 +2137,7 @@ Needs: impl, utest, itest
 Tags: should, m69
 
 #### Page tabs
-`dsn~page-tabs~5`
+`dsn~page-tabs~6`
 
 One component, `shell::ui::Parts`, shows a page's parts in tabs (WAI-ARIA tabs,
 `shell::ui::TabList`: arrow keys, Home and End; the vim keys `gt` and `gT` switch the first
@@ -2151,8 +2156,12 @@ label, a short label, the first section place each holds, and its column. The sh
 every package's sections into the last tab that starts at or before their place, leaves
 out tabs without sections, and offers the chosen tab to the sections as a context
 (`shell::ui::PageTabs`), so an action can show another part (*Auf der Karte setzen*) and
-a page opened for one part starts on it. Components may use `Parts` within a page, as the
-patient list does.
+a page opened for one part starts on it. Every view's tabs are declared so, also where
+the page's own component shows them (`nav::View::own_tabs`): the patient list holds its
+tabs in the list column beside the record, so the shell arranges no sections there, but
+keeps the chosen tab as for any page, and a path ending in a tab's key opens that tab
+rather than a record (ADR-0103). Other components use `Parts` only for an item's own
+parts (the record's sections).
 
 | View | Mode | Tabs |
 |---|---|---|
@@ -2161,7 +2170,7 @@ patient list does.
 | *Vorbereitung – Struktur* | columns from 84rem | Führungsstruktur (start) · Lagekarte (end) · Kartengrundlage (below) |
 | *Führung – Lage* | beside from 84rem | Karte (end) · Einsatzmittel · Behandlungsplätze (Med package, place 30) |
 | *Führung – Transporte* | columns from 60rem | Transporte (start) · Freie Transportmittel · Kliniken (end) |
-| *Sanität – Patienten*, *Besatzung – Patienten* (list column) | always | Patienten · Registrieren · Personal anfordern (UHS only) |
+| *Sanität – Patienten*, *Besatzung – Meine Patienten* (list column, own tabs) | always | Patienten · Registrieren · Personal anfordern (UHS only) |
 | Patient record | always | its own tabs ([Record overview](#record-overview)) |
 
 Covers:

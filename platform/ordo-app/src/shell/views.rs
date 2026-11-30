@@ -506,7 +506,7 @@ pub(crate) fn apply_keymap(keymap: &str) {
     apply_setting("data-keymap", crate::shell::keys::KEYMAP_KEY, keymap);
 }
 
-// [impl->dsn~page-tabs~5]
+// [impl->dsn~page-tabs~6]
 /// A page in tabs: the tab list, then a panel per tab with its sections.
 fn page_with_tabs(
     view: &'static str,
@@ -1156,7 +1156,7 @@ fn Workspace(
                     let declared = nav::workspace(workspace)
                         .and_then(|w| w.views.iter().find(|v| v.id == view));
                     let tabs = declared.map_or(&[][..], |v| v.tabs);
-                    // [impl->dsn~page-tabs~5]
+                    // [impl->dsn~page-tabs~6]
                     // The chosen part, for the sections to show another one (a context).
                     // [impl->dsn~command-lage~1]
                     // A page opened with a tab's key as its record starts on that tab.
@@ -1172,7 +1172,8 @@ fn Workspace(
                     if page.is_empty() {
                         return view! { <p class="notice">{text::no_workspace()}</p> }.into_any();
                     }
-                    let Some(declared) = declared.filter(|_| !tabs.is_empty()) else {
+                    // A page that shows its declared tabs itself gets only the chosen one.
+                    let Some(declared) = declared.filter(|d| !tabs.is_empty() && !d.own_tabs) else {
                         return page.into_iter().map(|(_, v)| v).collect_view().into_any();
                     };
                     page_with_tabs(view, declared, page, chosen).into_any()
@@ -1207,7 +1208,7 @@ fn when_shown(id: &str, f: impl Fn(web_sys::HtmlElement) + 'static) {
     };
     let Some(el) = find() else { return };
     // [impl->dsn~record-overview~4]
-    // [impl->dsn~page-tabs~5]
+    // [impl->dsn~page-tabs~6]
     // Inside a hidden part (a tab not chosen): that tab shows first.
     let hidden = el.offset_parent().is_none();
     let tab = el
@@ -1478,7 +1479,7 @@ pub(crate) fn ProfileDevice() -> impl IntoView {
                 </label>
                 <span id="keymap-vim-hint" class="hint">{text::keymap_vim_hint()}</span>
             </fieldset>
-            // [impl->dsn~notification-centre~1]
+            // [impl->dsn~notification-centre~2]
             // Sound and vibration for urgent notices, on this device (ADR-0107).
             <div class="field">
                 <label class="choice">

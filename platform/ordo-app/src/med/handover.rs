@@ -813,7 +813,7 @@ pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
         .collect()
 }
 
-// [impl->dsn~notification-centre~1]
+// [impl->dsn~notification-centre~2]
 /// The bell's messages (ADR-0107): a patient of the crew or UHS this person works for was
 /// taken by another, once each, as the patient leaves their list (least knowledge).
 pub(crate) fn messages(core: Handle) -> Vec<crate::shell::attention::Notice> {

@@ -35,6 +35,7 @@ icons!(
     "chevron-right",
     "circle-check",
     "clipboard-list",
+    "clock",
     "contrast",
     "cloud-check",
     "cloud-off",
@@ -751,7 +752,7 @@ impl PageTabs {
     }
 }
 
-// [impl->dsn~page-tabs~5]
+// [impl->dsn~page-tabs~6]
 /// A page's parts in tabs, or side by side where `mode` allows and there is room (chapter
 /// 8.6.5, *Tabs*). Hidden parts stay in the page, so their input survives; the tab list is
 /// [`TabList`] (WAI-ARIA tabs).
@@ -775,7 +776,7 @@ pub fn Parts(
         TabsMode::ColumnsFrom84 => "parts parts--columns parts--from-84",
         TabsMode::BesideFrom84 => "parts parts--beside",
     };
-    // [impl->dsn~page-tabs~5]
+    // [impl->dsn~page-tabs~6]
     // Beside: where the page is wide, the end's parts always show and are no tabs; one of
     // them chosen gives way to the start's part chosen last.
     let node = NodeRef::<leptos::html::Div>::new();
