@@ -109,7 +109,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                 )
             },
             // [impl->dsn~workspaces-by-phase~6]
-            // [impl->dsn~command-and-space~2]
+            // [impl->dsn~command-and-space~3]
             // *Struktur* (ADR-0095, named so by ADR-0103): the command structure and the map
             // prepared on one page, its region last.
             // [impl->dsn~page-tabs~5]
@@ -308,7 +308,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
             10,
             view! { <helpers::HelpersView core revision /> }.into_any(),
         )],
-        // [impl->dsn~command-and-space~2]
+        // [impl->dsn~command-and-space~3]
         // Führung & Raum (ADR-0095, ADR-0097), also for old links to the command structure;
         // opened to place one object with `place:<kind>:<ID>`, on the map's part.
         ("command.prepare", "map" | "structure") => situation::preparation_sections(

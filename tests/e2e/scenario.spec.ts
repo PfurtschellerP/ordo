@@ -166,13 +166,22 @@ test("ORDO in the browser", async ({ browser }) => {
     const [tag, actions, text] = await Promise.all([".item-row__status", ".item-row__actions", ".item-row__text"].map((c) => rows.first().locator(c).boundingBox()));
     expect(text!.x < tag!.x && tag!.x < actions!.x, "text, then the tag, then the actions at the right").toBe(true);
     await expect(dora.locator("#gallery-status-tag .status-tag"), "a tag in each tone").toHaveCount(4);
-    // [itest->dsn~moments~1]
+    // [itest->dsn~moments~2]
     // ADR-0114: a list across midnight marks each day before its first entry.
     const history = dora.locator("#gallery-history .history-list");
     await history.locator("summary").click();
     await expect(history.locator("li"), "two days, each with its mark before its entry").toHaveClass([/day-mark/, "", /day-mark/, ""]);
     await expect(history.locator(".day-mark").first(), "weekday and date").toHaveText(/^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d\.\d\d\.$/);
     await expect(history.locator(".day-mark time").first()).toHaveAttribute("datetime", /^\d{4}-\d\d-\d\d$/);
+    // The Auftrag's preview (feedback of 2026-11-30): shown after a rest of the pointer.
+    const peek = dora.locator("#gallery-peek-card");
+    await expect(peek, "hidden until asked").toBeHidden();
+    await dora.locator("#gallery-preview a").hover();
+    await expect(peek, "shown with the pointer on its link").toBeVisible();
+    await expect(peek).toContainText("Bühne Nord");
+    await expect(dora.locator("#gallery-preview a")).toHaveAttribute("aria-describedby", "gallery-peek-card");
+    await expect(dora.locator("#gallery-preview .peek__card--shown"), "and as it opens, in the flow").toBeVisible();
+    await dora.mouse.move(0, 0);
     await expect(history.locator("li:not(.day-mark) time").first(), "the full date as tooltip").toHaveAttribute("title", /^\d\d\.\d\d\.\d{4}, \d\d:\d\d$/);
     await expect(dora.locator("#gallery-section-head .section-head__count")).toHaveText("2");
     await dora.getByRole("button", { name: "Ort und Personal: UHS Eingang" }).click();
@@ -246,7 +255,7 @@ test("ORDO in the browser", async ({ browser }) => {
     expect(await line(), "another colour for another package").not.toBe(adminLine);
     // The map region is prepared with the map, on Vorbereitung – Struktur (ADR-0095).
     await openView(dora, "Struktur");
-    // [itest->dsn~command-and-space~2]
+    // [itest->dsn~command-and-space~3]
     // Narrower than 84rem the page is in tabs (ADR-0097); the region is the last one.
     await expect.poll(() => dora.locator("#main .parts").getByRole("tab").allInnerTexts(), { message: "structure, map and region" }).toEqual(["Führungsstruktur", "Lagekarte", "Kartengrundlage"]);
     await pageTab(dora, "Kartengrundlage");
@@ -1118,7 +1127,17 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~thumb-side~1]
     await expect(anna.locator("#hand .hint"), "the setting says what it changes").toContainText("der Hauptknopf eines Dialogs, die Knöpfe der Karte");
     // [itest->dsn~choice-control~2]
+    // The hands as they sit (feedback of 2026-11-30): the left one on the left.
+    await expect(anna.locator("#hand .choice__text")).toHaveText(["linker Hand", "rechter Hand"]);
+    // Choosing moves no text (feedback of 2026-11-30): only the mark appears beside it.
+    const handTexts = () => anna.locator("#hand .choice__text").evaluateAll((all) => all.map((e) => {
+      const words = document.createRange();
+      words.selectNodeContents(e);
+      return Math.round(words.getBoundingClientRect().left);
+    }));
+    const textsBefore = await handTexts();
     await anna.locator("#hand").getByRole("radio", { name: "linker Hand" }).check();
+    expect(await handTexts(), "the words stay where they were").toEqual(textsBefore);
     await expect(anna.locator("html"), "left-handed use is kept on the device").toHaveAttribute("data-hand", "left");
     await audit(anna, "Profile page (phone)");
     await anna.goBack();
@@ -1919,7 +1938,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(leader).toHaveText("Leitung: Dora Klein");
     await expect(leader.locator(".visually-hidden")).toHaveText("Leitung:");
     const since = sanel.locator(":scope > .position__card .position__since button");
-    // [itest->dsn~moments~1]
+    // [itest->dsn~moments~2]
     // ADR-0114: a time on its own shows day and time, even today.
     await expect(since, "on its own: day and time").toHaveText(/^seit \d\d\.\d\d\. \d\d:\d\d · 1 Übergabe$/);
     await since.click();
@@ -2050,19 +2069,26 @@ test("ORDO in the browser", async ({ browser }) => {
     const canvas = ben.locator(".situation__map canvas");
     const tool = (name: string) => ben.locator(".map-tools").getByRole("button", { name });
     const panelStatus = ben.locator(".map-panel__status");
-    // [itest->dsn~command-and-space~2]
-    // CMD-5: a position is put on the map from the tree beside it, and found there again.
-    await moreStep(ben.locator(".position__card").filter({ has: ben.locator(".position__title", { hasText: /^SanEL$/ }) }).last(), "Auf der Karte setzen: Sanitätseinsatzleitung SanEL");
-    await expect(ben.locator("#map-panel-title"), "focus moves to the editor's panel").toBeFocused();
-    await expect(tool("Symbol setzen")).toHaveAttribute("aria-pressed", "true");
-    await expect(ben.locator("#place-kind")).toHaveValue("position");
-    await expect(ben.locator("#place-reference option:checked")).toHaveText("Sanitätseinsatzleitung SanEL");
-    await expect(panelStatus).toHaveText("Sanitätseinsatzleitung SanEL: auf die Stelle tippen oder in der Kartenmitte platzieren.");
-    await ben.getByRole("button", { name: "In der Kartenmitte platzieren" }).click();
-    await expect(panelStatus).toHaveText("Sanitätseinsatzleitung SanEL platziert.");
-    await moreStep(ben.locator(".position__card").filter({ has: ben.locator(".position__title", { hasText: /^SanEL$/ }) }).last(), "Auf der Karte zeigen: Sanitätseinsatzleitung SanEL");
-    await expect(tool("Auswählen"), "showing chooses it on the map").toHaveAttribute("aria-pressed", "true");
-    await expect(ben.locator(".map-panel__chosen")).toContainText("Sanitätseinsatzleitung SanEL");
+    // [itest->dsn~command-and-space~3]
+    // CMD-5, ADR-0117: a position is put on the map in a dialog, as an Auftrag's pin, and
+    // shows on the map beside the tree.
+    const sanel = () => ben.locator(".position__card").filter({ has: ben.locator(".position__title", { hasText: /^SanEL$/ }) }).last();
+    await moreStep(sanel(), "Auf der Karte setzen: Sanitätseinsatzleitung SanEL");
+    const placeDialog = ben.locator("#structure-form-dialog");
+    await expect(placeDialog.getByRole("heading", { level: 2 })).toHaveText("Auf der Karte setzen: Sanitätseinsatzleitung SanEL");
+    await expect(placeDialog.locator(".place-map .situation__map"), "the small map").toBeVisible();
+    await expect(placeDialog.locator(".pin-picker__state")).toHaveText("Kein Pin gesetzt.");
+    await placeDialog.getByRole("button", { name: "Pin in Kartenmitte setzen" }).click();
+    await expect(placeDialog.locator(".pin-picker__state")).toContainText("Pin:");
+    await placeDialog.getByRole("button", { name: "Pin speichern" }).click();
+    await expect(placeDialog, "saved: the dialog closes").toBeHidden();
+    await expect(sanel().locator(".more-actions > .icon-button"), "the focus returns to its ⋯").toBeFocused();
+    await expect(ben.locator(".map-object", { hasText: "Sanitätseinsatzleitung SanEL" }), "on the map beside the tree").toHaveCount(1);
+    // Placed, it is moved in the same dialog, which shows where it is.
+    await moreStep(sanel(), "Auf der Karte verschieben: Sanitätseinsatzleitung SanEL");
+    await expect(placeDialog.locator(".pin-picker__state"), "the place as it is").toContainText("Pin:");
+    await ben.keyboard.press("Escape");
+    await expect(placeDialog).toBeHidden();
     await audit(ben, "Struktur");
     // Wide enough for both (ADR-0097): no tabs, the structure beside the map.
     const narrow = ben.viewportSize()!;
@@ -2125,7 +2151,8 @@ test("ORDO in the browser", async ({ browser }) => {
     expect(left.close.y, "still at the top").toBeLessThan(left.heading.y + left.heading.height);
     await ben.evaluate(() => delete document.documentElement.dataset.hand);
     await ben.setViewportSize(wide);
-    await ben.getByRole("button", { name: "Auswahl aufheben" }).click();
+    // Placed in its dialog (ADR-0117), nothing is chosen in the editor.
+    await expect(ben.getByRole("button", { name: "Auswahl aufheben" })).toBeHidden();
     await tool("Symbol setzen").click();
     await expect(tool("Symbol setzen"), "the chosen tool is pressed").toHaveAttribute("aria-pressed", "true");
     await expect(tool("Auswählen")).toHaveAttribute("aria-pressed", "false");

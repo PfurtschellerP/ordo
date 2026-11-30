@@ -251,9 +251,8 @@ position-close-label = Disolver { $title }
 
 ## A position put on the map, or found there, from the tree (CMD-5).
 position-map-set-label = Colocar en el mapa: { $title }
-position-map-show-label = Mostrar en el mapa: { $title }
+position-map-change-label = Mover en el mapa: { $title }
 # The place panel's status once a position was chosen from the tree.
-map-place-ready = { $label }: toque el lugar o colóquelo en el centro del mapa.
 position-of = Posición de { $unit }
 
 ## Situation map (MAP-1, MAP-2).
@@ -597,7 +596,7 @@ position-action-lead = Asignar el mando
 position-action-sub = Añadir una subfunción
 position-action-uhs = Asignar un PMA
 position-action-map-set = Colocar en el mapa
-position-action-map-show = Mostrar en el mapa
+position-action-map-change = Mover en el mapa
 position-more-label = Acciones: { $title }
 position-action-move = Cambiar dependencia
 # The lead on a position's card when nobody leads it (concept of 2026-11-29, A).

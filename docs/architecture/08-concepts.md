@@ -1792,10 +1792,10 @@ focusable: one tab stop, arrow keys, the group's name read out, no ARIA roles. T
 chip or segment is the target, at least the touch target high; the focus ring is drawn
 around it. The chosen one is filled with the primary action's colours and has a check
 mark (a CSS mask, not read out), never colour alone. With icons, the mark takes the chosen
-one's icon place. Choosing never changes a chip's size, so nothing beside it moves
-(feedback of 2026-11-29): the text keeps its weight, the room for the mark is kept free
-beside the text (half on each side until chosen), and a ticked check chip draws its
-thicker border inside. A hidden bold copy of the text was tried and dropped: it joined the
+one's icon place. Choosing never changes a chip's size, and its text never moves
+(feedback of 2026-11-29 and 2026-11-30): the text keeps its weight, the room for the mark
+is kept free on both sides of the text in every state, so the mark only appears in its
+room at the start, and a ticked check chip draws its thicker border inside. A hidden bold copy of the text was tried and dropped: it joined the
 option's accessible name.
 Short forms (*Auto*,
 *Kontrast*) keep the full name (*Automatisch*, *Hoher Kontrast*) as accessible name and
@@ -1812,7 +1812,7 @@ Needs: impl, itest
 Tags: should, m86
 
 #### Moments in time
-`dsn~moments~1`
+`dsn~moments~2`
 
 A shown time is never ambiguous, also in an incident across midnight
 ([ADR-0114](../adr/0114-dates-and-times-never-ambiguous.md)). `core` gives two forms:
@@ -1828,6 +1828,12 @@ A shown time is never ambiguous, also in an incident across midnight
   *Wiedervorlage …*, *gegeben … von …*) always shows day and time (*29.11. 22:47*,
   `shell::ui::Moment`), even today, so it reads the same tomorrow; the year only when it
   is not this year.
+* **In a chart in time order** (the patient's way, *Weg des Patienten*, on the
+  *Übergabe* tab and in the record) there is no room for marks: a time carries its day
+  (*29.11. 22:47*) at the first step and wherever the day changes, as the marks would
+  stand; a way entirely of today shows times only.
+* **A time beside the one it belongs to** (the order an entry documents, shown with the
+  entry) shows only `HH:MM` on the entry's day, else day and time.
 
 Every shown time is a `<time datetime>` with the full date and time as its tooltip where
 it is an element. The PDF of the record keeps its full date and time. A time a person

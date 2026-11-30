@@ -30,6 +30,9 @@ Chosen: option 1, decided by the product owner on 2026-11-29 and 2026-11-30 (con
 * A time that stands on its own, on overview pages, cards or previews, always shows day
   and time (*29.11. 22:47*), even today (product owner: where there is no list, both make
   sense). The year only shows when it is not this year.
+* A chart in time order, the patient's way, has no room for marks: its times carry the
+  day where a mark would stand (product owner, 2026-11-30: the *Übergabe* tab still
+  showed times only).
 * The full date and time is always in the `<time datetime>` element and its tooltip; the
   PDF of the record shows it in full.
 

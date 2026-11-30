@@ -577,7 +577,7 @@ Needs: impl, utest, itest
 Tags: must, m57, m81, m84, m88
 
 #### Struktur (command structure and space)
-`dsn~command-and-space~2`
+`dsn~command-and-space~3`
 
 *Vorbereitung – Struktur* (`command.prepare/map`; `command.prepare/structure` lands
 there too) holds the command structure with its forms, then the map editor, then the map
@@ -586,14 +586,18 @@ where the page is at least 84rem wide (container query), the region below them; 
 the three are tabs (*Führungsstruktur*, *Lagekarte*, *Kartengrundlage*, the last only for
 those who may prepare the map; [ADR-0097](../adr/0097-command-and-space-in-tabs-when-narrow.md)),
 opened on the structure, or on the map when the page was opened to place something. The
-map follows its element's size, so a map made in a hidden tab gets its size when shown. For
-those who may edit, each position's card offers *Auf der Karte setzen*, or *Auf der Karte
-zeigen* when the map has it. The page shares a signal for such a request (Leptos context):
-setting opens the editor's place panel with the kind *position* and that position chosen;
-showing chooses the object, as *Bearbeiten* in the list does, and centres the map on it.
-Either shows the map's tab, brings the editor into view and moves focus to its panel heading, whose status
-line says what to do next. Nothing new is stored: placing writes `map.objectPlaced` as
-before.
+map follows its element's size, so a map made in a hidden tab gets its size when shown.
+
+For those who may edit, each position's "⋯" offers *Auf der Karte setzen*, or *Auf der
+Karte verschieben* when the map has it, wherever the structure is shown. Both open the
+structure's dialog with a small map, as an Auftrag's pin does
+([ADR-0117](../adr/0117-place-a-position-in-a-dialog.md)): an address search, a tap or
+*Pin in Kartenmitte setzen* sets the place, *Pin speichern* keeps it and closes the
+dialog, *Pin entfernen* and saving take it off the map; ✕ or Escape leave it unchanged.
+The focus goes back to the "⋯". Nothing new is stored: placing writes `map.objectPlaced`
+as before, with the position's title as label. Lists on the same page may still ask the
+editor to show an object (a Leptos context signal): it chooses the object, centres the
+map on it and moves focus to the editor's panel heading.
 
 Covers:
 

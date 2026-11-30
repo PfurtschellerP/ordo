@@ -1045,17 +1045,15 @@
     background: var(--ordo-color-action-primary-background); color: var(--ordo-color-action-primary-text);
     border-color: var(--ordo-color-action-primary-background);
   }
-  /* The check mark's room is kept beside the text in every state, half on each side until
-     chosen, so choosing changes no size and moves nothing beside it. */
+  /* The check mark's room is kept on both sides of the text in every state, so choosing
+     changes no size and the text stays where it is; the mark appears in its room at the
+     start (feedback of 2026-11-30: the text moved by half the room). */
   /* Clicks pass through the text to the unseen radio above which it is drawn. */
   .choice__text { display: inline-block; position: relative; min-inline-size: 0; pointer-events: none; }
   .choice__text abbr { text-decoration: none; }
   .choice.chip:has(> input[type="radio"]):not(:has(> .icon)) { padding-inline: var(--ordo-space-2); }
   .choice.chip:has(> input[type="radio"]):not(:has(> .icon)) .choice__text {
-    padding-inline: calc(0.5em + var(--ordo-space-1));
-  }
-  .choice.chip:has(> input[type="radio"]:checked):not(:has(> .icon)) .choice__text {
-    padding-inline: calc(1em + var(--ordo-space-2)) 0;
+    padding-inline: calc(1em + var(--ordo-space-1));
   }
   .choice.chip:has(> input[type="radio"]:checked):not(:has(> .icon)) .choice__text::before,
   .choice.chip:has(> input[type="radio"]:checked) > .icon {
@@ -1710,6 +1708,8 @@
   }
   .peek:has(> :focus-visible) > .peek__card { visibility: visible; opacity: 1; transition: none; }
   .peek.peek--hidden > .peek__card { visibility: hidden; opacity: 0; transition: none; }
+  /* The gallery's copy of an open card, in the flow. */
+  .peek__card.peek__card--shown { position: static; visibility: visible; opacity: 1; margin-block-start: var(--ordo-space-2); }
   /* The profile page (ADR-0100): the person's part and the device's. */
   .profile-part { display: grid; gap: var(--ordo-space-3); align-content: start; }
   .profile-part > p { margin: 0; }

@@ -253,6 +253,14 @@ const SHELL: &[Part] = &[
                 show: object_chips,
             },
             Example {
+                id: "preview",
+                name: "Preview (Vorschau)",
+                code: "shell::ui::Peek, shared::tasks::TaskPreview, .peek-host",
+                usage: "An object in short beside a link to it, e.g. a unit's Auftrag in Lage › Einsatzmittel: what and where, its state, when and by whom. Text only, no actions; those are where the link leads. Shown after the pointer rests on the link, or with keyboard focus; never by touch alone, so a tap follows the link. Below: the link, then the card as it opens.",
+                access: "role tooltip, the link's description (aria-describedby), so a screen reader hears it. It stays while the pointer moves onto it; Esc hides it without moving pointer or focus (WCAG 1.4.13).",
+                show: preview,
+            },
+            Example {
                 id: "item-row",
                 name: "Item row",
                 code: "shell::ui::ItemRow, .item-rows",
@@ -820,6 +828,29 @@ fn history() -> AnyView {
         ]
     });
     view! { <History entries /> }.into_any()
+}
+
+fn preview() -> AnyView {
+    // The card as TaskPreview draws it, with sample data (the gallery has no incident).
+    let card = || {
+        let given = crate::core::moment(crate::core::now_ms().saturating_sub(12 * 60_000));
+        let received = crate::core::moment(crate::core::now_ms().saturating_sub(14 * 60_000));
+        view! {
+            <p class="task-card__kind"><Icon name="users" />"Patient · Eingang " {received}</p>
+            <p class="task-card__what"><strong>"Bühne Nord"</strong> " – Person gestürzt, ansprechbar"</p>
+            <p class="peek__status"><strong>"Unterwegs"</strong> " · RTW 83/1"</p>
+            <p class="peek__hint">"Gegeben " {given} " von Anna Schmidt"</p>
+        }
+    };
+    view! {
+        <p class="peek-host">
+            <crate::shell::ui::Peek id="gallery-peek-card".to_owned() card=ViewFn::from(card)>
+                <a href="#gallery-preview" aria-describedby="gallery-peek-card">"Auftrag: Bühne Nord – Person gestürzt"</a>
+            </crate::shell::ui::Peek>
+        </p>
+        <div class="peek__card peek__card--shown" aria-hidden="true">{card()}</div>
+    }
+    .into_any()
 }
 
 fn section_head() -> AnyView {

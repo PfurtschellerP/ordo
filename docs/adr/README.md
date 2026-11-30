@@ -99,7 +99,7 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0092](0092-a-card-registered-twice-is-renumbered-by-the-later-registration.md) | A card registered twice is renumbered by the later registration | accepted | 2026-11-21 |
 | [0093](0093-patients-apart-from-the-uhs.md) | Patients apart from the UHS: the record opens where the person works | accepted | 2026-11-21 |
 | [0094](0094-component-gallery-in-the-app.md) | The component gallery is a page of the app | accepted | 2026-11-21 |
-| [0095](0095-command-and-space-on-one-page.md) | Führung & Raum: the command structure and the situation map on one page | accepted; narrow layout superseded by 0097 | 2026-11-22 |
+| [0095](0095-command-and-space-on-one-page.md) | Führung & Raum: the command structure and the situation map on one page | accepted; narrow layout superseded by 0097, placing a position by 0117 | 2026-11-22 |
 | [0096](0096-ui-texts-in-fluent-files.md) | The app's texts are Fluent files per package, read with Project Fluent's own crates | accepted | 2026-11-22 |
 | [0097](0097-command-and-space-in-tabs-when-narrow.md) | Führung & Raum in tabs where the page is narrow | accepted | 2026-11-22 |
 | [0098](0098-transports-follow-the-unit-status.md) | Transports follow the unit's status, and the destination may come later | accepted | 2026-11-22 |
@@ -121,5 +121,6 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0114](0114-dates-and-times-never-ambiguous.md) | Dates and times that are never ambiguous | accepted | 2026-11-30 |
 | [0115](0115-calmer-position-cards.md) | Calmer position cards in the command structure | accepted | 2026-11-30 |
 | [0116](0116-the-thumb-side-on-phones.md) | The thumb side on phones | accepted | 2026-11-30 |
+| [0117](0117-place-a-position-in-a-dialog.md) | Place a position in a dialog | accepted | 2026-11-30 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

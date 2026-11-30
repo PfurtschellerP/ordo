@@ -2524,7 +2524,7 @@ pub fn date_time(ms: u64) -> String {
     crate::text::date_time_of(date(ms), clock(ms))
 }
 
-// [impl->dsn~moments~1]
+// [impl->dsn~moments~2]
 /// A local calendar day as a number that orders like the days (`YYYYMMDD`).
 pub fn day_of(ms: u64) -> u32 {
     let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
@@ -2554,6 +2554,27 @@ pub fn with_day_marks<T>(entries: Vec<T>, at: impl Fn(&T) -> u64) -> Vec<(Option
         .zip(breaks)
         .map(|(e, mark)| (mark.then(|| at(&e)), e))
         .collect()
+}
+
+/// Of times in order (ms), those that carry their day where they are not in a list with
+/// day marks, e.g. on the arrows of a chart: as `day_breaks` places the marks.
+pub fn day_changes(times: &[u64]) -> std::collections::BTreeSet<u64> {
+    let days: Vec<u32> = times.iter().map(|t| day_of(*t)).collect();
+    times
+        .iter()
+        .zip(day_breaks(&days, day_of(now_ms())))
+        .filter_map(|(t, b)| b.then_some(*t))
+        .collect()
+}
+
+/// A time beside another one it belongs to (e.g. the order an entry documents): only the
+/// time on the same day, else day and time (ADR-0114).
+pub fn clock_beside(ms: u64, beside: u64) -> String {
+    if day_of(ms) == day_of(beside) {
+        clock(ms)
+    } else {
+        moment(ms)
+    }
 }
 
 /// Day and month of a timestamp, short ("29.11."), with the year if it is not this year.
@@ -2639,7 +2660,7 @@ fn from_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
 
 #[cfg(test)]
 mod tests {
-    // [utest->dsn~moments~1]
+    // [utest->dsn~moments~2]
     #[test]
     fn day_marks_stand_where_the_day_changes_and_not_on_a_list_of_today() {
         use super::day_breaks;

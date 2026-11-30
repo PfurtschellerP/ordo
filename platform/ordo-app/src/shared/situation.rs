@@ -871,11 +871,9 @@ pub fn MapPreview(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     }
 }
 
-/// What the command structure asks of the map editor on the same page (ADR-0095).
+/// What the lists ask of the map on the same page (ADR-0095, ADR-0099).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MapAsk {
-    /// Open the place panel with this position chosen.
-    Place(String),
     /// Choose this object and centre the map on it.
     Show(String),
 }
@@ -930,6 +928,17 @@ pub fn ShowOnMap(object: String, #[prop(into)] name: String) -> impl IntoView {
     }
 }
 
+/// Where a point object is on the incident's map, if it is.
+pub fn placed_point(core: Handle, object: &str) -> Option<[f64; 2]> {
+    core.with_value(|c| SituationMap::from_events(&c.events(ordo_map::COMPARTMENT)))
+        .objects
+        .get(object)
+        .and_then(|o| match o.placed.geometry {
+            Geometry::Point(at) => Some(at),
+            _ => None,
+        })
+}
+
 /// The IDs of the objects on the incident's map.
 pub fn placed_objects(core: Handle) -> std::collections::BTreeSet<String> {
     core.with_value(|c| SituationMap::from_events(&c.events(ordo_map::COMPARTMENT)))
@@ -939,7 +948,7 @@ pub fn placed_objects(core: Handle) -> std::collections::BTreeSet<String> {
 }
 
 // [impl->dsn~situation-map~5]
-// [impl->dsn~command-and-space~2]
+// [impl->dsn~command-and-space~3]
 /// *Vorbereitung – Führung & Raum* (ADR-0095, ADR-0097): the command structure (place 10)
 /// and the map editor (20), side by side where the page is wide enough, then the
 /// incident's map region (30) for those who may prepare it; the page's tabs come from the
@@ -1282,9 +1291,9 @@ pub fn MapEditor(
         Some(at) => at_point(at, None),
         None => error.set(Some(text::map_unavailable())),
     };
-    // [impl->dsn~command-and-space~2]
-    // Asks from the command structure on the same page: place a position, or show an
-    // object; the editor comes into view with focus on its panel.
+    // [impl->dsn~command-and-space~3]
+    // Asks from the lists on the same page: show an object; the editor comes into view
+    // with focus on its panel. A position is placed in its own dialog (ADR-0117).
     let section = NodeRef::<leptos::html::Section>::new();
     let panel_title = NodeRef::<leptos::html::H3>::new();
     if let Some(asks) = use_context::<MapAsks>() {
@@ -1298,23 +1307,11 @@ pub fn MapEditor(
             let Some((_, what)) = current else {
                 return number;
             };
-            untrack(|| match what {
-                MapAsk::Place(position) => {
-                    set_tool(Tool::Place);
-                    kind.set(place_kind(ObjectKind::Position).to_owned());
-                    let shown = place_choices(core, ObjectKind::Position)
-                        .into_iter()
-                        .find(|(id, _)| *id == position)
-                        .map(|(_, name)| name)
-                        .unwrap_or_default();
-                    reference.set(position);
-                    status.set(Some(text::map_place_ready(&shown)));
-                }
-                MapAsk::Show(id) => {
-                    choose.run(id.clone());
-                    if let Some(Geometry::Point(at)) = object(&id).map(|o| o.placed.geometry) {
-                        show_at(handle, at);
-                    }
+            let MapAsk::Show(id) = what;
+            untrack(|| {
+                choose.run(id.clone());
+                if let Some(Geometry::Point(at)) = object(&id).map(|o| o.placed.geometry) {
+                    show_at(handle, at);
                 }
             });
             // Once the map's tab shows (narrow screens): focus first, then the editor's top
@@ -1743,7 +1740,7 @@ pub fn placed_at(core: Handle, object: &str) -> Option<[f64; 2]> {
 
 // [impl->dsn~reports~4]
 /// Puts the pin of an Auftrag on the map, or moves it (REP-4): `object` is its map object
-/// ([`crate::shared::tasks::pin_object`]).
+/// ([`crate::shared::tasks::pin_object`]); also a position's place (ADR-0117).
 pub fn set_pin(
     core: Handle,
     revision: RwSignal<u64>,
@@ -1754,6 +1751,7 @@ pub fn set_pin(
     let (kind, reference) = match object.split_once(':') {
         Some(("report", r)) => (ObjectKind::Report, r),
         Some(("task", r)) => (ObjectKind::Task, r),
+        Some(("position", r)) => (ObjectKind::Position, r),
         _ => return false,
     };
     place(
@@ -1769,7 +1767,7 @@ pub fn set_pin(
     )
 }
 
-/// Takes the pin of an Auftrag off the map; the map event stays.
+/// Takes the pin of an Auftrag or a position off the map; the map event stays.
 pub fn remove_pin(core: Handle, revision: RwSignal<u64>, object: &str) {
     remove(core, revision, object);
 }

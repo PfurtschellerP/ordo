@@ -251,9 +251,8 @@ position-close-label = Dissolve { $title }
 
 ## A position put on the map, or found there, from the tree (CMD-5).
 position-map-set-label = Set on the map: { $title }
-position-map-show-label = Show on the map: { $title }
+position-map-change-label = Move on the map: { $title }
 # The place panel's status once a position was chosen from the tree.
-map-place-ready = { $label }: tap the spot or place it at the map centre.
 position-of = Position of { $unit }
 
 ## Situation map (MAP-1, MAP-2).
@@ -597,7 +596,7 @@ position-action-lead = Set the lead
 position-action-sub = Add a sub-position
 position-action-uhs = Assign a care unit
 position-action-map-set = Place on the map
-position-action-map-show = Show on the map
+position-action-map-change = Move on the map
 position-more-label = Actions: { $title }
 position-action-move = Place under
 # The lead on a position's card when nobody leads it (concept of 2026-11-29, A).

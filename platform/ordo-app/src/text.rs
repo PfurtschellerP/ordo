@@ -70,8 +70,9 @@ pub fn theme_short(id: &str) -> String {
     }
     .to_owned()
 }
+/// The hands as they sit: the left one on the left (product owner, 2026-11-30).
 pub static HANDS: LazyLock<[(&str, &str); 2]> =
-    LazyLock::new(|| [("", hand_right()), ("left", hand_left())]);
+    LazyLock::new(|| [("left", hand_left()), ("", hand_right())]);
 
 /// Roles offered when granting (prototype; later from the profile).
 pub static ROLES: LazyLock<[(&str, &str); 5]> = LazyLock::new(|| {

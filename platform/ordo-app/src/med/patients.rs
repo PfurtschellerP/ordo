@@ -2258,7 +2258,13 @@ fn EntryView(
             )
             .orders
             .get(id)
-            .map(|o| (o.giver(), core::clock(o.at().wall_ms)))
+            // [impl->dsn~moments~2]
+            .map(|o| {
+                (
+                    o.giver(),
+                    core::clock_beside(o.at().wall_ms, entry.at.wall_ms),
+                )
+            })
         })
     });
     let mut facts: Vec<(String, String)> = form

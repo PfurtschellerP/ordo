@@ -11,7 +11,6 @@ use ordo_command::{
 };
 
 use crate::core::{self, Handle};
-use crate::shared::situation::{MapAsk, MapAsks};
 use crate::shared::text;
 use crate::shell::ui::{Action, EditDialog, Icon, Suggestions};
 
@@ -26,6 +25,8 @@ enum FormAsk {
     Assign(String),
     Move(String),
     History(String),
+    /// Its place on the map, in the dialog with the small map (ADR-0117).
+    Place(String),
 }
 
 /// The dialog's state: what it is open for, and where the focus goes back.
@@ -63,9 +64,6 @@ pub fn position_choices(s: &CommandStructure) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The map editor on the same page (*Führung & Raum*, ADR-0095), and what is on its map.
-type OnMap = (MapAsks, std::collections::BTreeSet<String>);
-
 /// One position and, nested, the positions reporting to it.
 #[allow(clippy::too_many_arguments)]
 fn position_item(
@@ -75,7 +73,7 @@ fn position_item(
     id: &str,
     uhs_names: &std::collections::HashMap<String, String>,
     editable: bool,
-    map: Option<&OnMap>,
+    placed: &std::collections::BTreeSet<String>,
     asked: Asked,
 ) -> AnyView {
     let Some(p) = s.positions.get(id) else {
@@ -121,7 +119,7 @@ fn position_item(
     let span = p
         .span_exceeded()
         .then(|| text::span_of_control(p.subordinates()));
-    // [impl->dsn~command-and-space~2]
+    // [impl->dsn~command-and-space~3]
     // [impl->dsn~org-chart~5]
     // The position's actions, all behind its "⋯" (ADR-0102, ADR-0106): its lead, a
     // sub-position, a UHS under it, its place on the map (CMD-5), and closing it last. The
@@ -172,26 +170,24 @@ fn position_item(
             quiet: false,
             run: Callback::new(move |()| asked.open(FormAsk::Move(moving.clone()), b4.clone())),
         });
-        if let Some((asks, placed)) = map {
-            let asks = *asks;
-            let object = ordo_map::ObjectKind::Position.object_id(id);
-            let position = id.to_owned();
-            if placed.contains(&object) {
-                list.push(Action {
-                    text: text::position_action_map_show(),
-                    label: text::position_map_show_label(&title),
-                    quiet: false,
-                    run: Callback::new(move |()| asks.ask(MapAsk::Show(object.clone()))),
-                });
+        // [impl->dsn~command-and-space~3]
+        // Its place on the map in the dialog, as an Auftrag's pin (ADR-0117).
+        let (position, b6) = (id.to_owned(), back.clone());
+        let on_map = placed.contains(&ordo_map::ObjectKind::Position.object_id(id));
+        list.push(Action {
+            text: if on_map {
+                text::position_action_map_change()
             } else {
-                list.push(Action {
-                    text: text::position_action_map_set(),
-                    label: text::position_map_set_label(&title),
-                    quiet: false,
-                    run: Callback::new(move |()| asks.ask(MapAsk::Place(position.clone()))),
-                });
-            }
-        }
+                text::position_action_map_set()
+            },
+            label: if on_map {
+                text::position_map_change_label(&title)
+            } else {
+                text::position_map_set_label(&title)
+            },
+            quiet: false,
+            run: Callback::new(move |()| asked.open(FormAsk::Place(position.clone()), b6.clone())),
+        });
         list.push(Action {
             text: text::position_close(),
             label: text::position_close_label(&title),
@@ -218,7 +214,7 @@ fn position_item(
     let children: Vec<AnyView> = p
         .children
         .iter()
-        .map(|child| position_item(core, revision, s, child, uhs_names, editable, map, asked))
+        .map(|child| position_item(core, revision, s, child, uhs_names, editable, placed, asked))
         .collect();
     let open = p.leader().is_none();
     let below = (!members.is_empty() || !children.is_empty()).then(|| {
@@ -289,12 +285,10 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             .map(|u| (u.id, u.name))
             .collect::<std::collections::HashMap<_, _>>()
     });
-    // On Führung & Raum, the map editor beside the tree (ADR-0095).
-    let asks = use_context::<MapAsks>();
+    // What is on the map, for each position's action (ADR-0117).
     let placed = Memo::new(move |_| {
         revision.track();
-        asks.map(|_| crate::shared::situation::placed_objects(core))
-            .unwrap_or_default()
+        crate::shared::situation::placed_objects(core)
     });
     let asked = Asked(RwSignal::new(None), RwSignal::new(String::new()));
     view! {
@@ -317,11 +311,11 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 }
                 let names = uhs_names.get();
                 let editable = editable.get();
-                let map = asks.map(|a| (a, placed.get()));
+                let placed = placed.get();
                 let items: Vec<AnyView> = s
                     .roots
                     .iter()
-                    .map(|id| position_item(core, revision, &s, id, &names, editable, map.as_ref(), asked))
+                    .map(|id| position_item(core, revision, &s, id, &names, editable, &placed, asked))
                     .collect();
                 // [impl->dsn~org-chart~5]
                 // An org chart where the card is wide enough, else an indented tree; a wide
@@ -410,7 +404,7 @@ fn CommandForms(
             moving.set(p);
             move_parent.set(now.unwrap_or_default());
         }
-        Some(FormAsk::History(_)) | None => {}
+        Some(FormAsk::History(_) | FormAsk::Place(_)) | None => {}
     });
     // [impl->dsn~command-structure~2]
     let place = move |ev: leptos::ev::SubmitEvent| {
@@ -490,6 +484,14 @@ fn CommandForms(
                     .map_or_else(
                         || text::position_action_history().to_owned(),
                         |t| text::position_history_label(&t),
+                    );
+            }
+            Some(FormAsk::Place(id)) => {
+                return tree
+                    .with(|s| s.positions.get(&id).map(position_title))
+                    .map_or_else(
+                        || text::position_action_map_set().to_owned(),
+                        |t| text::position_map_set_label(&t),
                     );
             }
             Some(FormAsk::Move(id)) => {
@@ -588,7 +590,7 @@ fn CommandForms(
             </div>
             <div class="row"><button type="submit" class="button button--primary">{text::position_move()}</button></div>
         </form>
-        // [impl->dsn~moments~1]
+        // [impl->dsn~moments~2]
         // A position's handovers, oldest first, with day marks (ADR-0114).
         {move || ask.with(|a| match a {
             Some(FormAsk::History(id)) => tree.with(|s| s.positions.get(id).map(|p| {
@@ -617,6 +619,38 @@ fn CommandForms(
             })),
             _ => None,
         })}
+        // [impl->dsn~command-and-space~3]
+        // Its place on the map as an Auftrag's pin (ADR-0117): the small map shows it and
+        // moves it; "Pin speichern" keeps it, removing the pin and saving takes it off the
+        // map. The map is made when the dialog opens for it.
+        {move || match ask.get() {
+            Some(FormAsk::Place(id)) => {
+                let object = ordo_map::ObjectKind::Position.object_id(&id);
+                let label = tree.with_untracked(|s| s.positions.get(&id).map(position_title)).unwrap_or_default();
+                let pin = RwSignal::new(crate::shared::situation::placed_point(core, &object));
+                let save = move |_| {
+                    let done = match pin.get_untracked() {
+                        Some(at) => crate::shared::situation::set_pin(core, revision, &object, &label, at),
+                        None => {
+                            crate::shared::situation::remove_pin(core, revision, &object);
+                            true
+                        }
+                    };
+                    if done {
+                        ask.set(None);
+                    }
+                };
+                Some(view! {
+                    <div class="edit-dialog__part">
+                        <crate::shared::situation::PinPicker core revision id="position-pin" pin />
+                        <div class="row">
+                            <button type="button" class="button button--primary" on:click=save>{text::pin_save()}</button>
+                        </div>
+                    </div>
+                })
+            }
+            _ => None,
+        }}
         </EditDialog>
     }
 }

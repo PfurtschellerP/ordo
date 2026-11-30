@@ -972,7 +972,7 @@ pub fn History(#[prop(into)] entries: Signal<Vec<HistoryEntry>>) -> impl IntoVie
     }
 }
 
-// [impl->dsn~moments~1]
+// [impl->dsn~moments~2]
 /// A day mark in a list in time order (ADR-0114): weekday and date, as an item of its own
 /// before the first entry of a day.
 #[component]

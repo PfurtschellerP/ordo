@@ -226,9 +226,21 @@ pub(crate) fn patient_stations(
         })
         .collect();
     let holder = |h: &Holder| core::holder_name(core, h);
+    // [impl->dsn~moments~2]
+    // The chart reads like a list in time order: a time carries its day at the first step
+    // and wherever the day changes, unless the whole way is from today (ADR-0114).
+    let times: Vec<u64> = stay.iter().map(|(at, _)| *at).collect();
+    let with_day = core::day_changes(&times);
+    let clock = move |at: u64| {
+        if with_day.contains(&at) {
+            core::moment(at)
+        } else {
+            core::clock(at)
+        }
+    };
     let names = Names {
         holder: &holder,
-        clock: &core::clock,
+        clock: &clock,
     };
     stations(
         &stay,

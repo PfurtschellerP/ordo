@@ -1,5 +1,5 @@
 ---
-status: accepted; its layout for narrow pages superseded by ADR-0097
+status: accepted; its layout for narrow pages superseded by ADR-0097, placing a position from the tree by ADR-0117
 date: 2026-11-22
 ---
 
