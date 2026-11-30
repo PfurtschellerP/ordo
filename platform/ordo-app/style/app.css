@@ -881,7 +881,7 @@
     border-block-end: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
   }
   .timeline__time { font-weight: var(--ordo-font-weight-bold); }
-  .timeline__kind { color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-2); font-weight: var(--ordo-font-weight-bold); }
+  .timeline__kind { color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-1); font-weight: var(--ordo-font-weight-bold); }
   .timeline__text { overflow-wrap: anywhere; }
   .timeline__line--corrected .timeline__text { text-decoration: line-through; }
   @media (max-width: 40rem) {
@@ -1130,6 +1130,14 @@
   .facts dt { color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-2); }
   .facts dd { margin: 0; font-weight: var(--ordo-font-weight-bold); overflow-wrap: anywhere; white-space: pre-line; }
   .history { display: grid; gap: var(--ordo-space-2); }
+  .position-history { margin: 0; padding: 0; list-style: none; }
+  /* A button that reads like a link: it opens something in place, it goes nowhere. */
+  .link-button { border: 0; background: none; padding: 0; min-block-size: 1.5rem; font: inherit; color: var(--ordo-color-text-link); text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; text-align: start; }
+  /* A day mark in a list in time order (ADR-0114): weekday and date before a day's first
+     entry, on a thin rule. Not a list item, so an ordered list's numbers skip it. */
+  .day-mark { display: flex; align-items: center; gap: var(--ordo-space-2); margin-block-start: var(--ordo-space-2); color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-1); font-weight: var(--ordo-font-weight-bold); }
+  .day-mark::after { content: ""; flex: 1; border-block-start: 1px solid var(--ordo-color-border-subtle); }
+  .day-mark:first-child { margin-block-start: 0; }
   /* A documented entry is one item row (ADR-0102): its values on one line, opened for the
      full list; a corrected one is struck through and tagged. */
   .entries { display: block; }
@@ -1404,26 +1412,33 @@
   .position { --tree-gap: var(--ordo-space-5); --stub: 1.4rem; display: grid; gap: var(--ordo-space-2); min-width: 0; align-items: start; hyphens: auto; overflow-wrap: break-word; }
   .position p { margin: 0; }
   .position__card {
-    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ordo-space-1) var(--ordo-space-2);
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ordo-space-1);
     padding: var(--ordo-space-2) var(--ordo-space-3);
     background: var(--ordo-color-surface-default);
     border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
     border-radius: var(--ordo-radius-medium);
   }
-  .position__card > * { grid-column: 1; }
-  .position__card > .position__actions { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+  /* The card's head (ADR-0115): the sign, the kind in small type, the "⋯". A long kind
+     (Sanitätseinsatzleitung) wraps with hyphens and never pushes the "⋯" out. */
+  .position__head { display: flex; align-items: center; gap: var(--ordo-space-2); min-inline-size: 0; }
+  .position__kind { flex: 1; min-inline-size: 0; color: var(--ordo-color-text-secondary); font-size: var(--ordo-font-size-1); line-height: 1.2; hyphens: auto; overflow-wrap: break-word; }
+  .position__head > .position__actions { flex: none; margin-inline-start: auto; }
+  /* The name across the card's full width, broken only between words, or within one
+     only if it does not fit at all. */
+  .position__title > strong { display: block; font-size: var(--ordo-font-size-3); line-height: 1.25; hyphens: manual; overflow-wrap: break-word; }
+  .position__since { font-size: var(--ordo-font-size-1); }
+  /* A full touch target (UX-2) that takes no more room than its line: the margins give
+     back what the height adds; above and below it is only text. */
+  .position__since > .link-button { min-block-size: var(--ordo-size-touch-target); margin-block: calc((1.5rem - var(--ordo-size-touch-target)) / 2); }
   /* The kind's tactical sign (ADR-0110): the profile's drawing as a mask over the text
      colour, so it is one colour in every theme, like the icons. */
-  .position__title { display: flex; align-items: center; gap: var(--ordo-space-2); }
-  /* Beside the sign a long name still wraps inside its card (WebKit at 320 px). */
-  .position__title > strong { min-inline-size: 0; overflow-wrap: anywhere; hyphens: auto; }
   .position__sign {
     /* DV 102 signs are 5 : 3 (75 × 45); a place's circle sits in the middle. */
     flex: none; block-size: calc(var(--ordo-size-icon) * 1.2); inline-size: calc(var(--ordo-size-icon) * 2);
     background-color: currentColor;
     mask: var(--sign) center / contain no-repeat;
   }
-  .position__leader { display: flex; align-items: flex-start; gap: var(--ordo-space-1); color: var(--ordo-color-text-secondary); hyphens: manual; }
+  .position__leader { display: flex; align-items: flex-start; gap: var(--ordo-space-1); hyphens: manual; }
   .position__leader > .icon { margin-block-start: 0.15em; }
   .position__leader--open { color: var(--ordo-color-feedback-warning-text); font-weight: var(--ordo-font-weight-bold); }
   .position__below {
@@ -1936,6 +1951,22 @@
   @media (max-width: 40rem) {
     .edit-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
     .edit-dialog__header, .edit-dialog__body { padding-inline: var(--ordo-space-4); }
+  }
+  /* The thumb side on phones (ADR-0116): a dialog's buttons line up on the side of the
+     hand that holds the phone, so its main button (Speichern, Anlegen) is in the thumb's
+     reach. The ✕ stays at the top, as people expect it, in the hand's corner. Tablets and
+     desktops stay as they are. */
+  @media (max-width: 40rem) {
+    .edit-dialog :is(.row, .actions):has(> [type="submit"]) { justify-content: flex-end; }
+    :root[data-hand="left"] .edit-dialog :is(.row, .actions):has(> [type="submit"]) { justify-content: flex-start; }
+    :root[data-hand="left"] .edit-dialog__header { flex-direction: row-reverse; }
+    /* The map's zoom at the bottom corner on the hand's side, above the attribution; the
+       locate button and the drawing tools on that side too. */
+    .maplibregl-ctrl-top-right { top: auto; bottom: 1.75rem; }
+    :root[data-hand="left"] .maplibregl-ctrl-top-right { right: auto; left: 0; }
+    :root[data-hand="left"] .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0 0 var(--ordo-space-2) var(--ordo-space-2); }
+    .map-tools, .row:has(> #map-locate) { justify-content: flex-end; }
+    :root[data-hand="left"] :is(.map-tools, .row:has(> #map-locate)) { justify-content: flex-start; }
   }
   .palette__content { display: grid; gap: var(--ordo-space-3); padding: var(--ordo-space-4); }
   .palette__title { margin: 0; font-size: var(--ordo-font-size-3); }

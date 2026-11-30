@@ -541,7 +541,7 @@ Needs: impl, utest, itest
 Tags: must, m32, m84
 
 #### Org chart
-`dsn~org-chart~4`
+`dsn~org-chart~5`
 
 The command structure is drawn from the same nested lists, by CSS alone, as a tree from
 left to right ([ADR-0106](../adr/0106-command-structure-from-left-to-right.md)). Several
@@ -549,13 +549,18 @@ tops (positions under no other) stand one below another, apart by a dashed line,
 joint command or a position not yet placed under another needs no width of its own. Where
 the card is at least 36rem wide (container query), the positions under one stand one below
 another to its right, joined to it by lines in the border colour; narrower, each level is
-indented with a line, the same structure. Each position is a compact card: its title, its
-lead (a missing lead in words with a warning icon, not by colour alone), the handovers
-collapsed, and one "⋯" with all its actions (lead, sub-position, UHS, *Unterstellen*
-under another position or at the top, place on the map, closing last). *Unterstellen*
-asks in the structure's dialog, offering only the positions it may go under (CMD-6). Before
-its title stands the kind's tactical sign from the profile, in one colour: its lines in
-the text colour by a CSS mask, the DV 102 colours left to the map
+indented with a line, the same structure. Each position is a compact card
+([ADR-0115](../adr/0115-calmer-position-cards.md)): its head holds the kind's tactical
+sign, the kind in small type (a long kind wraps with hyphens) and one "⋯" with all its
+actions (lead, sub-position, UHS, *Verlauf*, *Unterstellen* under another position or at
+the top, place on the map, closing last). Below the head the name stands in bold across
+the card's full width, so it does not break within a word; then the lead in one line, a
+person icon and the name, or a warning icon and *unbesetzt* (the word *Leitung* read out,
+not shown; never colour alone); then since when it is led and how many handovers, as a
+button that opens the handovers in the structure's dialog with day marks, so the tree
+keeps its size. *Unterstellen* asks in the same dialog, offering only the positions it
+may go under (CMD-6). The sign is the profile's, in one colour: its lines in the text
+colour by a CSS mask, the DV 102 colours left to the map
 ([ADR-0110](../adr/0110-tactical-signs-in-the-command-structure.md)); decorative, the kind
 is in words beside it. The units and UHS under a position are small dashed chips with their icon,
 their kind in words for screen readers. A wide tree scrolls within its own region, which
@@ -569,7 +574,7 @@ Covers:
 
 Needs: impl, utest, itest
 
-Tags: must, m57, m81, m84
+Tags: must, m57, m81, m84, m88
 
 #### Struktur (command structure and space)
 `dsn~command-and-space~2`

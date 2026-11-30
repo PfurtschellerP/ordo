@@ -296,7 +296,16 @@ pub fn AttentionBell(
                 follow(ev);
             }
         };
-        let when = n.at.map(core::clock);
+        // Messages are in time order with day marks, so their time is enough; a condition
+        // stands on its own and shows day and time (ADR-0114).
+        let when = n.at.map(|at| {
+            if unread.is_some() {
+                core::clock(at)
+            } else {
+                core::moment(at)
+            }
+        });
+        let title = n.at.map(core::date_time);
         view! {
             <li class="notice-item" class:notice-item--unread=unread == Some(true) data-severity=n.severity.key()>
                 <span class=format!("severity severity--{}", n.severity.key()) role="img" aria-label=n.severity.word()></span>
@@ -304,7 +313,7 @@ pub fn AttentionBell(
                     Some(route) => view! { <a href=route.to_path() on:click=on_click>{n.title}</a> }.into_any(),
                     None => view! { <span>{n.title}</span> }.into_any(),
                 }}
-                {when.map(|w| view! { <span class="notice-item__when">{w}</span> })}
+                {when.map(|w| view! { <span class="notice-item__when" title=title>{w}</span> })}
                 {dismiss}
             </li>
         }
@@ -346,7 +355,16 @@ pub fn AttentionBell(
                         {(!g.messages.is_empty()).then(|| view! {
                             <h3 class="attention__scope">{text::attention_new()}</h3>
                             <ul class="attention__list attention__list--messages">
-                                {g.messages.into_iter().map(|(n, seen)| item(n, Some(!seen))).collect_view()}
+                                {{
+                                    let now = core::now_ms();
+                                    core::with_day_marks(g.messages, |(n, _)| n.at.unwrap_or(now))
+                                        .into_iter()
+                                        .map(|(mark, (n, seen))| view! {
+                                            {mark.map(|m| view! { <crate::shell::ui::DayMark at=m /> })}
+                                            {item(n, Some(!seen))}
+                                        })
+                                        .collect_view()
+                                }}
                             </ul>
                         })}
                     }

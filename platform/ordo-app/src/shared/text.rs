@@ -101,7 +101,7 @@ pub fn strength_legend(title: &str, detailed: bool) -> String {
 pub fn log_report_recorded(r: &ordo_reports::Recorded) -> String {
     log_report_line(
         task_kind(crate::shared::reports::task_kind(r.kind)),
-        task_received(crate::core::clock(r.received_at)),
+        task_received(crate::core::moment(r.received_at)),
         r.place.as_str(),
         r.text.as_str(),
     )

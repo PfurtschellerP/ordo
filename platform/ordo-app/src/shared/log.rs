@@ -235,7 +235,7 @@ const DESCRIBE: &[(&str, Describe)] = &[
             match (p.kind, &p.place) {
                 (Some(kind), Some(place)) => text::log_task_received(
                     kind,
-                    &crate::core::clock(p.received_at.unwrap_or(e.body.hlc.wall_ms)),
+                    &crate::core::moment(p.received_at.unwrap_or(e.body.hlc.wall_ms)),
                     place,
                     &p.text,
                     to,
@@ -354,7 +354,7 @@ fn helper_changes(f: &ordo_helpers::Fields) -> Vec<String> {
     let time = |label: &str, at: Option<u64>| {
         at.map(|t| match t {
             0 => text::log_cleared(label),
-            t => format!("{label} {}", core::clock(t)),
+            t => format!("{label} {}", core::moment(t)),
         })
     };
     let mut changes: Vec<String> = [
@@ -362,7 +362,7 @@ fn helper_changes(f: &ordo_helpers::Fields) -> Vec<String> {
         time(text::helper_duty_end(), f.duty_end),
         f.paused.map(|t| match t {
             0 => text::log_pause_ended().to_owned(),
-            t => text::log_pause_since(core::clock(t)),
+            t => text::log_pause_since(core::moment(t)),
         }),
     ]
     .into_iter()
@@ -488,11 +488,11 @@ struct Entry {
 fn LogEntry(entry: Entry) -> impl IntoView {
     view! {
         <li class="log-entry" id=format!("log-{}", entry.id) data-type=entry.event_type>
-            <time class="log-entry__time" datetime=core::iso_time(entry.at)>{core::clock_seconds(entry.at)}</time>
+            <time class="log-entry__time" datetime=core::iso_time(entry.at) title=core::date_time(entry.at)>{core::clock_seconds(entry.at)}</time>
             <span class="log-entry__text">
                 {entry.text}
                 {entry.corrects.map(|(id, at)| view! {
-                    " " <a class="log-entry__corrects" href=format!("#log-{id}")>{text::log_corrects(core::clock_seconds(at))}</a>
+                    " " <a class="log-entry__corrects" href=format!("#log-{id}")>{text::log_corrects(core::moment(at))}</a>
                 })}
             </span>
             <span class="log-entry__by">

@@ -166,6 +166,14 @@ test("ORDO in the browser", async ({ browser }) => {
     const [tag, actions, text] = await Promise.all([".item-row__status", ".item-row__actions", ".item-row__text"].map((c) => rows.first().locator(c).boundingBox()));
     expect(text!.x < tag!.x && tag!.x < actions!.x, "text, then the tag, then the actions at the right").toBe(true);
     await expect(dora.locator("#gallery-status-tag .status-tag"), "a tag in each tone").toHaveCount(4);
+    // [itest->dsn~moments~1]
+    // ADR-0114: a list across midnight marks each day before its first entry.
+    const history = dora.locator("#gallery-history .history-list");
+    await history.locator("summary").click();
+    await expect(history.locator("li"), "two days, each with its mark before its entry").toHaveClass([/day-mark/, "", /day-mark/, ""]);
+    await expect(history.locator(".day-mark").first(), "weekday and date").toHaveText(/^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d\.\d\d\.$/);
+    await expect(history.locator(".day-mark time").first()).toHaveAttribute("datetime", /^\d{4}-\d\d-\d\d$/);
+    await expect(history.locator("li:not(.day-mark) time").first(), "the full date as tooltip").toHaveAttribute("title", /^\d\d\.\d\d\.\d{4}, \d\d:\d\d$/);
     await expect(dora.locator("#gallery-section-head .section-head__count")).toHaveText("2");
     await dora.getByRole("button", { name: "Ort und Personal: UHS Eingang" }).click();
     await expect(dora.getByRole("dialog", { name: "UHS Eingang bearbeiten" })).toBeVisible();
@@ -426,7 +434,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // PAT-12: a card already registered, however typed, is not registered again.
     await register(anna, "de 0042", 1, "UHS Eingang");
     await expect(anna.locator("#tag"), "the number is marked").toHaveAttribute("aria-invalid", "true");
-    await expect(anna.locator("#tag-in-use"), "and says where the patient is").toContainText(/Die Karte DE-0042 ist schon registriert: UHS Bühne Nord, seit \d\d:\d\d\./);
+    await expect(anna.locator("#tag-in-use"), "and says where the patient is").toContainText(/Die Karte DE-0042 ist schon registriert: UHS Bühne Nord, seit \d\d\.\d\d\. \d\d:\d\d\./);
     await expect(anna.locator("#tag-in-use").getByRole("link", { name: "Akte öffnen" })).toBeVisible();
     expect(await patientRows(anna), "nothing registered").toHaveLength(3);
     await anna.locator("#tag").fill("");
@@ -551,7 +559,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(header.locator(".record__facts"), "allergies always in view").toContainText("Allergien");
     await expect(header.locator(".record__where"), "where the patient is").toContainText("UHS Eingang · Platz 2");
     const vitalsTile = anna.locator("[aria-labelledby=tile-vitals]");
-    await expect(vitalsTile.locator("h3"), "the latest entry, with how long ago").toContainText(/zuletzt \d\d:\d\d \((gerade eben|vor \d+ Min\.)\)/);
+    await expect(vitalsTile.locator("h3"), "the latest entry, with how long ago").toContainText(/zuletzt \d\d\.\d\d\. \d\d:\d\d \((gerade eben|vor \d+ Min\.)\)/);
     await expect(vitalsTile.locator("dl"), "short labels from the profile, the corrected value").toContainText("HF92 /min");
     await expect(vitalsTile.locator("dl")).toContainText("GCS15");
     await expect(anna.locator("[aria-labelledby=tile-diagnosis]")).toContainText("Hypoglykämie");
@@ -699,7 +707,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(anna.locator("[aria-labelledby=section-orders] .order-card__status"), "the record keeps it").toContainText("Durchgeführt");
     await anna.locator("[aria-labelledby=section-orders] summary").click();
     await expect(anna.locator("[aria-labelledby=section-orders] .order-card__performed"), "who carried it out").toHaveText("Durchgeführt von Paul Beispiel");
-    const steps = anna.locator("[aria-labelledby=section-orders] .history-list li");
+    const steps = anna.locator("[aria-labelledby=section-orders] .history-list li:not(.day-mark)");
     await expect(steps, "with every step").toHaveCount(3);
     await expect(steps.nth(2), "apart from who reported it").toHaveText(/^\d\d:\d\d Durchgeführt \(durch Paul Beispiel\) · Anna Schmidt$/);
     const doneAt = (await steps.nth(2).innerText()).slice(0, 5);
@@ -1107,6 +1115,8 @@ test("ORDO in the browser", async ({ browser }) => {
     });
     expect(headerRows, "mark, view, search, connection and person in one slim row").toEqual([true, true]);
     await openProfile(anna, "Dieses Gerät");
+    // [itest->dsn~thumb-side~1]
+    await expect(anna.locator("#hand .hint"), "the setting says what it changes").toContainText("der Hauptknopf eines Dialogs, die Knöpfe der Karte");
     // [itest->dsn~choice-control~2]
     await anna.locator("#hand").getByRole("radio", { name: "linker Hand" }).check();
     await expect(anna.locator("html"), "left-handed use is kept on the device").toHaveAttribute("data-hand", "left");
@@ -1174,6 +1184,11 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.keyboard.press("Escape");
     await expect(sheet, "Escape closes it").toBeHidden();
     await expect(capture, "and the focus returns").toBeFocused();
+    // [itest->dsn~thumb-side~1]
+    // ADR-0116: with the left hand, the record's "+" in the left corner.
+    await anna.evaluate(() => (document.documentElement.dataset.hand = "left"));
+    expect((await capture.boundingBox())!.x, "left hand: the record's button at the left").toBeLessThan(40);
+    await anna.evaluate(() => delete document.documentElement.dataset.hand);
     const backLink = (await anna.getByRole("link", { name: /Alle Patienten/ }).boundingBox())!;
     expect(backLink.x, "a 16px gutter").toBeGreaterThanOrEqual(16);
     await audit(anna, "Record on a phone");
@@ -1454,7 +1469,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // (feedback of 2026-11-22: what is important and time-critical).
     await expect(bell, "the bell in the header says when something needs attention").toHaveAccessibleName("Hinweise: 1");
     await bell.click();
-    await expect(ben.locator("#attention-panel").getByRole("link"), "a transport waiting for a unit").toHaveText(/^Transport ohne Einsatzmittel: RTW für UHS Eingang, \d\d:\d\d · Sofort$/);
+    await expect(ben.locator("#attention-panel").getByRole("link"), "a transport waiting for a unit").toHaveText(/^Transport ohne Einsatzmittel: RTW für UHS Eingang, \d\d\.\d\d\. \d\d:\d\d · Sofort$/);
     // [itest->dsn~notification-centre~1]
     // ADR-0107: under "Jetzt", as long as it lasts; urgent with the highest priority, said by
     // shape, colour and word; shown once at the page's edge, too.
@@ -1864,9 +1879,17 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~building-blocks~1]
     // ADR-0102: the forms open in a dialog, from "+ Funktion" or from the position itself.
     const dialog = ben.locator("#structure-form-dialog");
+    // ADR-0115: a card shows the kind in its head and the name below it; found by both.
+    const exactly = (words: string) => new RegExp(`^${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+    const positionCard = (title: string) => {
+      const [kind, ...name] = title.split(" ");
+      return ben.locator(".position__card")
+        .filter({ has: ben.locator(".position__kind", { hasText: exactly(kind) }) })
+        .filter({ has: ben.locator(".position__title", { hasText: exactly(name.join(" ")) }) });
+    };
     // ADR-0106: a position's actions are all behind its "⋯".
     const positionStep = (title: string, action: string) =>
-      moreStep(ben.locator(".position__card", { hasText: title }).last(), `${action}: ${title}`);
+      moreStep(positionCard(title).last(), `${action}: ${title}`);
     const create = async (kind: string, name: string, parent?: string) => {
       if (parent) await positionStep(parent, "Unterfunktion anlegen");
       else await ben.locator("#position-new").click();
@@ -1879,8 +1902,8 @@ test("ORDO in the browser", async ({ browser }) => {
     };
     await create("Einsatzleitung", "Stadtfest");
     await create("Sanitätseinsatzleitung", "SanEL", "Einsatzleitung Stadtfest");
-    const sanel = ben.locator(".position", { hasText: "Sanitätseinsatzleitung SanEL" }).last();
-    await expect(ben.locator(".position-tree--root > .position > .position__below > .position-tree .position__title"), "a tree, the medical command under the incident command").toHaveText("Sanitätseinsatzleitung SanEL");
+    const sanel = ben.locator(".position").filter({ has: positionCard("Sanitätseinsatzleitung SanEL") }).last();
+    await expect(ben.locator(".position-tree--root > .position > .position__below > .position-tree .position__title"), "a tree, the medical command under the incident command").toHaveText("SanEL");
     const lead = async (who: string) => {
       await positionStep("Sanitätseinsatzleitung SanEL", "Leitung festlegen");
       await ben.locator("#lead-person").fill(who);
@@ -1889,21 +1912,37 @@ test("ORDO in the browser", async ({ browser }) => {
     };
     await lead("ben@localhost");
     await lead("dora@localhost");
-    await expect(sanel.locator(".position__leader")).toHaveText("Leitung: Dora Klein");
-    await sanel.locator(".history-list summary").click();
-    await expect(sanel.locator(".history-list li").last(), "the handover is logged with both people").toContainText("Übergabe: Ben Weber → Dora Klein");
+    // [itest->dsn~org-chart~5]
+    // ADR-0115: the lead in one line, the word Leitung read out but not shown; since when
+    // and how many handovers open the history in the dialog, so the tree keeps its size.
+    const leader = sanel.locator(":scope > .position__card .position__leader");
+    await expect(leader).toHaveText("Leitung: Dora Klein");
+    await expect(leader.locator(".visually-hidden")).toHaveText("Leitung:");
+    const since = sanel.locator(":scope > .position__card .position__since button");
+    // [itest->dsn~moments~1]
+    // ADR-0114: a time on its own shows day and time, even today.
+    await expect(since, "on its own: day and time").toHaveText(/^seit \d\d\.\d\d\. \d\d:\d\d · 1 Übergabe$/);
+    await since.click();
+    await expect(dialog.getByRole("heading"), "the history in the dialog").toHaveText("Verlauf: Sanitätseinsatzleitung SanEL");
+    const handovers = dialog.locator(".position-history li:not(.day-mark)");
+    await expect(handovers, "both leads, oldest first").toHaveCount(2);
+    await expect(handovers.last(), "the handover is logged with both people").toContainText("Übergabe: Ben Weber → Dora Klein");
+    await expect(handovers.last().locator("time"), "in a list: the time, the full date as tooltip").toHaveText(/^\d\d:\d\d$/);
+    await expect(dialog.locator(".day-mark"), "a list of today has no day mark").toHaveCount(0);
+    await ben.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await positionStep("Sanitätseinsatzleitung SanEL", "UHS zuordnen");
     await ben.locator("#assign-uhs").selectOption({ label: "UHS Eingang" });
     await dialog.getByRole("button", { name: "UHS zuordnen", exact: true }).click();
     await expect(dialog).toBeHidden();
     // The UHS stands under its position as a chip, its kind in words for screen readers.
     await expect(sanel.locator(":scope > .position__below > .position__members > .position--member[data-member='uhs']")).toHaveText("UHS Eingang · UHS");
-    // [itest->dsn~org-chart~4]
+    // [itest->dsn~org-chart~5]
     // CMD-3, ADR-0106: where the card has room, the tree runs from left to right: the
     // positions under one one below another, to its right; a further top stands below.
     await create("Einsatzabschnitt", "Nord", "Einsatzleitung Stadtfest");
     await create("Einsatzabschnitt", "Bereitstellung");
-    const card = async (title: string) => (await ben.locator(".position__card", { hasText: title }).last().boundingBox())!;
+    const card = async (title: string) => (await positionCard(title).last().boundingBox())!;
     const [top, first, second, other] = [await card("Einsatzleitung Stadtfest"), await card("Sanitätseinsatzleitung SanEL"), await card("Einsatzabschnitt Nord"), await card("Einsatzabschnitt Bereitstellung")];
     expect(Math.abs(first.x - second.x), "subordinates one below another").toBeLessThan(2);
     expect(first.x, "right of their leading position").toBeGreaterThan(top.x + top.width);
@@ -1929,18 +1968,26 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.locator("#move-parent").selectOption({ label: "Einsatzleitung Stadtfest" });
     await dialog.getByRole("button", { name: "Unterstellen", exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(ben.locator(".position-tree--root > .position > .position__card .position__title"), "one top left").toHaveText(["Einsatzleitung Stadtfest"]);
+    await expect(ben.locator(".position-tree--root > .position > .position__card .position__title"), "one top left").toHaveText(["Stadtfest"]);
     await expect(ben.locator(".position-tree--root > .position > .position__below > .position-tree > .position > .position__card .position__title"), "now under the Einsatzleitung").toHaveText([
-      "Sanitätseinsatzleitung SanEL",
-      "Einsatzabschnitt Nord",
-      "Einsatzabschnitt Bereitstellung",
+      "SanEL",
+      "Nord",
+      "Bereitstellung",
     ]);
+    // The concept's glitch (comment of 2026-11-29): a long kind wraps, the "⋯" stays inside.
+    for (const title of ["Sanitätseinsatzleitung SanEL", "Einsatzabschnitt Bereitstellung"]) {
+      const c = positionCard(title).last();
+      const [box, more] = [(await c.boundingBox())!, (await c.locator(".position__actions").boundingBox())!];
+      expect(more.x + more.width, `the "⋯" inside the card of ${title}`).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    }
     // ADR-0110: each kind's tactical sign before the title, a mask in the text colour.
-    const sign = ben.locator(".position__card", { hasText: "Einsatzleitung Stadtfest" }).first().locator(".position__sign");
+    const sign = positionCard("Einsatzleitung Stadtfest").first().locator(".position__sign");
     await expect(sign, "decorative: the kind is in words").toHaveAttribute("aria-hidden", "true");
     expect(await sign.evaluate((e) => getComputedStyle(e).getPropertyValue("mask-image") || getComputedStyle(e).getPropertyValue("-webkit-mask-image")), "the profile's sign").toContain("data:image/svg+xml");
     await expect(sanel.locator(".position__leader--open"), "led: no warning").toHaveCount(0);
-    await expect(ben.locator(".position__card", { hasText: "Einsatzabschnitt Nord" }).locator(".position__leader"), "not led: said in words and with an icon").toHaveClass(/position__leader--open/);
+    const vacant = positionCard("Einsatzabschnitt Nord").locator(".position__leader");
+    await expect(vacant, "not led: said in words and with an icon").toHaveClass(/position__leader--open/);
+    await expect(vacant).toHaveText("Leitung: unbesetzt");
     await expect(ben.getByRole("region", { name: "Führungsstruktur als Organigramm" }), "a wide chart scrolls by keyboard").toHaveAttribute("tabindex", "0");
     await audit(ben, "Command structure");
     await shot(ben, "command-structure");
@@ -2005,7 +2052,7 @@ test("ORDO in the browser", async ({ browser }) => {
     const panelStatus = ben.locator(".map-panel__status");
     // [itest->dsn~command-and-space~2]
     // CMD-5: a position is put on the map from the tree beside it, and found there again.
-    await moreStep(ben.locator(".position__card", { hasText: "Sanitätseinsatzleitung SanEL" }).last(), "Auf der Karte setzen: Sanitätseinsatzleitung SanEL");
+    await moreStep(ben.locator(".position__card").filter({ has: ben.locator(".position__title", { hasText: /^SanEL$/ }) }).last(), "Auf der Karte setzen: Sanitätseinsatzleitung SanEL");
     await expect(ben.locator("#map-panel-title"), "focus moves to the editor's panel").toBeFocused();
     await expect(tool("Symbol setzen")).toHaveAttribute("aria-pressed", "true");
     await expect(ben.locator("#place-kind")).toHaveValue("position");
@@ -2013,7 +2060,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(panelStatus).toHaveText("Sanitätseinsatzleitung SanEL: auf die Stelle tippen oder in der Kartenmitte platzieren.");
     await ben.getByRole("button", { name: "In der Kartenmitte platzieren" }).click();
     await expect(panelStatus).toHaveText("Sanitätseinsatzleitung SanEL platziert.");
-    await moreStep(ben.locator(".position__card", { hasText: "Sanitätseinsatzleitung SanEL" }).last(), "Auf der Karte zeigen: Sanitätseinsatzleitung SanEL");
+    await moreStep(ben.locator(".position__card").filter({ has: ben.locator(".position__title", { hasText: /^SanEL$/ }) }).last(), "Auf der Karte zeigen: Sanitätseinsatzleitung SanEL");
     await expect(tool("Auswählen"), "showing chooses it on the map").toHaveAttribute("aria-pressed", "true");
     await expect(ben.locator(".map-panel__chosen")).toContainText("Sanitätseinsatzleitung SanEL");
     await audit(ben, "Struktur");
@@ -2043,6 +2090,40 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator("#main .parts .tabs__short").filter({ visible: true }), "short tab labels on a phone").toHaveText(["Struktur", "Karte", "Grundlage"]);
     await shot(ben, "command-space-phone", false);
     await shot(ben, "command-space-phone-full");
+    // [itest->dsn~thumb-side~1]
+    // ADR-0116: the map's zoom at the bottom corner on the hand's side.
+    await ben.locator("#main .parts .tabs__short", { hasText: "Karte" }).click();
+    const zoom = ben.locator(".map-editor .maplibregl-ctrl-zoom-in");
+    await expect(zoom).toBeVisible();
+    const mapBox = async () => (await ben.locator(".map-editor .maplibregl-map").boundingBox())!;
+    let [z, m] = [(await zoom.boundingBox())!, await mapBox()];
+    expect(z.y, "the zoom in the lower half").toBeGreaterThan(m.y + m.height / 2);
+    expect(z.x, "at the right for the right hand").toBeGreaterThan(m.x + m.width / 2);
+    await ben.evaluate(() => (document.documentElement.dataset.hand = "left"));
+    [z, m] = [(await zoom.boundingBox())!, await mapBox()];
+    expect(z.x + z.width, "at the left for the left hand").toBeLessThan(m.x + m.width / 2);
+    await ben.evaluate(() => delete document.documentElement.dataset.hand);
+    await ben.locator("#main .parts .tabs__short", { hasText: "Struktur" }).click();
+    // A dialog's main button on the hand's side, its ✕ at the top in the hand's corner.
+    const dialog = ben.locator("#structure-form-dialog");
+    const thumb = async () => {
+      await ben.locator("#position-new").click();
+      await expect(dialog).toBeVisible();
+      const [close, heading, submit] = await Promise.all(
+        [dialog.locator(".edit-dialog__header button"), dialog.locator(".edit-dialog__title"), dialog.locator("[type=submit]").filter({ visible: true }).first()].map((l) => l.boundingBox()));
+      await ben.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      return { close: close!, heading: heading!, submit: submit! };
+    };
+    const right = await thumb();
+    expect(right.submit.x + right.submit.width, "right hand: the main button at the right").toBeGreaterThan(390 - 40);
+    expect(right.close.x, "and the ✕ in the top right corner").toBeGreaterThan(right.heading.x);
+    await ben.evaluate(() => (document.documentElement.dataset.hand = "left"));
+    const left = await thumb();
+    expect(left.submit.x, "left hand: the main button at the left").toBeLessThan(40);
+    expect(left.close.x, "the ✕ in the top left corner").toBeLessThan(left.heading.x);
+    expect(left.close.y, "still at the top").toBeLessThan(left.heading.y + left.heading.height);
+    await ben.evaluate(() => delete document.documentElement.dataset.hand);
     await ben.setViewportSize(wide);
     await ben.getByRole("button", { name: "Auswahl aufheben" }).click();
     await tool("Symbol setzen").click();
@@ -2359,7 +2440,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(transportStatus).toHaveText("7 – Patient aufgenommen · RTW 83/1 → Klinikum Mitte");
     await expect(hospital.locator(".hospital-card__sent")).toHaveText("Transportiert: 1");
     await request.locator(".history-list summary").click();
-    await expect(request.locator(".history-list li"), "every change with time and person").toHaveText([
+    await expect(request.locator(".history-list li:not(.day-mark)"), "every change with time and person").toHaveText([
       /Angefordert/, /Zugewiesen/, /3 – Einsatz übernommen/, /Ziel: Klinikum Mitte/, /7 – Patient aufgenommen/,
       /Ziel: Kreiskrankenhaus Nord/, /Ziel: Klinikum Mitte/,
     ]);
@@ -2391,7 +2472,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await openWorkspace(medic, "Einsatztagebuch");
     await expect(medic.locator(".log-entry", { hasText: "Patient DE-0042 registriert" }), "the medic's log has the clinical entries").toHaveCount(1);
     const correction = medic.locator(".log-entry__corrects").first();
-    await expect(correction, "LOG-3: a correction is a new entry that links to the old one").toHaveText(/^\(korrigiert den Eintrag von \d\d:\d\d:\d\d\)$/);
+    await expect(correction, "LOG-3: a correction is a new entry that links to the old one").toHaveText(/^\(korrigiert den Eintrag von \d\d\.\d\d\. \d\d:\d\d\)$/);
     const corrected = medic.locator(`[id='${(await correction.getAttribute("href"))!.slice(1)}']`);
     await expect(corrected, "which stays in the log").toContainText(/Vitalwerte für Patient DE-\d{4}/);
     await medic.context().close();
@@ -2488,7 +2569,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await audit(ben, "New Auftrag");
     await form.getByRole("button", { name: "Auftrag anlegen" }).click();
     const report = ben.locator(".task-card", { hasText: "Bühne Nord, links" });
-    await expect(report, "with kind and time it came in").toContainText(/Patient · Eingang \d\d:\d\d/);
+    await expect(report, "with kind and time it came in").toContainText(/Patient · Eingang \d\d\.\d\d\. \d\d:\d\d/);
     await expect(report.locator(".task-card__status"), "received, nobody on it yet").toContainText("Eingegangen");
     // [itest->dsn~tasks~9]
     // An Auftrag no unit works on rings the bell until it is assigned.
@@ -2609,7 +2690,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(medic.locator(".crew-transports"), "none assigned to SanTrp 1").toContainText("Keine offenen Transporte.");
     await audit(medic, "Crew transports");
     await openView(medic, "Aufträge");
-    await expect(crewTask, "one card: what, where, when").toContainText(/Patient · Eingang \d\d:\d\d/);
+    await expect(crewTask, "one card: what, where, when").toContainText(/Patient · Eingang \d\d\.\d\d\. \d\d:\d\d/);
     if (placed) {
       await expect(crewTask.getByRole("link", { name: "In der Karten-App öffnen" }), "the place for the device's maps app").toHaveAttribute("href", /^(geo:48\.\d{6},10\.\d{6}|https:\/\/maps\.apple\.com\/\?ll=48\.\d{6},10\.\d{6}&q=.+)$/);
       await expect(crewTask.locator(".situation__map"), "and on a small map").toHaveCount(1);
@@ -2687,12 +2768,12 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(medic.locator(".patient-card[data-tag='DE-0077']"), "gone from the crew's list").toHaveCount(0);
     await openWorkspace(medic, "Besatzung");
     await expect(crewTask.getByRole("button", { name: "Patient aufnehmen" }), "taken over: offered no more").toHaveCount(0);
-    await expect(crewTask.locator(".task-card__taken")).toHaveText(/^Patient aufgenommen von SanTrp 1 \(\d\d:\d\d\)$/);
+    await expect(crewTask.locator(".task-card__taken")).toHaveText(/^Patient aufgenommen von SanTrp 1 \(\d\d\.\d\d\. \d\d:\d\d\)$/);
 
     // The command sees the crew's status and progress without a radio call, and that the
     // Auftrag has a patient, never who.
     await expect(report.locator(".task-card__status")).toContainText("In Arbeit · SanTrp 1");
-    await expect(report.locator(".task-card__taken")).toHaveText(/^Patient aufgenommen von SanTrp 1 \(\d\d:\d\d\)$/);
+    await expect(report.locator(".task-card__taken")).toHaveText(/^Patient aufgenommen von SanTrp 1 \(\d\d\.\d\d\. \d\d:\d\d\)$/);
     expect(Buffer.concat(benFrames.received).includes("DE-0077"), "the command device never receives the tag number").toBe(false);
     // REP-5: the crew's "Erledigt" ends it once; its pin leaves the map; the log keeps it.
     await crewTask.getByRole("button", { name: /^Erledigt/ }).click();
@@ -2747,7 +2828,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await patientsPart(asker, "staff");
     const panel = asker.locator("[aria-labelledby=staff-requests-title]");
     await panel.getByRole("button", { name: "Notfallsanitäter/in anfordern" }).click();
-    await expect(panel.locator(".staff-requests__list li").first(), "the request, open").toContainText(/^Notfallsanitäter\/in · \d\d:\d\d · offen$/);
+    await expect(panel.locator(".staff-requests__list li").first(), "the request, open").toContainText(/^Notfallsanitäter\/in · \d\d\.\d\d\. \d\d:\d\d · offen$/);
     await audit(asker, "Staff request");
     // … the command sees it in Disposition and in the bell, and sends Petra …
     await openWorkspace(ben, "Führung");

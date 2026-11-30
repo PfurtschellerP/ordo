@@ -13,7 +13,7 @@ use ordo_command::{
 use crate::core::{self, Handle};
 use crate::shared::situation::{MapAsk, MapAsks};
 use crate::shared::text;
-use crate::shell::ui::{Action, EditDialog, History, Icon, Suggestions};
+use crate::shell::ui::{Action, EditDialog, Icon, Suggestions};
 
 // [impl->dsn~building-blocks~1]
 /// What the structure's dialog is open for (ADR-0102): a new position (under a parent, or
@@ -25,6 +25,7 @@ enum FormAsk {
     Lead(String),
     Assign(String),
     Move(String),
+    History(String),
 }
 
 /// The dialog's state: what it is open for, and where the focus goes back.
@@ -81,35 +82,19 @@ fn position_item(
         return ().into_any();
     };
     let title = position_title(p);
+    // [impl->dsn~org-chart~5]
+    // The lead in one line (concept of 2026-11-29, A): the person, or that nobody leads
+    // it; the word *Leitung* is read out, not shown.
     let leader = {
         let leader = p.leader().map(str::to_owned);
         crate::shell::profile::naming(move || {
             leader.as_deref().map_or_else(
-                || text::no_leader().to_owned(),
-                |l| text::leader(crate::shell::profile::display_text(core, l)),
+                || text::leader_vacant().to_owned(),
+                |l| crate::shell::profile::display_text(core, l),
             )
         })
     };
-    let leaders = p.leaders.clone();
-    let handovers = crate::shell::profile::naming(move || {
-        leaders
-            .iter()
-            .map(|h| {
-                (
-                    core::clock(h.at.wall_ms),
-                    text::handover(
-                        h.from
-                            .as_deref()
-                            .map(|f| crate::shell::profile::display_text(core, f))
-                            .as_deref(),
-                        &crate::shell::profile::display_text(core, &h.to),
-                    ),
-                    crate::shell::profile::display_name(core, &h.by),
-                )
-            })
-            .collect::<Vec<_>>()
-    });
-    // [impl->dsn~org-chart~4]
+    // [impl->dsn~org-chart~5]
     // Units and UHS under a position: chips beside its subordinates (ADR-0106), each with
     // its icon and, for screen readers, its kind in words.
     let members: Vec<AnyView> = p
@@ -137,7 +122,7 @@ fn position_item(
         .span_exceeded()
         .then(|| text::span_of_control(p.subordinates()));
     // [impl->dsn~command-and-space~2]
-    // [impl->dsn~org-chart~4]
+    // [impl->dsn~org-chart~5]
     // The position's actions, all behind its "⋯" (ADR-0102, ADR-0106): its lead, a
     // sub-position, a UHS under it, its place on the map (CMD-5), and closing it last. The
     // forms open in the dialog; the focus comes back to the "⋯".
@@ -169,7 +154,18 @@ fn position_item(
             quiet: false,
             run: Callback::new(move |()| asked.open(FormAsk::Assign(uhs.clone()), b3.clone())),
         });
-        // [impl->dsn~org-chart~4]
+        // [impl->dsn~org-chart~5]
+        if !p.leaders.is_empty() {
+            let (history, b5) = (id.to_owned(), back.clone());
+            list.push(Action {
+                text: text::position_action_history(),
+                label: text::position_history_label(&title),
+                quiet: false,
+                run: Callback::new(move |()| {
+                    asked.open(FormAsk::History(history.clone()), b5.clone())
+                }),
+            });
+        }
         list.push(Action {
             text: text::position_action_move(),
             label: text::position_move_label(&title),
@@ -236,22 +232,39 @@ fn position_item(
     view! {
         <li class="position" data-position=id.to_owned()>
             <div class="position__card">
-                // [impl->dsn~org-chart~4]
-                // The kind's tactical sign before the title, in the text colour; the kind is
-                // in words beside it.
-                <p class="position__title">
+                // [impl->dsn~org-chart~5]
+                // The card's head: the kind's tactical sign, the kind in small type, the
+                // "⋯"; below it the name across the full width, so it never breaks
+                // within a word (concept of 2026-11-29, A).
+                <div class="position__head">
                     {crate::shared::situation::position_sign(&p.created.kind).map(|sign| view! {
                         <span class="position__sign" aria-hidden="true" style:--sign=sign></span>
                     })}
-                    <strong>{title.clone()}</strong>
-                </p>
-                // Not led: said by an icon and the words, not by colour alone.
+                    <span class="position__kind">{STRUCTURE.label(&p.created.kind)}</span>
+                    {actions}
+                </div>
+                <p class="position__title"><strong>{p.created.name.clone()}</strong></p>
+                // Not led: said by an icon and the word, not by colour alone.
                 <p class="position__leader" class:position__leader--open=open>
-                    {open.then(|| view! { <Icon name="triangle-alert" /> })}{leader}
+                    <Icon name=if open { "triangle-alert" } else { "user" } />
+                    <span class="visually-hidden">{text::leader_label()} ": "</span>{leader}
                 </p>
                 {span.map(|s| view! { <p class="notice position__span">{s}</p> })}
-                {(!p.leaders.is_empty()).then(|| view! { <History entries=handovers /> })}
-                {actions}
+                // Since when it is led and how often it was handed over; the history itself
+                // opens in the dialog, so the tree keeps its size.
+                {p.leaders.last().map(|last| {
+                    let (history, back) = (id.to_owned(), back.clone());
+                    let words = text::position_since(core::moment(last.at.wall_ms), p.leaders.len().saturating_sub(1) as i64);
+                    let label = text::position_history_label(&title);
+                    view! {
+                        <p class="position__since">
+                            <button type="button" class="link-button" aria-label=format!("{words} · {label}")
+                                on:click=move |_| asked.open(FormAsk::History(history.clone()), back.clone())>
+                                {words.clone()}
+                            </button>
+                        </p>
+                    }
+                })}
             </div>
             {below}
         </li>
@@ -310,7 +323,7 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     .iter()
                     .map(|id| position_item(core, revision, &s, id, &names, editable, map.as_ref(), asked))
                     .collect();
-                // [impl->dsn~org-chart~4]
+                // [impl->dsn~org-chart~5]
                 // An org chart where the card is wide enough, else an indented tree; a wide
                 // chart scrolls within its own region, reachable by keyboard.
                 view! {
@@ -397,7 +410,7 @@ fn CommandForms(
             moving.set(p);
             move_parent.set(now.unwrap_or_default());
         }
-        None => {}
+        Some(FormAsk::History(_)) | None => {}
     });
     // [impl->dsn~command-structure~2]
     let place = move |ev: leptos::ev::SubmitEvent| {
@@ -471,6 +484,14 @@ fn CommandForms(
         match ask.get() {
             Some(FormAsk::Lead(_)) => text::leader_set(),
             Some(FormAsk::Assign(_)) => text::uhs_assign(),
+            Some(FormAsk::History(id)) => {
+                return tree
+                    .with(|s| s.positions.get(&id).map(position_title))
+                    .map_or_else(
+                        || text::position_action_history().to_owned(),
+                        |t| text::position_history_label(&t),
+                    );
+            }
             Some(FormAsk::Move(id)) => {
                 return tree
                     .with(|s| s.positions.get(&id).map(position_title))
@@ -567,6 +588,35 @@ fn CommandForms(
             </div>
             <div class="row"><button type="submit" class="button button--primary">{text::position_move()}</button></div>
         </form>
+        // [impl->dsn~moments~1]
+        // A position's handovers, oldest first, with day marks (ADR-0114).
+        {move || ask.with(|a| match a {
+            Some(FormAsk::History(id)) => tree.with(|s| s.positions.get(id).map(|p| {
+                let entries: Vec<(u64, String, String)> = p
+                    .leaders
+                    .iter()
+                    .map(|h| {
+                        (
+                            h.at.wall_ms,
+                            text::handover(
+                                h.from.as_deref().map(|f| crate::shell::profile::display_text(core, f)).as_deref(),
+                                &crate::shell::profile::display_text(core, &h.to),
+                            ),
+                            crate::shell::profile::display_name(core, &h.by),
+                        )
+                    })
+                    .collect();
+                view! {
+                    <ol class="history position-history">
+                        {core::with_day_marks(entries, |e| e.0).into_iter().map(|(mark, (at, what, by))| view! {
+                            {mark.map(|m| view! { <crate::shell::ui::DayMark at=m /> })}
+                            <li><crate::shell::ui::Clock at /> " " {what} " · " {by}</li>
+                        }).collect_view()}
+                    </ol>
+                }
+            })),
+            _ => None,
+        })}
         </EditDialog>
     }
 }

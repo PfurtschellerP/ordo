@@ -239,7 +239,6 @@ position-top = oberste Ebene
 position-missing = Bitte Art und Bezeichnung angeben.
 position-close = Auflösen
 no-position = ohne Zuordnung
-no-leader = Leitung: nicht besetzt
 leader-label = Leitung
 leader-set = Leitung festlegen oder übergeben
 uhs-assign = UHS zuordnen
@@ -601,6 +600,16 @@ position-action-map-set = Auf der Karte setzen
 position-action-map-show = Auf der Karte zeigen
 position-more-label = Aktionen: { $title }
 position-action-move = Unterstellen
+# The lead on a position's card when nobody leads it (concept of 2026-11-29, A).
+leader-vacant = unbesetzt
+# Under the lead: since when, and how often the lead was handed over. Variables: $at, $n
+position-since = { $n ->
+    [0] seit { $at }
+    [one] seit { $at } · 1 Übergabe
+   *[other] seit { $at } · { $n } Übergaben
+}
+position-action-history = Verlauf
+position-history-label = Verlauf: { $title }
 position-move-label = Unterstellen: { $title }
 position-move = Unterstellen
 position-move-hint = Mit Leitung, Einsatzmitteln, UHS und allem darunter. Nicht unter sich selbst oder eine Funktion darunter.

@@ -1811,6 +1811,63 @@ Needs: impl, itest
 
 Tags: should, m86
 
+#### Moments in time
+`dsn~moments~1`
+
+A shown time is never ambiguous, also in an incident across midnight
+([ADR-0114](../adr/0114-dates-and-times-never-ambiguous.md)). `core` gives two forms:
+
+* **In a list in time order** (the record's timeline and its entries, triage and stay
+  histories, the history of an order or transport, a position's handovers, the
+  notification centre's messages) each entry shows `HH:MM`, and a day mark
+  (`shell::ui::DayMark`: weekday and date, *Sa 29.11.*) stands before the first entry and
+  wherever the day changes. A list whose entries are all from today has no mark. The
+  mark is an item without a list marker, so an ordered list's numbers skip it. The
+  Einsatztagebuch keeps its headings per day.
+* **A time on its own** (a card, a header, a preview, a sentence such as *seit …*,
+  *Wiedervorlage …*, *gegeben … von …*) always shows day and time (*29.11. 22:47*,
+  `shell::ui::Moment`), even today, so it reads the same tomorrow; the year only when it
+  is not this year.
+
+Every shown time is a `<time datetime>` with the full date and time as its tooltip where
+it is an element. The PDF of the record keeps its full date and time. A time a person
+types into a form stays `HH:MM`.
+
+Covers:
+
+* [req~ux-21~1](../requirements/07-quality.md#ux-21--times-that-are-never-ambiguous)
+
+Needs: impl, utest, itest
+
+Tags: should, m88
+
+#### The thumb side
+`dsn~thumb-side~1`
+
+The hand setting (*Bedienung mit*, `data-hand` on `<html>`, kept on the device) moves on
+phones (below 40rem) what the thumb taps most to that hand's side
+([ADR-0116](../adr/0116-the-thumb-side-on-phones.md)), by CSS alone:
+
+* A dialog's row of buttons with its submit button lines up on the hand's side, so
+  *Speichern* or *Anlegen* is under the thumb. The ✕ stays at the top of the dialog, in
+  the hand's corner (top left for the left hand).
+* The map's zoom (MapLibre's control) sits at the bottom corner on the hand's side, above
+  the attribution; *Zu meinem Standort* and the drawing tools line up on that side.
+* The record's quick button ("+") already sits in the hand's bottom corner; the bottom
+  bar's order is mirrored ([Header and navigation](../architecture/05-building-block-view.md)).
+
+Menus, previews, the rail and rows' actions do not move: tablets and desktops stay alike,
+and a row reads what, then what to do with it (product owner, 2026-11-29). The profile
+page says under the setting what it changes.
+
+Covers:
+
+* [req~ux-22~1](../requirements/07-quality.md#ux-22--the-thumbs-side-on-phones)
+
+Needs: impl, itest
+
+Tags: should, m88
+
 #### Icon rules
 `dsn~icon-rules~1`
 

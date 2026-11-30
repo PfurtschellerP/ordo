@@ -76,7 +76,7 @@ fn symbol_url(id: &str) -> Option<String> {
     })
 }
 
-// [impl->dsn~org-chart~4]
+// [impl->dsn~org-chart~5]
 /// A position kind's tactical sign in one colour, as a `data:` URL for a CSS mask over the
 /// text colour (ADR-0110); none where the profile has no sign for the kind.
 pub fn position_sign(kind: &str) -> Option<String> {

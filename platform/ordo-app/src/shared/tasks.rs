@@ -223,7 +223,7 @@ fn TaskHead(task: Task, assignee: String) -> impl IntoView {
             };
             let received = given
                 .received_at
-                .map(|at| view! { " · " {text::task_received(core::clock(at))} });
+                .map(|at| view! { " · " {text::task_received(core::moment(at))} });
             view! {
                 <p class="task-card__kind"><Icon name=icon />{text::task_kind(kind)}{received}</p>
                 <p class="task-card__what">
@@ -270,7 +270,7 @@ pub(crate) fn TaskItem(
     let phase = task.phase();
     let legacy = is_legacy(&task);
     let follow_up = task.follow_up.filter(|_| !crew).map(|at| {
-        let clock = core::clock(at);
+        let clock = core::moment(at);
         if due {
             text::follow_up_due(&clock).into_any()
         } else {
@@ -279,7 +279,7 @@ pub(crate) fn TaskItem(
     });
     let by = {
         let (at, user) = (
-            core::clock(task.given_at().wall_ms),
+            core::moment(task.given_at().wall_ms),
             task.history[0].by.clone(),
         );
         crate::shell::profile::naming(move || {
@@ -291,7 +291,7 @@ pub(crate) fn TaskItem(
     let taken: Vec<String> = task
         .patients
         .iter()
-        .map(|p| text::task_taken(&p.unit, core::clock(p.at.wall_ms)))
+        .map(|p| text::task_taken(&p.unit, core::moment(p.at.wall_ms)))
         .collect();
     // Whose steps the card offers (ADR-0085): the crew its own unit's part, the command
     // each open unit's, and an Auftrag without units its own.
@@ -502,7 +502,7 @@ pub(crate) fn TaskPreview(core: Handle, task: Task) -> impl IntoView {
     let phase = task.phase();
     let by = {
         let (at, user) = (
-            core::clock(task.given_at().wall_ms),
+            core::moment(task.given_at().wall_ms),
             task.history[0].by.clone(),
         );
         crate::shell::profile::naming(move || {
@@ -520,11 +520,11 @@ pub(crate) fn TaskPreview(core: Handle, task: Task) -> impl IntoView {
     let follow_up = task
         .follow_up
         .filter(|_| task.status.is_open())
-        .map(|at| text::follow_up_at(core::clock(at)));
+        .map(|at| text::follow_up_at(core::moment(at)));
     let taken: Vec<String> = task
         .patients
         .iter()
-        .map(|p| text::task_taken(&p.unit, core::clock(p.at.wall_ms)))
+        .map(|p| text::task_taken(&p.unit, core::moment(p.at.wall_ms)))
         .collect();
     view! {
         <TaskHead task=task.clone() assignee=who.clone() />

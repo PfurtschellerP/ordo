@@ -594,7 +594,7 @@ pub(crate) fn HandoverNotice(
                         }}
                     </h3>
                     <p>
-                        {text::handover_open_since(core::holder_name(core, &holder), core::clock(since), &by)}
+                        {text::handover_open_since(core::holder_name(core, &holder), core::moment(since), &by)}
                         " " <Ago at=since />
                     </p>
                     {open.note.clone().map(|n| view! { <p><strong>{text::handover_note_short()}</strong> " " {n}</p> })}
@@ -779,7 +779,7 @@ pub(crate) fn IncomingHandovers(
                                 <span class="incoming__what">
                                     <strong class="code">{tag.clone()}</strong> " "
                                     <crate::med::triage::TriageBadge category=p.category() />
-                                    " " {text::incoming_line(&from, &to_name)} " · " {core::clock(at)} " " <Ago at />
+                                    " " {text::incoming_line(&from, &to_name)} " · " <crate::shell::ui::Moment at /> " " <Ago at />
                                 </span>
                                 {open.note.map(|n| view! { <span class="hint">{n}</span> })}
                                 <a class="button button--quiet incoming__open" href=route.to_path() on:click=move |ev| {

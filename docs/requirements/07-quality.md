@@ -214,6 +214,35 @@ Tags: should, quality, m86
 
 Needs: dsn
 
+#### UX-21 — Times that are never ambiguous
+`req~ux-21~1`
+
+When ORDO shows a moment, ORDO shall show it so that its day is never in doubt: in a list
+in time order by a mark where the day changes, and on its own with day and time.
+
+Rationale: the record showed times only; in an incident from 22:00 to 02:00 an entry at
+00:15 read as if it came before one at 23:50, which is wrong in a legal document
+([ADR-0114](../adr/0114-dates-and-times-never-ambiguous.md)).
+
+Tags: should, quality, m88
+
+Needs: dsn
+
+#### UX-22 — The thumb's side on phones
+`req~ux-22~1`
+
+When a person uses ORDO on a phone, ORDO shall place a dialog's main button, the map's
+zoom, locate and drawing buttons and the record's quick button on the side of the hand the
+person chose for the device, and shall keep closing at the top.
+
+Rationale: the hand setting only mirrored the bottom bar and felt useless; the buttons
+tapped most should be in the thumb's reach, while ✕ at the top stays where people expect
+it ([ADR-0116](../adr/0116-the-thumb-side-on-phones.md)).
+
+Tags: should, quality, m88
+
+Needs: dsn
+
 #### UX-17 — A page for one's own settings
 `req~ux-17~1`
 

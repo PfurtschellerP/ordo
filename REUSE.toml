@@ -59,6 +59,7 @@ path = [
   "design/assets/icons/lucide/sun.svg",
   "design/assets/icons/lucide/trash-2.svg",
   "design/assets/icons/lucide/upload.svg",
+  "design/assets/icons/lucide/user.svg",
   "design/assets/icons/lucide/x.svg",
 ]
 SPDX-FileCopyrightText = ["Lucide Icons and Contributors", "2013-present Cole Bemis"]

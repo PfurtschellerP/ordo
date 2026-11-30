@@ -44,7 +44,7 @@ fn short(field: &Field) -> String {
 
 /// When an entry was documented: the time of day its time field gives (on or before the
 /// day it was saved), else when it was saved.
-fn documented_at(form: &Form, entry: &record::Entry) -> u64 {
+pub(crate) fn documented_at(form: &Form, entry: &record::Entry) -> u64 {
     form.fields
         .iter()
         .find(|f| f.field_type == FieldType::Time)
@@ -208,7 +208,7 @@ pub(crate) fn RecordHeader(
                         text::tag_registered_again(
                             crate::shell::profile::display_name(core, &r.by),
                             core::holder_name(core, &r.holder),
-                            core::clock(r.at.wall_ms),
+                            core::moment(r.at.wall_ms),
                         ),
                         mine.then(|| r.event.clone()),
                     )
@@ -266,10 +266,10 @@ pub(crate) fn RecordHeader(
                     <dd>{uhs}{place.map(|p| view! { " · " {p} })}</dd>
                 </div>
                 {triaged.map(|at| view! {
-                    <div class="record__when"><dt>{text::record_triaged()}</dt><dd>{core::clock(at)} " " <Ago at /></dd></div>
+                    <div class="record__when"><dt>{text::record_triaged()}</dt><dd><crate::shell::ui::Moment at /> " " <Ago at /></dd></div>
                 })}
                 {since.map(|at| view! {
-                    <div class="record__when"><dt>{text::record_since()}</dt><dd>{core::clock(at)}</dd></div>
+                    <div class="record__when"><dt>{text::record_since()}</dt><dd><crate::shell::ui::Moment at /></dd></div>
                 })}
                 {transport.map(|t| view! {
                     <div><dt>{text::transport_title()}</dt><dd>{t}</dd></div>
@@ -620,7 +620,7 @@ fn FormTile(
                 <h3 id=heading>
                     {form.label.clone()}
                     {move || latest.get().map(|(at, ..)| view! {
-                        <span class="record-tile__when">" · " {text::latest()} " " {core::clock(at)} " " <Ago at /></span>
+                        <span class="record-tile__when">" · " {text::latest()} " " <crate::shell::ui::Moment at /> " " <Ago at /></span>
                     })}
                 </h3>
                 {(form.kind == FormKind::Series).then(|| {
@@ -902,14 +902,15 @@ pub(crate) fn Timeline(
                 }
                 view! {
                     <ol class="timeline__list">
-                        {shown.into_iter().map(|l| view! {
+                        {core::with_day_marks(shown, |l| l.at).into_iter().map(|(mark, l)| view! {
+                            {mark.map(|m| view! { <crate::shell::ui::DayMark at=m /> })}
                             <li class="timeline__line" class:timeline__line--corrected=l.corrected>
-                                <time class="timeline__time" datetime=core::iso_time(l.at)>{core::clock(l.at)}</time>
+                                <time class="timeline__time" datetime=core::iso_time(l.at) title=core::date_time(l.at)>{core::clock(l.at)}</time>
                                 <span class="timeline__kind">{l.label}</span>
                                 <span class="timeline__text">
                                     {l.text}
                                     {l.corrected.then(|| view! { " · " <em>{text::corrected()}</em> })}
-                                    {l.corrects.map(|at| view! { " · " <span class="hint">{text::corrects_entry(core::clock(at))}</span> })}
+                                    {l.corrects.map(|at| view! { " · " <span class="hint">{text::corrects_entry(core::moment(at))}</span> })}
                                 </span>
                                 <span class="timeline__by hint">{l.by}</span>
                             </li>

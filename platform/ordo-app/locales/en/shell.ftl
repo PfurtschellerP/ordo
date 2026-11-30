@@ -273,6 +273,8 @@ theme-auto-short = Auto
 theme-high-contrast-short = Contrast
 hand-right = right hand
 hand-left = left hand
+# Under the hand setting: what it changes (ADR-0116).
+hand-hint = On a phone, on this hand's side: the bar of views, a dialog's main button, the map's buttons and the record's “+”.
 
 ## Roles offered when granting (prototype; later from the profile)
 role-commander = Incident command
@@ -313,6 +315,20 @@ task-status-cancelled = Cancelled
 date-of = { $year }-{ $month }-{ $day }
 # Variables: $date, $time
 date-time-of = { $date } { $time }
+# Day and month of this year, short, with two digits (ADR-0114). Variables: $day, $month
+day-month-of = { $month }-{ $day }
+# A time that stands on its own: always day and time. Variables: $date, $time
+moment-of = { $date } { $time }
+# A day mark in a list in time order: weekday and date. Variables: $weekday, $date
+day-mark-of = { $weekday } { $date }
+# Short weekday names for day marks.
+weekday-mon = Mon
+weekday-tue = Tue
+weekday-wed = Wed
+weekday-thu = Thu
+weekday-fri = Fri
+weekday-sat = Sat
+weekday-sun = Sun
 # The decimal separator, as in "1.5 MB".
 decimal-separator = .
 

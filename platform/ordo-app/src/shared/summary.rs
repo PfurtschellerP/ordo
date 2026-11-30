@@ -72,7 +72,7 @@ fn overview(core: Handle) -> Overview {
                 assignee: crate::shared::tasks::assignee(core, t, &structure),
                 status: text::task_phase(t.phase()),
                 follow_up: t.follow_up.map(|at| {
-                    let at = core::clock(at);
+                    let at = core::moment(at);
                     if due {
                         text::follow_up_due(&at)
                     } else {

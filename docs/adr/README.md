@@ -118,5 +118,8 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0111](0111-the-patient-record-as-a-file.md) | The patient record as a file | accepted | 2026-11-29 |
 | [0112](0112-one-control-for-one-of-a-few.md) | One control for choosing one of a few | accepted | 2026-11-29 |
 | [0113](0113-one-main-menu.md) | One main menu on every device | accepted | 2026-11-29 |
+| [0114](0114-dates-and-times-never-ambiguous.md) | Dates and times that are never ambiguous | accepted | 2026-11-30 |
+| [0115](0115-calmer-position-cards.md) | Calmer position cards in the command structure | accepted | 2026-11-30 |
+| [0116](0116-the-thumb-side-on-phones.md) | The thumb side on phones | accepted | 2026-11-30 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

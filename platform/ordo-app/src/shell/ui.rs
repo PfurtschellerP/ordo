@@ -74,6 +74,7 @@ icons!(
     "truck",
     "undo-2",
     "upload",
+    "user",
     "users",
     "x",
     "zap",
@@ -946,9 +947,11 @@ pub fn Peek(
 }
 
 /// One entry of a history: time, what happened, who.
-pub type HistoryEntry = (String, String, String);
+/// One entry of a history: when (ms), what, by whom.
+pub type HistoryEntry = (u64, String, String);
 
-/// The history of a record (status changes): collapsed, every entry with time and person.
+/// The history of a record (status changes): collapsed, every entry with time and person,
+/// and a day mark where the day changes (ADR-0114).
 #[component]
 pub fn History(#[prop(into)] entries: Signal<Vec<HistoryEntry>>) -> impl IntoView {
     view! {
@@ -956,14 +959,43 @@ pub fn History(#[prop(into)] entries: Signal<Vec<HistoryEntry>>) -> impl IntoVie
             <summary>{crate::text::transport_history()}</summary>
             <ol>
                 {move || {
-                    entries
-                        .get()
+                    crate::core::with_day_marks(entries.get(), |e| e.0)
                         .into_iter()
-                        .map(|(at, what, by)| view! { <li>{at} " " {what} " · " {by}</li> })
+                        .map(|(mark, (at, what, by))| view! {
+                            {mark.map(|m| view! { <DayMark at=m /> })}
+                            <li><Clock at /> " " {what} " · " {by}</li>
+                        })
                         .collect_view()
                 }}
             </ol>
         </details>
+    }
+}
+
+// [impl->dsn~moments~1]
+/// A day mark in a list in time order (ADR-0114): weekday and date, as an item of its own
+/// before the first entry of a day.
+#[component]
+pub fn DayMark(at: u64) -> impl IntoView {
+    view! {
+        <li class="day-mark"><time datetime=crate::core::iso_day(at)>{crate::core::day_label(at)}</time></li>
+    }
+}
+
+/// A time of day in a list with day marks: `HH:MM`, the full date and time as tooltip.
+#[component]
+pub fn Clock(at: u64) -> impl IntoView {
+    view! {
+        <time datetime=crate::core::iso_time(at) title=crate::core::date_time(at)>{crate::core::clock(at)}</time>
+    }
+}
+
+/// A moment that stands on its own, not in a list (ADR-0114): day and time, the full date
+/// and time as tooltip.
+#[component]
+pub fn Moment(at: u64) -> impl IntoView {
+    view! {
+        <time datetime=crate::core::iso_time(at) title=crate::core::date_time(at)>{crate::core::moment(at)}</time>
     }
 }
 

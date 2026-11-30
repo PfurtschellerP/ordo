@@ -302,8 +302,8 @@ const SHELL: &[Part] = &[
                 id: "history",
                 name: "History",
                 code: "shell::ui::History",
-                usage: "Every change of an item with time and person, collapsed.",
-                access: "details/summary and an ordered list, read in order.",
+                usage: "Every change of an item with time and person, collapsed. A day mark stands where the day changes (ADR-0114); single times elsewhere show day and time (Moment).",
+                access: "details/summary and an ordered list, read in order. The day mark is an item of its own with a time element; every time has the full date as tooltip.",
                 show: history,
             },
             Example {
@@ -535,6 +535,7 @@ pub(crate) fn icon_meaning(name: &str) -> &'static str {
         "truck" => "a unit",
         "undo-2" => "undo",
         "upload" => "upload",
+        "user" => "a person who leads a position",
         "users" => "patients, crews",
         "x" => "withdraw or close",
         "zap" => "quick access",
@@ -802,15 +803,17 @@ fn facts() -> AnyView {
 }
 
 fn history() -> AnyView {
-    let entries = Signal::derive(|| {
+    // Across a day change, so the day mark shows (ADR-0114).
+    let now = crate::core::now_ms();
+    let entries = Signal::derive(move || {
         vec![
             (
-                "16:11".to_owned(),
+                now - 25 * 3_600_000,
                 "Angefordert".to_owned(),
                 "Anna Schmidt".to_owned(),
             ),
             (
-                "16:13".to_owned(),
+                now - 600_000,
                 "Zugewiesen".to_owned(),
                 "Ben Weber".to_owned(),
             ),

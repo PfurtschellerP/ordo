@@ -851,7 +851,7 @@ fn UnitCard(
 pub(crate) fn status_shown(u: &Unit) -> String {
     u.status.as_ref().map_or_else(
         || text::no_status().to_owned(),
-        |s| text::status_since(text::status_label(&s.status), core::clock(s.since.wall_ms)),
+        |s| text::status_since(text::status_label(&s.status), core::moment(s.since.wall_ms)),
     )
 }
 
@@ -1067,7 +1067,7 @@ pub fn ResourcesView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                             .get()
                             .into_iter()
                             .map(|u| {
-                                let since = u.presence.last().map(|e| core::clock(e.at.wall_ms)).unwrap_or_default();
+                                let since = u.presence.last().map(|e| core::moment(e.at.wall_ms)).unwrap_or_default();
                                 let back = editable.then(|| {
                                     let again = UnitAdded {
                                         unit: u.unit.clone(),

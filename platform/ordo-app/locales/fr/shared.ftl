@@ -239,7 +239,6 @@ position-top = niveau supérieur
 position-missing = Veuillez indiquer un type et un nom.
 position-close = Dissoudre
 no-position = non rattaché
-no-leader = Direction : non pourvue
 leader-label = Direction
 leader-set = Attribuer ou transmettre la direction
 uhs-assign = Rattacher un PMA
@@ -601,6 +600,16 @@ position-action-map-set = Placer sur la carte
 position-action-map-show = Afficher sur la carte
 position-more-label = Actions : { $title }
 position-action-move = Rattacher
+# The lead on a position's card when nobody leads it (concept of 2026-11-29, A).
+leader-vacant = non pourvue
+# Under the lead: since when, and how often the lead was handed over. Variables: $at, $n
+position-since = { $n ->
+    [0] depuis { $at }
+    [one] depuis { $at } · 1 transmission
+   *[other] depuis { $at } · { $n } transmissions
+}
+position-action-history = Historique
+position-history-label = Historique : { $title }
 position-move-label = Rattacher à une autre fonction : { $title }
 position-move = Rattacher
 position-move-hint = Avec sa direction, ses moyens, ses PMA et tout ce qui en dépend. Ni à elle-même ni à une fonction qui en dépend.

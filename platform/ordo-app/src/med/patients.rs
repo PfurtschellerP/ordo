@@ -567,7 +567,7 @@ fn RegisterForm(
                 text::tag_in_use(
                     &p.tag,
                     core::holder_name(core, &p.holder()),
-                    core::clock(since),
+                    core::moment(since),
                 ),
             ))
         })
@@ -1473,7 +1473,8 @@ fn StaySection(
                     // Also when names arrive (ORG-7).
                     revision.track();
                     patient.with(|p| {
-                        p.iter()
+                        let lines: Vec<(u64, String)> = p
+                            .iter()
                             .flat_map(|p| p.stay.iter().enumerate().map(move |(i, e)| (p, i, e)))
                             .map(|(p, i, e)| {
                                 let what = crate::med::record::stay_words(core, p, i, e);
@@ -1481,7 +1482,14 @@ fn StaySection(
                                     crate::shell::profile::display_name(core, &e.by),
                                     core::clock(e.at.wall_ms),
                                 );
-                                view! { <li>{what} " · " {when}</li> }
+                                (e.at.wall_ms, format!("{what} · {when}"))
+                            })
+                            .collect();
+                        core::with_day_marks(lines, |l| l.0)
+                            .into_iter()
+                            .map(|(mark, (_, line))| view! {
+                                {mark.map(|m| view! { <crate::shell::ui::DayMark at=m /> })}
+                                <li>{line}</li>
                             })
                             .collect_view()
                     })
@@ -1685,7 +1693,7 @@ fn PhotoSection(
             records.with(|r| {
                 r.get(&tag).and_then(|r| r.photo()).map(|p| {
                     text::photo_taken(
-                        core::clock(p.at.wall_ms),
+                        core::moment(p.at.wall_ms),
                         crate::shell::profile::display_name(core, &p.by),
                     )
                 })
@@ -1768,7 +1776,7 @@ fn TriageSection(
                             .map(|h| {
                                 (
                                     h.category,
-                                    core::clock(h.at.wall_ms),
+                                    h.at.wall_ms,
                                     crate::shell::profile::display_name(core, &h.by),
                                     h.algorithm.clone(),
                                 )
@@ -1822,15 +1830,19 @@ fn TriageSection(
                 {move || {
                     state()
                         .map(|(_, history)| {
-                            history
+                            core::with_day_marks(history, |h| h.1)
                                 .into_iter()
-                                .map(|(category, time, by, algorithm)| {
+                                .map(|(mark, (category, at, by, algorithm))| {
+                                    let time = core::clock(at);
                                     // [impl->dsn~triage-reference~1]
                                     let used = algorithm.map(|a| {
                                         let name = TRIAGE.get(&a).map_or(a.clone(), |x| x.name.clone());
                                         format!(" {}", text::triage_with(&name))
                                     });
-                                    view! { <li><TriageBadge category />{used} " " {text::by_at(&by, &time)}</li> }
+                                    view! {
+                                        {mark.map(|m| view! { <crate::shell::ui::DayMark at=m /> })}
+                                        <li><TriageBadge category />{used} " " {text::by_at(&by, &time)}</li>
+                                    }
                                 })
                                 .collect_view()
                         })
@@ -2075,12 +2087,16 @@ fn FormSection(
                         }
                         let corrected = entries.iter().filter(|e| e.replaced_by.is_some()).count();
                         view! {
-                            <ol class="entries item-rows" reversed>
-                                {entries
-                                    .iter()
-                                    .rev()
-                                    .filter(|e| e.replaced_by.is_none())
-                                    .map(|e| view! { <EntryView core form entry=e.clone() editing /> })
+                            <ol class="entries item-rows">
+                                {core::with_day_marks(
+                                    entries.iter().rev().filter(|e| e.replaced_by.is_none()).cloned().collect(),
+                                    |e| crate::med::record::documented_at(form, e),
+                                )
+                                    .into_iter()
+                                    .map(|(mark, e)| view! {
+                                        {mark.map(|m| view! { <crate::shell::ui::DayMark at=m /> })}
+                                        <EntryView core form entry=e editing />
+                                    })
                                     .collect_view()}
                             </ol>
                             {(corrected > 0).then(|| view! {

@@ -90,7 +90,7 @@ fn OrderItem(
     let what = ordered_line(&order.given);
     let id = order.given.order.clone();
     let by = {
-        let (at, user) = (core::clock(order.at().wall_ms), order.by().clone());
+        let (at, user) = (core::moment(order.at().wall_ms), order.by().clone());
         let spoken = order.spoken.is_some();
         crate::shell::profile::naming(move || {
             let name = crate::shell::profile::display_name(core, &user);
@@ -117,7 +117,7 @@ fn OrderItem(
             <p class="order-card__spoken">{line}</p>
             {match confirmed {
                 Some(c) => {
-                    let at = core::clock(c.at.wall_ms);
+                    let at = core::moment(c.at.wall_ms);
                     view! {
                         <p class="order-card__confirmed">
                             {crate::shell::profile::naming(move || text::order_confirmed(&at, crate::shell::profile::display_name(core, &c.by)))}
@@ -235,7 +235,7 @@ fn OrderItem(
                         ),
                         None => text::order_status(s.status).to_owned(),
                     };
-                    (core::clock(s.at.wall_ms), what, crate::shell::profile::display_name(core, &s.by))
+                    (s.at.wall_ms, what, crate::shell::profile::display_name(core, &s.by))
                 })
                 .collect()
             }) />

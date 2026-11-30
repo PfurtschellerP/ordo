@@ -1461,6 +1461,8 @@ pub(crate) fn ProfileDevice() -> impl IntoView {
                 <crate::shell::ui::RadioChips legend=text::hand() name="hand" segments=true
                     options=text::HANDS.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned())).collect()
                     value=hand on_change=Callback::new(|id: String| apply_hand(&id)) />
+                // [impl->dsn~thumb-side~1]
+                <p class="hint">{text::hand_hint()}</p>
             </div>
             <fieldset class="field profile-part__group">
                 <legend>{text::keymap()}</legend>

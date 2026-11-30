@@ -75,7 +75,7 @@ fn summary(core: Handle, t: &Transport) -> String {
     text::transport_summary(
         label(&CATALOGUE.types, &t.request.transport_type),
         core::uhs_name(core, &t.request.uhs),
-        core::clock(t.requested_at().wall_ms),
+        core::moment(t.requested_at().wall_ms),
     )
 }
 
@@ -205,7 +205,7 @@ pub(crate) fn TransportDetails(
             let history = t.history.clone();
             move || history
                 .iter()
-                .map(|s| (core::clock(s.at.wall_ms), step_label(s), crate::shell::profile::display_name(core, &s.by)))
+                .map(|s| (s.at.wall_ms, step_label(s), crate::shell::profile::display_name(core, &s.by)))
                 .collect()
         }) />
     }
@@ -887,7 +887,7 @@ fn capacity_line(core: Handle, hospital: &Hospital) -> String {
                 .collect();
             text::capacity_line(
                 &parts,
-                &core::clock(r.at.wall_ms),
+                &core::moment(r.at.wall_ms),
                 &crate::shell::profile::display_name(core, &r.by),
             )
         }

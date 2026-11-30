@@ -2524,6 +2524,80 @@ pub fn date_time(ms: u64) -> String {
     crate::text::date_time_of(date(ms), clock(ms))
 }
 
+// [impl->dsn~moments~1]
+/// A local calendar day as a number that orders like the days (`YYYYMMDD`).
+pub fn day_of(ms: u64) -> u32 {
+    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
+    date.get_full_year() * 10_000 + (date.get_month() + 1) * 100 + date.get_date()
+}
+
+/// Before which entries of a list in time order a day mark stands (ADR-0114), given each
+/// entry's day (`day_of`) in the list's order: before the first and wherever the day
+/// changes, but nowhere if every entry is from `today`.
+pub fn day_breaks(days: &[u32], today: u32) -> Vec<bool> {
+    if days.iter().all(|d| *d == today) {
+        return vec![false; days.len()];
+    }
+    days.iter()
+        .enumerate()
+        .map(|(i, d)| i == 0 || days[i - 1] != *d)
+        .collect()
+}
+
+/// The entries of a list in time order, each with the moment of a day mark to stand
+/// before it, if one does (`day_breaks`).
+pub fn with_day_marks<T>(entries: Vec<T>, at: impl Fn(&T) -> u64) -> Vec<(Option<u64>, T)> {
+    let days: Vec<u32> = entries.iter().map(|e| day_of(at(e))).collect();
+    let breaks = day_breaks(&days, day_of(now_ms()));
+    entries
+        .into_iter()
+        .zip(breaks)
+        .map(|(e, mark)| (mark.then(|| at(&e)), e))
+        .collect()
+}
+
+/// Day and month of a timestamp, short ("29.11."), with the year if it is not this year.
+fn short_date(ms: u64) -> String {
+    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
+    let this_year = js_sys::Date::new_0().get_full_year();
+    if date.get_full_year() == this_year {
+        crate::text::day_month_of(
+            format!("{:02}", date.get_date()),
+            format!("{:02}", date.get_month() + 1),
+        )
+    } else {
+        self::date(ms)
+    }
+}
+
+/// The words of a day mark: weekday and date ("Sa 29.11.").
+pub fn day_label(ms: u64) -> String {
+    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
+    let weekday = match date.get_day() {
+        0 => crate::text::weekday_sun(),
+        1 => crate::text::weekday_mon(),
+        2 => crate::text::weekday_tue(),
+        3 => crate::text::weekday_wed(),
+        4 => crate::text::weekday_thu(),
+        5 => crate::text::weekday_fri(),
+        _ => crate::text::weekday_sat(),
+    };
+    crate::text::day_mark_of(weekday, short_date(ms))
+}
+
+/// A moment that stands on its own, not in a list: always day and time ("29.11. 22:47"),
+/// so it reads the same on every day (ADR-0114).
+pub fn moment(ms: u64) -> String {
+    crate::text::moment_of(short_date(ms), clock(ms))
+}
+
+/// The local date of a timestamp as ISO 8601 (`2026-11-29`), for a day mark's
+/// `<time datetime>`.
+pub fn iso_day(ms: u64) -> String {
+    let day = day_of(ms);
+    format!("{}-{:02}-{:02}", day / 10_000, day / 100 % 100, day % 100)
+}
+
 /// The current local time of day, `HH:MM`.
 pub fn now_clock() -> String {
     clock(now_ms())
@@ -2565,6 +2639,23 @@ fn from_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
 
 #[cfg(test)]
 mod tests {
+    // [utest->dsn~moments~1]
+    #[test]
+    fn day_marks_stand_where_the_day_changes_and_not_on_a_list_of_today() {
+        use super::day_breaks;
+        let (sat, sun) = (20261129, 20261130);
+        // Across midnight, newest first: a mark before the first entry of each day.
+        assert_eq!(
+            day_breaks(&[sun, sun, sat, sat], sun),
+            [true, false, true, false]
+        );
+        // All of today: no mark at all.
+        assert_eq!(day_breaks(&[sun, sun], sun), [false, false]);
+        // All of yesterday: one mark, so the day is never left to guess.
+        assert_eq!(day_breaks(&[sat, sat], sun), [true, false]);
+        assert!(day_breaks(&[], sun).is_empty());
+    }
+
     // [utest->dsn~local-persistence~2]
     #[test]
     fn stored_pairing_names_its_format() {

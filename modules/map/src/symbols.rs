@@ -178,7 +178,7 @@ impl SymbolCatalogue {
     }
 }
 
-// [impl->dsn~org-chart~4]
+// [impl->dsn~org-chart~5]
 /// A symbol's SVG drawn in one colour (ADR-0110), for use as a CSS mask over the text
 /// colour: every fill in a colour (the organisation's, a white body) becomes empty; black
 /// fills, lines and text stay. Works on the attribute (`fill="…"`) and the style property
@@ -303,7 +303,7 @@ mod tests {
         assert!(c.check().is_err(), "a symbol's topic must exist");
     }
 
-    // [utest->dsn~org-chart~4]
+    // [utest->dsn~org-chart~5]
     #[test]
     fn one_colour_keeps_lines_and_black_and_empties_coloured_fills() {
         let svg = r##"<svg fill="transparent" stroke="black"><path fill="#fafa00" d="M1"/><rect fill="black"/><circle fill="#FFFFFF"/><text fill="currentColor" style="fill:red;font-size:3px">EL</text><path fill-opacity="0.5"/></svg>"##;

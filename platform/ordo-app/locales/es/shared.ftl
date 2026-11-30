@@ -239,7 +239,6 @@ position-top = nivel superior
 position-missing = Indique un tipo y un nombre.
 position-close = Disolver
 no-position = sin asignar
-no-leader = Dirección: sin cubrir
 leader-label = Dirección
 leader-set = Asignar o transferir la dirección
 uhs-assign = Asignar PMA
@@ -601,6 +600,16 @@ position-action-map-set = Colocar en el mapa
 position-action-map-show = Mostrar en el mapa
 position-more-label = Acciones: { $title }
 position-action-move = Cambiar dependencia
+# The lead on a position's card when nobody leads it (concept of 2026-11-29, A).
+leader-vacant = sin cubrir
+# Under the lead: since when, and how often the lead was handed over. Variables: $at, $n
+position-since = { $n ->
+    [0] desde { $at }
+    [one] desde { $at } · 1 relevo
+   *[other] desde { $at } · { $n } relevos
+}
+position-action-history = Historial
+position-history-label = Historial: { $title }
 position-move-label = Cambiar de quién depende: { $title }
 position-move = Cambiar dependencia
 position-move-hint = Con su mando, sus recursos, sus PMA y todo lo que depende de él. Ni de sí mismo ni de un puesto que dependa de él.

@@ -239,7 +239,6 @@ position-top = top level
 position-missing = Please give a kind and a name.
 position-close = Dissolve
 no-position = not assigned
-no-leader = Lead: not filled
 leader-label = Lead
 leader-set = Set or hand over the lead
 uhs-assign = Assign care unit
@@ -601,6 +600,16 @@ position-action-map-set = Place on the map
 position-action-map-show = Show on the map
 position-more-label = Actions: { $title }
 position-action-move = Place under
+# The lead on a position's card when nobody leads it (concept of 2026-11-29, A).
+leader-vacant = vacant
+# Under the lead: since when, and how often the lead was handed over. Variables: $at, $n
+position-since = { $n ->
+    [0] since { $at }
+    [one] since { $at } · 1 handover
+   *[other] since { $at } · { $n } handovers
+}
+position-action-history = History
+position-history-label = History: { $title }
 position-move-label = Place under another position: { $title }
 position-move = Place under
 position-move-hint = With its lead, units, care units and everything below it. Not under itself or a position below it.

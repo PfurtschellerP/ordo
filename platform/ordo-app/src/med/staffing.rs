@@ -89,7 +89,7 @@ pub fn StaffRequestPanel(
                 };
                 (
                     text::staff_need(r.requested.need),
-                    core::clock(r.at.wall_ms),
+                    core::moment(r.at.wall_ms),
                     state,
                 )
             })
@@ -195,7 +195,7 @@ pub fn StaffRequestsBoard(core: Handle, revision: RwSignal<u64>) -> impl IntoVie
                         };
                         view! {
                             <li class="report-card" data-request=id.clone()>
-                                <p><strong>{label.clone()}</strong> " · " {core::clock(r.at.wall_ms)}</p>
+                                <p><strong>{label.clone()}</strong> " · " <crate::shell::ui::Moment at=r.at.wall_ms /></p>
                                 <form class="form--inline" novalidate on:submit=send>
                                     <div class="field">
                                         <label for=field.clone()>{text::staff_send()}</label>
