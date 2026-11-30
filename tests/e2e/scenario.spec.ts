@@ -165,6 +165,8 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(rows, "item rows").toHaveCount(3);
     const [tag, actions, text] = await Promise.all([".item-row__status", ".item-row__actions", ".item-row__text"].map((c) => rows.first().locator(c).boundingBox()));
     expect(text!.x < tag!.x && tag!.x < actions!.x, "text, then the tag, then the actions at the right").toBe(true);
+    const actionEnds = await rows.locator(".item-row__actions .icon-button").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().right)));
+    expect(new Set(actionEnds).size, `the actions line up, also in a row without a status: ${actionEnds}`).toBe(1);
     await expect(dora.locator("#gallery-status-tag .status-tag"), "a tag in each tone").toHaveCount(4);
     // [itest->dsn~moments~2]
     // ADR-0114: a list across midnight marks each day before its first entry.

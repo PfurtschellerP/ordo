@@ -36,6 +36,9 @@
 9. Triage charts: may ORDO, or an organisation, keep a local copy of the official PRIOR
    chart (BBK, DGKM) and the mSTaRT chart (Berufsfeuerwehr München, LMU) for offline use?
    Neither states a licence; ask the publishers.
+10. Struktur: how should the command structure and its places on the map be edited
+    together? Placing a position in a dialog ([ADR-0117](adr/0117-place-a-position-in-a-dialog.md))
+    is better, but not final (product owner, 2026-11-30); a UI/UX analysis is due.
 
 ## Next steps
 
