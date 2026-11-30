@@ -56,8 +56,8 @@ Where Playwright's WebKit does not run (e.g. Fedora), run its browser server in 
 official container and connect to it; the version must match `package.json`:
 
 ```sh
-docker run -d --rm --name pw-webkit --network host --init mcr.microsoft.com/playwright:v1.65.0-noble \
-  /bin/sh -c "cd /tmp && npx -y playwright@1.65.0 run-server --port 3123 --host 127.0.0.1"
+docker run -d --rm --name pw-webkit --network host --init mcr.microsoft.com/playwright:v1.65.1-noble \
+  /bin/sh -c "cd /tmp && npx -y playwright@1.65.1 run-server --port 3123 --host 127.0.0.1"
 PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3123/ npx playwright test --project=webkit
 ```
 

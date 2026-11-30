@@ -33,9 +33,9 @@ services:
   # An Android tablet: Chromium, driven over the `control` network. It trusts the site's
   # certificate by its key (run.sh passes the hash when connecting).
   tablet-android:
-    image: mcr.microsoft.com/playwright:v1.65.0-noble
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
     init: true
-    command: ["sh", "-c", "cd /tmp && npx -y playwright@1.65.0 run-server --port 3000 --host 0.0.0.0 --unsafe"]
+    command: ["sh", "-c", "cd /tmp && npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0 --unsafe"]
     ports: ["127.0.0.1:${FIELD_ANDROID_PORT:-3201}:3000"]
     networks:
       control:
@@ -45,14 +45,14 @@ services:
   # An iPad: WebKit, which trusts the organisation's certificate authority like a managed
   # device (installed into the system's store).
   tablet-ipad:
-    image: mcr.microsoft.com/playwright:v1.65.0-noble
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
     init: true
     command:
       - sh
       - -c
       - >-
         cp /field/ca.pem /usr/local/share/ca-certificates/ordo-field.crt && update-ca-certificates >/dev/null &&
-        cd /tmp && npx -y playwright@1.65.0 run-server --port 3000 --host 0.0.0.0
+        cd /tmp && npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0
     volumes:
       - ${FIELD_WORK}/tls/ca.pem:/field/ca.pem:ro
     ports: ["127.0.0.1:${FIELD_IPAD_PORT:-3202}:3000"]
