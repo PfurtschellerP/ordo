@@ -1,7 +1,7 @@
 # Dependencies
 
 What ORDO depends on, why, and how well it is maintained. Roadmap item *Dependency
-analysis*; repeated in the architecture sweep before each release. Last done 2026-11-14.
+analysis*; repeated in the architecture sweep before each release. Last done 2026-11-30.
 
 ## How it is checked
 
@@ -22,9 +22,12 @@ analysis*; repeated in the architecture sweep before each release. Last done 202
 
 | Part | Crates (with versions) | Of them duplicates |
 |---|---|---|
-| Server (`ordo-server`) | 399 | 31 names in two versions |
-| Web app (`ordo-app`, WebAssembly) | 236 | 10 names, 6 of them only at build time |
-| Storage worker (`ordo-store`) | 32 | 8 not in the app |
+| Server (`ordo-server`) | 540 | 35 names in two versions |
+| Web app (`ordo-app`, WebAssembly) | 244 | 9 names |
+| Storage worker (`ordo-store`) | 29 | – |
+
+Counted on 2026-11-30 from `cargo tree -e normal` (crates the build links, without those
+only used to build). The server grew by Typst for the handover document (ADR-0089).
 
 Most crates come with a few large building blocks: Leptos (app), axum, sqlx, Cedar, tonic
 and object_store (server). Duplicates come from the ecosystem moving between major
@@ -71,6 +74,22 @@ crates update.
   0.41 and 0.42 are in the tree already, for the rest of Typst. Unmaintained, without
   known vulnerability: bincode 1.3.3 and yaml-rust (via syntect), unsafe-libyaml (Typst's
   `yaml()`), rustybuzz and ttf-parser (Typst's text shaping and fonts).
+
+## Findings of 2026-11-30
+
+* **Typst is in** (ADR-0089, accepted): the handover PDF is made on the server. The
+  advisories noted on 2026-11-21 stand as described there and are listed in `deny.toml`.
+* **Updated the vendored map libraries:** MapLibre GL JS 6.17.0 to 6.19.0 and Terra Draw
+  1.39.0 to 1.40.0 (issue #8). 6.20.0 was three days old, inside the 7-day cooldown; the
+  weekly check will propose it.
+* **Dependabot:** eight pull requests merged at once (Rust image, Caddy, the actions,
+  Playwright 1.65.1, the storage worker, eight crates of the workspace among them Cedar
+  4.15, sqlx 0.9.1 and qrcode 0.15). The remote browser server of the field test runs
+  the same Playwright version as its client.
+* **`curve25519-dalek` 5.1.0** for RUSTSEC-2026-0620, which affects only AVX-512 builds;
+  ORDO is not one.
+* `cargo deny` finds no advisory, unmaintained crate or licence beyond those listed in
+  `deny.toml`; `cargo machete` in CI finds no unused dependency.
 
 ## Direct dependencies
 
@@ -128,6 +147,15 @@ replace it.
 | rusqlite, sqlite-wasm-rs, sqlite-wasm-vfs | SQLite in the browser's private file system (ADR-0034) | 2026-09 – 2026-11 | rusqlite; personal (Spxg) | – |
 | fluent-bundle (fluent-syntax also at build time) | The app's texts as Fluent files (ADR-0096); with them fluent-langneg, intl-memoizer, intl_pluralrules, self_cell, type-map, and unic-langid, which ORDO already had | 2025-05 (commits 2026-09) | Project Fluent (Mozilla) | – (the format's reference implementation); `leptos_i18n` with JSON if Fluent ended |
 
+### Tests only
+
+| Package | For | Maintained by |
+|---|---|---|
+| @playwright/test | The browser scenario in Firefox, Chromium and WebKit (`tests/e2e`) | Microsoft |
+| @axe-core/playwright | The accessibility audit of every rendered page | Deque Systems |
+
+Neither is part of what ORDO ships.
+
 ## Vendored JavaScript and typefaces
 
 Taken from npm with the recorded integrity, licences next to them
@@ -135,10 +163,10 @@ Taken from npm with the recorded integrity, licences next to them
 
 | Package | Vendored | For | Maintained by |
 |---|---|---|---|
-| maplibre-gl | 6.17.0 | Maps (ADR-0006) | MapLibre organisation |
+| maplibre-gl | 6.19.0 | Maps (ADR-0006) | MapLibre organisation |
 | pmtiles | 4.5.0 | Reading map regions | Protomaps |
 | @protomaps/basemaps | 5.7.2 | Map style | Protomaps |
-| terra-draw, its MapLibre adapter | 1.39.0, 1.5.0 | Drawing on the map (ADR-0064) | personal (JamesLMilner), active |
+| terra-draw, its MapLibre adapter | 1.40.0, 1.5.0 | Drawing on the map (ADR-0064) | personal (JamesLMilner), active |
 | Atkinson Hyperlegible Next and Mono (Fontsource) | 5.3.0 | Typefaces of the design tokens | Fontsource |
 
 ## Container images

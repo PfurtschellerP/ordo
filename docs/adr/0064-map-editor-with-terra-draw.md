@@ -61,7 +61,7 @@ does these well.
 * **Events:** unchanged. `map.objectPlaced` with the same object ID replaces the object
   (the latest event counts), and `map.objectRemoved` takes it off. The history stays in
   the incident log.
-* **Library:** Terra Draw 1.39.0 and its MapLibre adapter 1.5.0 (both MIT, by James
+* **Library:** Terra Draw 1.40.0 and its MapLibre adapter 1.5.0 (both MIT, by James
   Milner), vendored from npm into `map/vendor/` like MapLibre (`vendor-map.sh`, integrity
   checked), their UMD builds loaded only when a drawing is reshaped. Its styles are the
   design tokens, read at run time.

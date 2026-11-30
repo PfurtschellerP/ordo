@@ -43,7 +43,7 @@ pub struct Part {
 /// `tools/symbols` and the storage worker's SQLite.
 pub const PARTS: &[Part] = &[
     Part {
-        name: "MapLibre GL JS 6.17.0",
+        name: "MapLibre GL JS 6.19.0",
         used_for: text::notices_used_map,
         copyright: || "© MapLibre contributors; Mapbox; Evan Wallace; Mike Bostock",
         licence: "BSD-3-Clause",
@@ -64,7 +64,7 @@ pub const PARTS: &[Part] = &[
         text: "/map/vendor/basemaps.LICENSE.md",
     },
     Part {
-        name: "Terra Draw 1.39.0, MapLibre adapter 1.5.0",
+        name: "Terra Draw 1.40.0, MapLibre adapter 1.5.0",
         used_for: text::notices_used_map,
         copyright: || "© James Milner",
         licence: "MIT",

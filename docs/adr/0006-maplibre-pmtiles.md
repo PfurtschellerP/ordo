@@ -24,7 +24,7 @@ map (BSD-3), and PMTiles packs a region into one file that a server can serve an
 can keep. maplibre-rs is not ready for production; raster tiles are many files and large.
 First proposed on 2026-11-07, accepted with these details on 2026-11-10:
 
-* **Libraries, vendored:** MapLibre GL JS 6.17.0, PMTiles 4.5.0 and the Protomaps basemap
+* **Libraries, vendored:** MapLibre GL JS 6.19.0, PMTiles 4.5.0 and the Protomaps basemap
   style 5.7.2, all BSD-3, taken from their npm packages (integrity checked) into
   `platform/ordo-app/map/vendor/`; label fonts (Noto Sans, OFL-1.1) from Protomaps'
   basemap assets into `map/glyphs/`. Nothing is loaded from a third-party server at run

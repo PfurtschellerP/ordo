@@ -169,6 +169,12 @@ A release is built only by CI from a version tag (`.github/workflows/release.yml
 - the web app as `ordo-app-<version>.tar.gz`, with provenance and bill of materials;
 - both bills of materials as files of the GitHub release.
 
+The tag must name the version in `Cargo.toml` (`v0.1.0` for `0.1.0`), and `CHANGELOG.md`
+must have a section for it; that section becomes the release notes. Versions before 1.0.0
+and those with a suffix (`-rc.1`) are marked as pre-releases. Started by hand (*Run
+workflow*), the same workflow is a dry run: it builds and smoke-tests both images and the
+web app with its bill of materials, but pushes, signs, attests and publishes nothing.
+
 Before running a release, check that it was built by this repository's release workflow:
 
 ```sh

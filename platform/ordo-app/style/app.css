@@ -91,7 +91,6 @@
     background: var(--ordo-color-surface-raised);
     border-bottom: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
   }
-  .app-header__name { margin: 0; font-weight: var(--ordo-font-weight-bold); font-size: var(--ordo-font-size-5); }
 
   .card {
     container: card / inline-size;
@@ -244,13 +243,6 @@
     border-bottom: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
     vertical-align: middle;
   }
-  /* Many narrow columns (one per category): the columns share the width, cells are
-     tighter and header badges may wrap, so the table fits its card wherever it is shown
-     instead of the card list. */
-  .table--counts { table-layout: fixed; }
-  .table--counts th, .table--counts td { padding-inline: var(--ordo-space-2); }
-  .table--counts thead th:first-child { width: 16%; }
-  .table--counts th .triage { white-space: normal; hyphens: auto; overflow-wrap: break-word; font-size: var(--ordo-font-size-1); }
   .table .number { text-align: center; font-variant-numeric: tabular-nums; }
   .table td.number { font-size: var(--ordo-font-size-4); }
   .table .total { font-weight: var(--ordo-font-weight-bold); }
@@ -312,16 +304,6 @@
   .field { display: grid; gap: var(--ordo-space-2); align-content: start; flex: 1 1 14rem; min-width: 0; }
   .field--small { flex: 0 1 10rem; }
   .field input:not([type="checkbox"], [type="radio"]), .field select { width: 100%; }
-
-  .load-list { list-style: none; margin: 0 0 var(--ordo-space-4); padding: 0; display: grid; gap: var(--ordo-space-2); }
-  .load-list__item {
-    display: grid; grid-template-columns: minmax(8rem, 1fr) auto minmax(6rem, 12rem);
-    gap: var(--ordo-space-3); align-items: center;
-    padding: var(--ordo-space-2) 0; border-bottom: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
-  }
-  .load-list__name { font-weight: var(--ordo-font-weight-bold); }
-  .load-list meter { width: 100%; height: 1rem; }
-  @media (max-width: 40rem) { .load-list__item { grid-template-columns: 1fr auto; } .load-list meter { grid-column: 1 / -1; } }
 
   .notice--warning { background: var(--ordo-color-feedback-warning-surface); color: var(--ordo-color-feedback-warning-text); }
 }
@@ -596,7 +578,6 @@
 
     /* Left-handed use (ADR-0049, ADR-0113): the bar's order mirrored. */
     :root[data-hand="left"] .views { flex-direction: row-reverse; }
-    .search-button__keys { display: none; }
   }
 
   @media (forced-colors: active) {
@@ -606,7 +587,7 @@
 
 /* Lists of cards instead of wide tables: they reflow on any width (A11Y-6). */
 @layer components {
-  .patient-list, .unit-list, .device-list, .incident-list, .roster, .count-list, .count-card__counts, .history, .entries {
+  .patient-list, .unit-list, .device-list, .incident-list, .roster, .count-list, .history, .entries {
     list-style: none; margin: 0; padding: 0;
   }
   .patient-list, .unit-list, .device-list, .incident-list, .count-list { display: grid; gap: var(--ordo-space-3); }
@@ -638,7 +619,6 @@
     color: var(--ordo-color-text-primary);
     font-size: var(--ordo-font-size-2); font-weight: var(--ordo-font-weight-bold);
   }
-  .app-header__user { display: flex; align-items: center; gap: var(--ordo-space-2); margin: 0; }
   .profile-picture { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-2); margin-block: var(--ordo-space-2); }
   .profile-picture .error { flex-basis: 100%; }
   /* All roles of a person in one entry, each with its own way to withdraw it. */
@@ -683,13 +663,6 @@
   .place-tile__fill { justify-self: start; display: inline-flex; align-items: center; gap: var(--ordo-space-1); }
   .place-tile__choices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ordo-space-1); }
   .place-tile__choice { inline-size: 100%; display: inline-flex; align-items: center; gap: var(--ordo-space-2); color: var(--ordo-color-text-primary); }
-  .place-plan__waiting-patient {
-    display: inline-flex; align-items: center; gap: var(--ordo-space-2);
-    min-block-size: var(--ordo-size-touch-target); padding-inline: var(--ordo-space-3);
-    color: var(--ordo-color-text-primary); text-decoration: none;
-    border: var(--ordo-size-border-thick) solid var(--ordo-color-border-strong); border-radius: var(--ordo-radius-medium);
-  }
-  .place-plan__waiting-patient:hover, .place-plan__waiting-patient[aria-current] { border-color: var(--ordo-color-text-link); }
   .patient-card__place { font-weight: var(--ordo-font-weight-bold); color: var(--ordo-color-text-primary); }
   .unit-list, .device-list { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); }
   .patient-card {
@@ -708,13 +681,13 @@
   .patient-card__name { font-weight: var(--ordo-font-weight-bold); }
   .patient-card__meta { color: var(--ordo-color-text-secondary); }
 
-  .unit-card, .device-card, .incident-card, .count-card, .transport-card, .order-card, .hospital-card {
+  .unit-card, .device-card, .incident-card, .transport-card, .order-card, .hospital-card {
     display: grid; gap: var(--ordo-space-2); align-content: start; padding: var(--ordo-space-3) var(--ordo-space-4);
     background: var(--ordo-color-surface-default);
     border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong);
     border-radius: var(--ordo-radius-medium);
   }
-  .unit-card, .device-card, .incident-card, .count-card, .transport-card, .order-card, .hospital-card { grid-template-columns: minmax(0, 1fr); }
+  .unit-card, .device-card, .incident-card, .transport-card, .order-card, .hospital-card { grid-template-columns: minmax(0, 1fr); }
   .transport-list, .order-list, .hospital-list, .free-units { display: grid; gap: var(--ordo-space-3); margin: 0; padding: 0; list-style: none; }
   .transport-card h3, .hospital-card h3 { margin: 0; font-size: var(--ordo-font-size-4); }
   .transport-card p, .order-card p, .hospital-card p { margin: 0; }
@@ -734,15 +707,12 @@
   .incident-card .button { justify-self: start; }
   .incident-card__state { font-weight: var(--ordo-font-weight-bold); }
   .unit-card select { width: 100%; }
-  .unit-card h3, .device-card h3, .count-card h3 { margin: 0; font-size: var(--ordo-font-size-4); }
-  .unit-card p, .device-card p, .count-card p { margin: 0; }
+  .unit-card h3, .device-card h3 { margin: 0; font-size: var(--ordo-font-size-4); }
+  .unit-card p, .device-card p { margin: 0; }
   .device-card__action { justify-self: start; }
   .device-card__confirm { display: grid; gap: var(--ordo-space-2); }
   .device-card__buttons { display: flex; flex-wrap: wrap; gap: var(--ordo-space-2); }
   .unit-card__details { color: var(--ordo-color-text-secondary); }
-  .count-card__counts { display: flex; flex-wrap: wrap; gap: var(--ordo-space-2) var(--ordo-space-4); }
-  .count-card__counts li { display: inline-flex; align-items: center; gap: var(--ordo-space-2); }
-  .count-card__n { font-size: var(--ordo-font-size-4); font-weight: var(--ordo-font-weight-bold); font-variant-numeric: tabular-nums; }
 }
 
 /* Master–detail: list and record side by side on wide screens; on narrow screens the
@@ -773,7 +743,6 @@
   /* Not sticky: a bar over the page would hide focused controls (WCAG 2.4.11). */
   .record__header { border-block-end: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   .record__title { font-family: var(--ordo-font-family-mono); }
-  .record__badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-3); }
   .record__facts, .record__where {
     display: flex; flex-wrap: wrap; gap: var(--ordo-space-1) var(--ordo-space-4); margin: 0;
   }
@@ -1004,7 +973,7 @@
   .record__index summary { font-weight: var(--ordo-font-weight-bold); }
   .record__body { display: grid; gap: var(--ordo-space-5); border: 0; margin: 0; padding: 0; min-inline-size: 0; }
   /* Read only (UHS-10): nothing to start editing with; the notice above says why. */
-  .record__body:disabled :is(button, form, select, input, textarea, label.button, .photo-actions) { display: none; }
+  .record__body:disabled :is(button, form, select, input, textarea, label.button) { display: none; }
   .record__section { display: grid; gap: var(--ordo-space-3); padding-top: var(--ordo-space-4); border-top: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
   /* Never wider than the card on phones: wide fields (date and time) shrink with it. */
   .record__section, .record__section .form { grid-template-columns: minmax(0, 1fr); }
@@ -1157,7 +1126,6 @@
   .strength-on-scene p, .strength-on-scene ul { margin: 0; }
   .strength-on-scene__groups { display: grid; gap: var(--ordo-space-3); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
   .strength-on-scene ul, .crew-list { padding-inline-start: var(--ordo-space-5); }
-  .unit-card__crew-panel[hidden] { display: none; }
   .unit-card--released { border-style: dashed; }
   /* The incident's people (ADR-0076) as rows (ADR-0102): name, duty, then qualifications
      and roles as chips that wrap; editing, the next step and "⋯" at the right, below on
@@ -1194,7 +1162,6 @@
   .assigned-elsewhere { display: grid; gap: var(--ordo-space-2); }
   .assigned-elsewhere p { margin: 0; }
   .add-unit { margin-block-start: var(--ordo-space-4); }
-  .load-list__details, .load-list__location, .load-list__staff { grid-column: 1 / -1; }
   /* Tasks (TASK-1…4): due follow-ups say so in words and with a sign, not by colour alone. */
   .tasks-panel { margin-block-end: var(--ordo-space-4); }
   .task-list { display: grid; gap: var(--ordo-space-2); margin: 0; padding: 0; list-style: none; }
@@ -1245,10 +1212,6 @@
   .report-list { display: grid; gap: var(--ordo-space-3); margin: 0 0 var(--ordo-space-4); padding: 0; list-style: none; }
   .report-card { display: grid; gap: var(--ordo-space-2); padding: var(--ordo-space-3); border: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); border-radius: var(--ordo-radius-medium); background: var(--ordo-color-surface-default); }
   .report-card p, .report-card ul { margin: 0; }
-  .report-card--patient { border-inline-start-width: var(--ordo-size-border-thick); }
-  .report-card__kind { display: inline-flex; align-items: center; gap: var(--ordo-space-1); font-weight: var(--ordo-font-weight-bold); }
-  .report-card__units { padding-inline-start: var(--ordo-space-4); }
-  .report-card__taken { font-weight: var(--ordo-font-weight-bold); }
   .place-map .situation__map { block-size: min(40vh, 16rem); }
   /* A guest's one-time code (ADR-0077): the link breaks anywhere on small screens. */
   .guest-pass__link { overflow-wrap: anywhere; }
@@ -1310,7 +1273,6 @@
   .tile__figure { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ordo-space-2); }
   .tile__figure--stacked { flex-direction: column; align-items: flex-start; gap: 0; }
   .tile__number { font-size: var(--ordo-font-size-6); font-weight: var(--ordo-font-weight-bold); line-height: var(--ordo-font-line-height-heading); }
-  .tile__number--small { font-size: var(--ordo-font-size-5); }
   .tile__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ordo-space-4); }
   .tile__list { list-style: none; margin: 0; padding: 0; display: grid; }
   .tile__task { display: flex; align-items: center; gap: var(--ordo-space-3); padding-block: var(--ordo-space-2); border-top: var(--ordo-size-border-thin) solid var(--ordo-color-border-strong); }
@@ -1738,7 +1700,6 @@
   .map-object__row { display: flex; align-items: center; gap: var(--ordo-space-2); }
   .map-object__name { flex: 1 1 auto; min-inline-size: 0; }
   .map-object__actions { display: flex; flex: none; gap: var(--ordo-space-1); }
-  .map-objects__undo p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-2); margin: 0 0 var(--ordo-space-2); }
 
   /* The icon rules: a repeated row action is its icon, with its word where the row is wide
      enough, its full name as accessible name and as a tooltip on hover and keyboard focus. */
@@ -1859,9 +1820,6 @@
   /* MapLibre's own controls: touch targets of the design system (UX-2). */
   .situation__map .maplibregl-ctrl-group button { inline-size: var(--ordo-size-touch-target); block-size: var(--ordo-size-touch-target); }
   .situation__map .maplibregl-ctrl-attrib { font-size: var(--ordo-font-size-1); }
-  .load-list__details-panel[hidden] { display: none; }
-  .load-list__details-panel { display: grid; gap: var(--ordo-space-2); padding-block: var(--ordo-space-2); }
-  .load-list__details-panel h4 { margin: 0; }
   .record__discharged { margin: 0; }
 
   .editor { padding: var(--ordo-space-4); background: var(--ordo-color-surface-sunken); border: var(--ordo-size-border-thick) solid var(--ordo-color-border-strong); border-radius: var(--ordo-radius-medium); }

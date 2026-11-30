@@ -7,18 +7,18 @@
 # version below, then review the diff.
 set -eu
 cd "$(dirname "$0")/map"
-MAPLIBRE=6.17.0
+MAPLIBRE=6.19.0
 PMTILES=4.5.0
 BASEMAPS=5.7.2
 # Reshaping drawings on the map editor page (ADR-0064).
-TERRA_DRAW=1.39.0
+TERRA_DRAW=1.40.0
 TERRA_DRAW_MAPLIBRE=1.5.0
 ASSETS=028c18f713baecad011301ff7a69acc39bcc2ae7
 # Licence files of PMTiles and the basemap (not in their npm packages).
 PMTILES_REPO=aec8fa1341222fdddb3318e9ffa8e18e19b312f7
 BASEMAPS_REPO=42ffaaa4a85a41bfcb23e43cc0f5b492a5eca123
 # Terra Draw's licence, at the commit of its tag terra-draw@$TERRA_DRAW (covers the adapter).
-TERRA_DRAW_REPO=4a8cfa2ef2dece2284dd06aa71ed0023d84a5cfb
+TERRA_DRAW_REPO=a598ae63393eceb5b31f88aeee7000bdf0f55f60
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

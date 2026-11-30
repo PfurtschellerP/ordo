@@ -3736,7 +3736,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-acceptance"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-command",
  "ordo-contracts",
@@ -3753,7 +3753,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-app"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "fluent-bundle",
@@ -3786,7 +3786,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-command"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -3796,7 +3796,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-contracts"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ciborium",
  "serde",
@@ -3804,7 +3804,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ciborium",
  "serde",
@@ -3814,7 +3814,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-crypto"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "blake3",
  "chacha20poly1305",
@@ -3828,7 +3828,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-helpers"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -3838,7 +3838,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-load"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "getrandom 0.4.3",
@@ -3860,7 +3860,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-map"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -3870,7 +3870,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-med-handover"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-contracts",
  "ordo-core",
@@ -3888,7 +3888,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-med-patients"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ciborium",
  "ordo-contracts",
@@ -3904,7 +3904,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-profiles"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "reqwest",
  "rustls",
@@ -3918,7 +3918,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-reports"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -3928,7 +3928,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-server"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -3971,7 +3971,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-sync"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-crypto",
@@ -3983,7 +3983,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-tasks"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -3994,7 +3994,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-tokens"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4004,7 +4004,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-units"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ordo-core",
  "ordo-sync",

@@ -8,9 +8,13 @@ name: Release
 # - the web app as an archive, with provenance and bill of materials;
 # - both bills of materials and the archive attached to a GitHub release.
 # How operators verify a release: docs/architecture/07-deployment-view.md, 7.6.
+#
+# Started by hand (workflow_dispatch) it is a dry run: everything is built and checked the
+# same way, but nothing is pushed, signed, attested or published.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,6 +28,29 @@ env:
   CYCLONEDX_VERSION: 0.5.10
 
 jobs:
+  # The tag names the version in Cargo.toml, and CHANGELOG.md has a section for it.
+  version:
+    name: Version, tag and changelog agree
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: check
+        env:
+          REF: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ] && [ "$REF" != "v$version" ]; then
+            echo "::error::tag $REF does not name the version $version in Cargo.toml"; exit 1
+          fi
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          echo "Version $version ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
+
   # One image per architecture (OPS-5), each built natively (no emulation), smoke-tested
   # and pushed by digest; the job below joins them into one multi-architecture image.
   image-build:
@@ -35,6 +62,7 @@ jobs:
             runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
+    needs: version
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -48,6 +76,7 @@ jobs:
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -56,7 +85,25 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ steps.name.outputs.image }}
+      # A dry run builds the same image into the runner's Docker and tests it there.
+      - name: Build without pushing (dry run)
+        if: github.event_name != 'push'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Containerfile
+          platforms: linux/${{ matrix.arch }}
+          build-args: ORDO_COMMIT=${{ github.sha }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ordo:dry-run
+          load: true
+          provenance: false
+          sbom: false
+      - name: Smoke test (dry run)
+        if: github.event_name != 'push'
+        run: tests/container/smoke.sh ordo:dry-run | tee -a "$GITHUB_STEP_SUMMARY"
       - id: push
+        if: github.event_name == 'push'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -70,6 +117,7 @@ jobs:
           provenance: false
           sbom: false
       - name: Smoke test of the pushed image
+        if: github.event_name == 'push'
         env:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.push.outputs.digest }}
@@ -77,12 +125,14 @@ jobs:
           docker pull "$IMAGE@$DIGEST"
           tests/container/smoke.sh "$IMAGE@$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remember the digest
+        if: github.event_name == 'push'
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
         with:
           name: digests-${{ matrix.arch }}
           path: ${{ runner.temp }}/digests/*
@@ -91,6 +141,7 @@ jobs:
   image:
     name: Server image (multi-architecture, signed, with provenance and bill of materials)
     needs: image-build
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -173,6 +224,7 @@ jobs:
 
   webapp:
     name: Web app archive (with provenance and bill of materials)
+    needs: version
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -200,10 +252,10 @@ jobs:
         run: trunk build --release
       - name: Archive
         env:
-          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           mkdir -p "$RUNNER_TEMP/release"
-          tar -C platform/ordo-app/dist -czf "$RUNNER_TEMP/release/ordo-app-$TAG.tar.gz" .
+          tar -C platform/ordo-app/dist -czf "$RUNNER_TEMP/release/ordo-app-v$VERSION.tar.gz" .
       - name: Bill of materials of the web app
         run: |
           cargo install --locked "cargo-cyclonedx@$CYCLONEDX_VERSION"
@@ -211,9 +263,11 @@ jobs:
           python3 tests/sbom/check_sbom.py platform/ordo-app/ordo-app.cdx.json ordo-app leptos ed25519-dalek
           cp platform/ordo-app/ordo-app.cdx.json "$RUNNER_TEMP/release/"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: github.event_name == 'push'
         with:
           subject-path: ${{ runner.temp }}/release/ordo-app-*.tar.gz
       - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        if: github.event_name == 'push'
         with:
           subject-path: ${{ runner.temp }}/release/ordo-app-*.tar.gz
           sbom-path: platform/ordo-app/ordo-app.cdx.json
@@ -224,11 +278,17 @@ jobs:
 
   publish:
     name: GitHub release
-    needs: [image, webapp]
+    needs: [version, image, webapp]
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: release
@@ -238,6 +298,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --title "ORDO $TAG"
+          # The notes are the version's section of CHANGELOG.md; before 1.0.0, and for a
+          # version with a suffix (-rc.1), the release is marked as a pre-release.
+          awk -v v="$VERSION" '/^## \[/{on = index($0, "[" v "]") > 0; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          pre=""
+          case "$VERSION" in 0.*|*-*) pre="--prerelease" ;; esac
+          # shellcheck disable=SC2086 # $pre is one flag or none
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag $pre \
+            --notes-file "$RUNNER_TEMP/notes.md" --title "ORDO $TAG"

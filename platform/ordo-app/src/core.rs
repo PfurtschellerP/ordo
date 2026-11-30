@@ -24,8 +24,6 @@ use ordo_sync::message::{
 use ordo_sync::{AppliedEvent, EventKind, Replica, ReplicaState};
 use ordo_units::{self as units, StatusChanged, UnitAdded, UnitRegister};
 use serde::{Deserialize, Serialize};
-#[allow(unused_imports)]
-use wasm_bindgen::JsCast as _;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{BinaryType, CloseEvent, MessageEvent, WebSocket};

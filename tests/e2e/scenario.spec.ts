@@ -238,7 +238,9 @@ test("ORDO in the browser", async ({ browser }) => {
     // … and once paired, under Administration – Info, for everyone.
     await openWorkspace(dora, "Info");
     await expect(dora.locator("#info-app"), "the app's version").toContainText("Protokolle: Abgleich");
-    await expect(dora.locator("#info-server"), "the server's, asked from it").toContainText(/0\.0\.0, (Build|lokaler Build)/);
+    // The version the workspace builds, from Cargo.toml.
+    const version = /^version = "(.+)"$/m.exec(fs.readFileSync(path.join(__dirname, "..", "..", "Cargo.toml"), "utf8"))![1];
+    await expect(dora.locator("#info-server"), "the server's, asked from it").toContainText(new RegExp(`${version.replace(/\./g, "\\.")}, (Build|lokaler Build)`));
     await expect(dora.locator(".notices__source"), "with the source code of this build").toHaveAttribute("href", /^https:\/\/github\.com\/PfurtschellerP\/ordo/);
     await audit(dora, "Info");
     await openWorkspace(dora, "Zugriff");
