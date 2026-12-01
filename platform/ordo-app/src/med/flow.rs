@@ -123,14 +123,6 @@ pub(crate) fn stations(
                     Vec::new(),
                 ));
             }
-            Stay::Moved { to, .. } => {
-                holder = Holder::Uhs(to.clone());
-                out.push(station(
-                    &holder,
-                    edge(text::flow_moved().to_owned(), *at),
-                    Vec::new(),
-                ));
-            }
             Stay::HandedOver { to, .. } => pending = Some((*at, to.clone())),
             Stay::Taken { from, to } if from == to => {
                 if let Some(last) = out.last_mut() {

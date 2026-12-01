@@ -138,15 +138,6 @@ fn learn_shared(e: &AppliedEvent, c: &mut Names) {
                 c.set("task", p.task, name);
             }
         }
-        ordo_reports::RECORDED => {
-            if let Some(p) = decode::<ordo_reports::Recorded>(e) {
-                c.set(
-                    "report",
-                    p.report.clone(),
-                    crate::shared::reports::label(&p),
-                );
-            }
-        }
         ordo_map::PLACED => {
             if let Some(p) = decode::<ordo_map::ObjectPlaced>(e) {
                 c.set("object", p.object, p.label);
@@ -221,7 +212,7 @@ const DESCRIBE: &[(&str, Describe)] = &[
             text::log_crew(&p.unit, p.members.len()).into()
         })
     }),
-    // [impl->dsn~reports~4]
+    // [impl->dsn~reports~5]
     (ordo_tasks::GIVEN, |e, c, name| {
         Some({
             let p = decode::<ordo_tasks::TaskGiven>(e)?;
@@ -255,25 +246,6 @@ const DESCRIBE: &[(&str, Describe)] = &[
         Some({
             let p = decode::<ordo_tasks::PatientRegistered>(e)?;
             text::log_report_patient(c.get("task", &p.task), &p.unit).into()
-        })
-    }),
-    // [impl->dsn~reports~4]
-    (ordo_reports::RECORDED, |e, _, _| {
-        Some({
-            let p = decode::<ordo_reports::Recorded>(e)?;
-            text::log_report_recorded(&p).into()
-        })
-    }),
-    (ordo_reports::CLOSED, |e, c, _| {
-        Some({
-            let p = decode::<ordo_reports::Closed>(e)?;
-            text::log_report_closed(c.get("report", &p.report)).into()
-        })
-    }),
-    (ordo_reports::PATIENT_REGISTERED, |e, c, _| {
-        Some({
-            let p = decode::<ordo_reports::PatientRegistered>(e)?;
-            text::log_report_patient(c.get("report", &p.report), &p.unit).into()
         })
     }),
     (ordo_tasks::UPDATED, |e, c, _| {
@@ -515,7 +487,6 @@ mod tests {
             ordo_command::kinds::ALL,
             ordo_helpers::kinds::ALL,
             ordo_map::kinds::ALL,
-            ordo_reports::kinds::ALL,
             ordo_tasks::kinds::ALL,
             ordo_units::kinds::ALL,
             ordo_med_patients::kinds::ALL,

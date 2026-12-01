@@ -512,7 +512,6 @@ pub(crate) fn first_holder(patient: &Patient) -> Holder {
         .stay
         .iter()
         .find_map(|s| match &s.change {
-            Stay::Moved { from, .. } => Some(Holder::Uhs(from.clone())),
             Stay::Taken { from, .. } => Some(from.clone()),
             _ => None,
         })
@@ -528,9 +527,6 @@ pub(crate) fn stay_words(core: Handle, patient: &Patient, i: usize, entry: &Stay
     match &entry.change {
         Stay::Admitted if i == 0 => text::way_registered(name(&first_holder(patient))),
         Stay::Admitted => text::readmitted_step().to_owned(),
-        Stay::Moved { from, to } => {
-            text::moved(core::uhs_name(core, from), core::uhs_name(core, to))
-        }
         Stay::Discharged { outcome, .. } => text::discharged_as(*outcome),
         Stay::HandedOver { to: Some(to), .. } => text::handover_to(name(to)),
         Stay::HandedOver { to: None, .. } => text::handover_quick_step().to_owned(),

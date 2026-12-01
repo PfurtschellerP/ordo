@@ -292,7 +292,6 @@ mod tests {
             capacity: 5,
         };
         let registered = Registered {
-            report: None,
             unit: None,
             task: None,
             tag: "DE-0045".into(),

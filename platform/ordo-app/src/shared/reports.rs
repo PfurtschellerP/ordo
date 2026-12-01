@@ -1,32 +1,8 @@
 //! Reports (REP-1…5, ADR-0081): what reaches the incident command is an Auftrag of its own
-//! ([`crate::shared::tasks`]). This module keeps what the Aufträge and the crews share: the reports
-//! of incidents recorded before ADR-0081 (module `reports`, ADR-0075), the link for the
-//! device's maps app, and the patient Auftrag handed to the registration.
+//! ([`crate::shared::tasks`]). This module keeps what the Aufträge and the crews share: the
+//! link for the device's maps app, and the patient Auftrag handed to the registration.
 
 use leptos::prelude::*;
-use ordo_reports::{Recorded, ReportKind, ReportList};
-
-use crate::core::Handle;
-use crate::shared::text;
-
-/// The incident's reports of the module `reports` (ADR-0075), computed from the shared
-/// events.
-pub fn list(core: Handle) -> ReportList {
-    core.with_value(|c| ReportList::from_events(&c.events(ordo_reports::COMPARTMENT)))
-}
-
-/// The kind of an Auftrag for a report's kind.
-pub fn task_kind(kind: ReportKind) -> ordo_tasks::TaskKind {
-    match kind {
-        ReportKind::Event => ordo_tasks::TaskKind::Event,
-        ReportKind::Patient => ordo_tasks::TaskKind::Patient,
-    }
-}
-
-/// A report in a few words, e.g. "Patient: Bühne Nord", for lists and the map.
-pub fn label(r: &Recorded) -> String {
-    text::task_label(task_kind(r.kind), &r.place)
-}
 
 /// A `geo:` URI (RFC 5870) that opens the device's maps app at a point.
 pub fn geo_uri([lon, lat]: [f64; 2]) -> String {
@@ -84,7 +60,7 @@ pub fn take_pending_case() -> Option<Case> {
     PENDING_CASE.with_borrow_mut(Option::take)
 }
 
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// The UHS to offer first for a unit's patient: one under the unit's position in the command
 /// structure, else under the nearest position above it.
 pub fn unit_uhs(structure: &ordo_command::CommandStructure, unit: &str) -> Option<String> {
@@ -103,7 +79,7 @@ pub fn unit_uhs(structure: &ordo_command::CommandStructure, unit: &str) -> Optio
 mod tests {
     use super::*;
 
-    // [utest->dsn~reports~4]
+    // [utest->dsn~reports~5]
     #[test]
     fn a_geo_uri_names_latitude_first() {
         assert_eq!(geo_uri([8.2473, 49.9929]), "geo:49.992900,8.247300");

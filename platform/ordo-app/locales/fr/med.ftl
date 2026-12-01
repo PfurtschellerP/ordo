@@ -253,11 +253,6 @@ document-order = Reprendre dans la documentation
 document-order-label = { document-order } : { $what }
 transports-count = Transports : { $open } ouverts, { $planned } prévus
 
-## Patient pathway (PAT-5).
-# "Moved: Patient collection point north → Treatment area"
-moved = Déplacé : { $from } → { $to }
-patient-moved = { $tag } déplacé vers { $to }
-
 ## Triage references (PAT-11, ADR-0045).
 triage-with-label = Tri selon
 triage-with-none = non indiqué
@@ -356,7 +351,6 @@ flow-taken-back = Transmission reprise à { $time }
 flow-transport = Transport : { $line } · { $status }
 flow-handover = Transmission
 flow-handover-open = Transmission en attente
-flow-moved = Déplacé
 flow-outside = Hors ORDO
 flow-quick-receiver = Qui scanne le code QR
 flow-not-taken = Pas encore pris en charge

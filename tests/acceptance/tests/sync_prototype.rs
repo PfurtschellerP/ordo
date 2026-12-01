@@ -28,7 +28,6 @@ fn clinical(world: &mut World, user: &str, event_type: &str, payload: &[u8]) {
 
 fn register(world: &mut World, user: &str, tag: &str, category: TriageCategory) {
     let payload = Registered {
-        report: None,
         unit: None,
         task: None,
         tag: tag.into(),
@@ -751,7 +750,6 @@ fn several_uhs_and_units_in_one_incident() {
         ("DE-0044", Minor, "uhs-b"),
     ] {
         let payload = Registered {
-            report: None,
             unit: None,
             task: None,
             tag: tag.into(),

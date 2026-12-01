@@ -2574,7 +2574,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await openView(ben, "Einsatzmittel"); // the next step checks that units disappear when locked
   });
 
-  // [itest->dsn~reports~4]
+  // [itest->dsn~reports~5]
   await test.step("reports: a patient case is assigned, placed on the map and taken over by the crew", async () => {
     // A medical team with Petra, a physician, on its crew: she moves there from the UHS.
     // Physicians work at every UHS (ADR-0056), so she registers the patient she takes over;

@@ -42,8 +42,6 @@ pub enum ObjectKind {
     Position,
     /// Something drawn (MAP-4).
     Drawing,
-    /// The place of a report (`reference`: its ID; REP-4). Since schema version 2.
-    Report,
     /// A tactical symbol of the profile placed on its own (`reference`: the symbol's ID;
     /// MAP-10); several of one symbol each have an ID of their own. Since schema version 3.
     Symbol,
@@ -62,7 +60,6 @@ impl ObjectKind {
             Self::Uhs => format!("uhs:{reference}"),
             Self::Position => format!("position:{reference}"),
             Self::Drawing => format!("drawing:{reference}"),
-            Self::Report => format!("report:{reference}"),
             Self::Symbol => format!("symbol:{reference}"),
             Self::Task => format!("task:{reference}"),
         }

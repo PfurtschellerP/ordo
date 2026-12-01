@@ -718,7 +718,7 @@ fn schedule_reconnect(core: Handle, revision: RwSignal<u64>) {
     }
 }
 
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// Registers a patient: stored locally at once, sent when connected. From a patient
 /// Auftrag (`case`: the Auftrag and the unit whose crew takes the patient over, REP-3) the
 /// record names it, and the incident command learns that it has a patient, without tag or
@@ -736,7 +736,6 @@ pub fn register(
         category,
         uhs: holder.uhs().unwrap_or_default().to_owned(),
         algorithm: triage_algorithm(),
-        report: None,
         unit: holder.unit().map(str::to_owned),
         task: case.map(|(task, _)| task.to_owned()),
     }
@@ -800,22 +799,6 @@ pub fn set_guest_access(core: Handle, guest: UserId, until: u64) {
             ));
         }
     });
-}
-
-/// Closes a report of an incident recorded before ADR-0081 that no task names (REP-5).
-pub fn close_report(core: Handle, revision: RwSignal<u64>, report: &str) -> Result<(), String> {
-    let payload = ordo_reports::Closed {
-        report: report.to_owned(),
-    }
-    .encode()
-    .map_err(|e| e.to_string())?;
-    record(
-        core,
-        revision,
-        ordo_reports::kinds::CLOSED,
-        &payload,
-        text::report_closed().to_owned(),
-    )
 }
 
 /// Sets (or, with `None`, removes) a patient's transport priority.

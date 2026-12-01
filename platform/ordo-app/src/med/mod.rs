@@ -143,7 +143,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
                 view! { <places::PlacesAtGlance core revision /> }.into_any(),
             )]
         }
-        // [impl->dsn~reports~4]
+        // [impl->dsn~reports~5]
         ("command.lead", "dispatch") => {
             vec![(
                 30,

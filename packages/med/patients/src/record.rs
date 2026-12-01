@@ -705,10 +705,10 @@ pub struct Photo {
     pub id: String,
     /// Media type of `data`.
     pub media_type: String,
-    /// The photo inside the event: the preview, or the whole photo of older events.
+    /// The preview inside the event.
     pub data: Vec<u8>,
-    /// The full photo as an attachment, if any.
-    pub full: Option<AttachmentRef>,
+    /// The full photo, an attachment.
+    pub full: AttachmentRef,
     /// When it was attached.
     pub at: Hlc,
     /// Who attached it.
@@ -807,7 +807,7 @@ impl Records {
                                 id,
                                 media_type: photo.preview_type,
                                 data: photo.preview,
-                                full: Some(photo.photo),
+                                full: photo.photo,
                                 at,
                                 by: by.clone(),
                             });
@@ -1372,7 +1372,7 @@ mod tests {
             .and_then(Record::photo)
             .expect("photo");
         assert_eq!(photo.data.len(), 1000, "the preview");
-        assert_eq!(photo.full.as_ref().map(|f| f.size), Some(200_000));
+        assert_eq!(photo.full.size, 200_000);
     }
 
     // [utest->dsn~patient-photo~3]

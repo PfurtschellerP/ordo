@@ -108,10 +108,6 @@ pub struct TaskGiven {
     /// When to follow up (Unix time in milliseconds), if wanted (TASK-4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_up: Option<u64>,
-    /// The report of the module `reports` the task is about, if any (REP-2, ADR-0075; an
-    /// incident recorded before ADR-0081).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub report: Option<String>,
     /// The person it is for (an account), e.g. sent to a UHS (UHS-15). Since schema 3.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub person: Option<String>,
@@ -128,10 +124,6 @@ pub struct TaskGiven {
         skip_serializing_if = "Option::is_none"
     )]
     pub received_at: Option<u64>,
-    /// The Auftrag this one sends a further unit to, for the same place and pin (REP-2).
-    /// Since schema 3.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub follows: Option<String>,
 }
 
 /// A task that can't be given.
@@ -416,11 +408,6 @@ impl Task {
         }
     }
 
-    /// The Auftrag whose pin it shows: the first one of a linked group (REP-2).
-    pub fn pin_task(&self) -> &str {
-        self.given.follows.as_deref().unwrap_or(&self.given.task)
-    }
-
     /// Whether `user` (an account) is the person it is for.
     pub fn is_for(&self, user: &str) -> bool {
         self.given
@@ -575,18 +562,6 @@ impl TaskList {
         open
     }
 
-    // [impl->dsn~reports~4]
-    /// Every task about a report, open or not, oldest first.
-    pub fn of_report(&self, report: &str) -> Vec<&Task> {
-        let mut list: Vec<&Task> = self
-            .tasks
-            .values()
-            .filter(|t| t.given.report.as_deref() == Some(report))
-            .collect();
-        list.sort_by_key(|t| t.given_at());
-        list
-    }
-
     /// The open tasks on which `unit` still works, oldest first.
     pub fn of_unit(&self, unit: &str) -> Vec<&Task> {
         let mut list: Vec<&Task> = self
@@ -609,12 +584,9 @@ impl TaskList {
         list
     }
 
-    /// Whether the pin of `task` (the first of a linked group) is still needed: one of its
-    /// Aufträge is open (REP-4, REP-5).
+    /// Whether the pin of `task` is still needed: the Auftrag is open (REP-4, REP-5).
     pub fn pin_needed(&self, task: &str) -> bool {
-        self.tasks
-            .values()
-            .any(|t| t.status.is_open() && t.pin_task() == task)
+        self.tasks.get(task).is_some_and(|t| t.status.is_open())
     }
 }
 
@@ -871,14 +843,13 @@ mod tests {
         de.check().unwrap();
     }
 
-    fn report(n: u64, id: &str, follows: Option<&str>) -> AppliedEvent {
+    fn report(n: u64, id: &str) -> AppliedEvent {
         let t = TaskGiven {
             task: id.into(),
             kind: Some(TaskKind::Patient),
             place: Some("Bühne Nord".into()),
             text: "Person liegt am Boden".into(),
             received_at: Some(900),
-            follows: follows.map(Into::into),
             ..TaskGiven::default()
         };
         event(n, "ben", GIVEN, t.encode().unwrap())
@@ -901,11 +872,11 @@ mod tests {
     }
 
     // [utest->dsn~tasks~9]
-    // [utest->dsn~reports~4]
+    // [utest->dsn~reports~5]
     #[test]
     fn several_units_work_on_one_auftrag_and_the_last_one_done_ends_it() {
         let mut events = vec![
-            report(1, "r1", None),
+            report(1, "r1"),
             added(2, "r1", "RTW 1"),
             added(3, "r1", "RTW 2"),
             added(4, "r1", "RTW 1"), // already on it: not twice
@@ -950,7 +921,7 @@ mod tests {
     #[test]
     fn cancelling_the_auftrag_ends_every_units_part() {
         let events = vec![
-            report(1, "r1", None),
+            report(1, "r1"),
             added(2, "r1", "RTW 1"),
             added(3, "r1", "RTW 2"),
             unit_step(4, "r1", "RTW 1", TaskStatus::InProgress),
@@ -965,11 +936,11 @@ mod tests {
     }
 
     // [utest->dsn~tasks~9]
-    // [utest->dsn~reports~4]
+    // [utest->dsn~reports~5]
     #[test]
     fn version_1_names_the_one_unit_before_it_starts() {
         let mut events = vec![
-            report(1, "r1", None),
+            report(1, "r1"),
             assigned(2, "r1", "RTW 1"),
             assigned(3, "r1", "RTW 2"), // changed before it started: counts
             update(4, "r1", Some(TaskStatus::InProgress), None),
@@ -989,29 +960,6 @@ mod tests {
             "the whole Auftrag's step is its unit's too"
         );
         assert_eq!(list.of_unit("RTW 2").len(), 1);
-    }
-
-    // [utest->dsn~reports~4]
-    #[test]
-    fn a_linked_auftrag_shares_the_pin_until_all_of_them_end() {
-        let patient = PatientRegistered {
-            task: "r2".into(),
-            unit: "RTW 2".into(),
-        };
-        let mut events = vec![
-            report(1, "r1", None),
-            assigned(2, "r1", "RTW 1"),
-            report(3, "r2", Some("r1")),
-            assigned(4, "r2", "RTW 2"),
-            update(5, "r1", Some(TaskStatus::Done), None),
-            event(6, "anna", PATIENT_REGISTERED, patient.encode().unwrap()),
-        ];
-        let list = TaskList::from_events(&events);
-        assert_eq!(list.tasks["r2"].pin_task(), "r1");
-        assert!(list.pin_needed("r1"), "r2 is still open");
-        assert_eq!(list.tasks["r2"].patients[0].unit, "RTW 2");
-        events.push(update(7, "r2", Some(TaskStatus::Done), None));
-        assert!(!TaskList::from_events(&events).pin_needed("r1"));
     }
 
     // [utest->dsn~tasks~9]

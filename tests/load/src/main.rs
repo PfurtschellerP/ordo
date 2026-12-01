@@ -423,7 +423,6 @@ async fn fill(w: &mut Writer, o: &Options) -> Result<(), Error> {
             med::REGISTERED,
             med::REGISTERED_SCHEMA,
             &med::Registered {
-                report: None,
                 unit: None,
                 task: None,
                 tag: tag.clone(),

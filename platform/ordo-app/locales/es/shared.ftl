@@ -140,7 +140,6 @@ attention-unassigned = Misión sin unidad: { $task }
 task-cancelled-message = Misión cancelada: { $task }
 case-register = Admitir paciente
 open-in-maps-app = Abrir en la aplicación de mapas
-log-report-closed = Aviso cerrado: { $report }
 log-report-patient = Paciente de la misión { $task } admitido por { $unit }
 
 ## Tasks (TASK-1…4).
@@ -492,8 +491,6 @@ units-count = { $n ->
     [one] 1 unidad
    *[other] { $n } unidades
 }
-# Variables: $kind, $received, $place, $text
-log-report-line = Aviso recibido: { $kind }, { $received } – { $place } – { $text }
 # "Role Physician withdrawn from Anna Schmidt."
 role-removed-from = Rol { $role } retirado a { $who }.
 task-kind-event = Suceso
@@ -522,7 +519,6 @@ countdown-left = quedan { $minutes }:{ $seconds } min
 handover-from-to = Relevo: { $from } → { $to }
 map-kind-uhs = PMA
 map-kind-drawing = Dibujo
-map-kind-report = Aviso
 map-saved-size = Mapa base guardado en este dispositivo ({ $megabytes } MB), utilizable sin red.
 # "With units: 2 (SK I 1 · SK II 1)"
 with-units-line = { $label }: { $total } ({ $parts })

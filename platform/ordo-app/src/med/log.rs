@@ -150,12 +150,6 @@ const DESCRIBE: &[(&str, Describe)] = &[
             text::retriaged(&p.tag, p.category).into()
         })
     }),
-    (med::MOVED, |e, c, _| {
-        Some({
-            let p = decode::<med::Moved>(e)?;
-            text::patient_moved(&p.tag, c.get("uhs", &p.uhs)).into()
-        })
-    }),
     (med::DISCHARGED, |e, _, _| {
         Some({
             let p = decode::<med::Discharged>(e)?;

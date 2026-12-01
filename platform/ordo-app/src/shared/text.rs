@@ -98,15 +98,6 @@ pub fn strength_legend(title: &str, detailed: bool) -> String {
     strength_legend_of(title, parts.join(" / "))
 }
 
-pub fn log_report_recorded(r: &ordo_reports::Recorded) -> String {
-    log_report_line(
-        task_kind(crate::shared::reports::task_kind(r.kind)),
-        task_received(crate::core::moment(r.received_at)),
-        r.place.as_str(),
-        r.text.as_str(),
-    )
-}
-
 /// "Rolle Arzt/Ärztin von Anna Schmidt entzogen."
 pub fn role_removed(role: &str, who: &str) -> String {
     role_removed_from(role_label(role), who)
@@ -186,7 +177,6 @@ pub fn map_kind(kind: ordo_map::ObjectKind) -> &'static str {
         K::Uhs => map_kind_uhs(),
         K::Position => position(),
         K::Drawing => map_kind_drawing(),
-        K::Report => map_kind_report(),
         K::Task => task_text(),
         K::Symbol => map_kind_symbol(),
     }

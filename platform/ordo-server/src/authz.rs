@@ -806,29 +806,18 @@ mod tests {
             &guest,
             &incident,
             &shared,
-            "reports",
-            "reports.patientRegistered",
+            "tasks",
+            "tasks.patientRegistered",
             &medic
         ));
-        // [utest->dsn~reports~4]
-        for event in ["reports.recorded", "reports.closed"] {
+        // [utest->dsn~reports~5]
+        for event in ["tasks.given", "tasks.assigned"] {
             assert!(
-                !p.can_write(&erik, &incident, &shared, "reports", event, &medic),
-                "reports are the command's: {event}"
+                !p.can_write(&erik, &incident, &shared, "tasks", event, &medic),
+                "Aufträge are the command's: {event}"
             );
-            assert!(p.can_write(&erik, &incident, &shared, "reports", event, &commander));
+            assert!(p.can_write(&erik, &incident, &shared, "tasks", event, &commander));
         }
-        assert!(
-            p.can_write(
-                &erik,
-                &incident,
-                &shared,
-                "reports",
-                "reports.patientRegistered",
-                &medic
-            ),
-            "the crew says it took a patient over"
-        );
         // An Auftrag is the command's; the crew says it took a patient over (ADR-0081).
         assert!(p.can_write(
             &erik,

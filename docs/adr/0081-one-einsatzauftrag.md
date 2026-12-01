@@ -1,5 +1,5 @@
 ---
-status: accepted; partly superseded by ADR-0085
+status: accepted; partly superseded by ADR-0085; its reading of old incidents removed by ADR-0119
 date: 2026-11-18
 ---
 

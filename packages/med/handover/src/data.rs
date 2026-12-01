@@ -301,10 +301,6 @@ fn way(patient: &Patient, uhs: &[med::UhsCreated], naming: &Naming) -> Vec<Step>
             let (kind, named, outcome) = match &e.change {
                 Stay::Admitted if i == 0 => ("registered", name(&holder), None),
                 Stay::Admitted => ("readmitted", name(&holder), None),
-                Stay::Moved { to, .. } => {
-                    holder = Holder::Uhs(to.clone());
-                    ("moved", name(&holder), None)
-                }
                 Stay::HandedOver { to, .. } => ("handedOver", to.as_ref().and_then(name), None),
                 Stay::Taken { from, to } if from == to => ("takenBack", name(to), None),
                 Stay::Taken { to, .. } => {
@@ -335,7 +331,6 @@ fn first_holder(patient: &Patient) -> Holder {
         .stay
         .iter()
         .find_map(|s| match &s.change {
-            Stay::Moved { from, .. } => Some(Holder::Uhs(from.clone())),
             Stay::Taken { from, .. } => Some(from.clone()),
             _ => None,
         })

@@ -253,11 +253,6 @@ document-order = In Dokumentation übernehmen
 document-order-label = { document-order }: { $what }
 transports-count = Transporte: { $open } offen, { $planned } geplant
 
-## Patient pathway (PAT-5).
-# "Verlegt: Patientenablage Nord → Behandlungsplatz"
-moved = Verlegt: { $from } → { $to }
-patient-moved = { $tag } verlegt nach { $to }
-
 ## Triage references (PAT-11, ADR-0045).
 triage-with-label = Sichtung nach
 triage-with-none = ohne Angabe
@@ -356,7 +351,6 @@ flow-taken-back = Übergabe zurückgenommen { $time }
 flow-transport = Transport: { $line } · { $status }
 flow-handover = Übergabe
 flow-handover-open = Übergabe offen
-flow-moved = Verlegt
 flow-outside = Außerhalb von ORDO
 flow-quick-receiver = Wer den QR-Code scannt
 flow-not-taken = Noch nicht übernommen

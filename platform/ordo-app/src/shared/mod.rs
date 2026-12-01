@@ -299,7 +299,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
                 ),
             ]
         }
-        // [impl->dsn~reports~4]
+        // [impl->dsn~reports~5]
         ("command.lead", "dispatch") => {
             one(view! { <tasks::OpenTasks core revision /> }.into_any())
         }

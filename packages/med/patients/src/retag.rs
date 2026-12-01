@@ -134,7 +134,6 @@ mod tests {
 
     fn registered(n: u64, user: &str, uhs: &str, category: TriageCategory) -> AppliedEvent {
         let r = Registered {
-            report: None,
             unit: None,
             task: None,
             tag: "DE-0042".into(),

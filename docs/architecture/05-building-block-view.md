@@ -1035,10 +1035,10 @@ Needs: impl, utest, itest
 
 Tags: should, m59
 
-### 5.5.1e Shared module `reports`
+### 5.5.1e Reports as Aufträge
 
 #### Reports
-`dsn~reports~4`
+`dsn~reports~5`
 
 Reports are Aufträge of the module `tasks` ([Tasks](#tasks),
 [ADR-0081](../adr/0081-one-einsatzauftrag.md)). No clinical data.
@@ -1054,9 +1054,8 @@ Reports are Aufträge of the module `tasks` ([Tasks](#tasks),
   on a small map, made when it opens, and moves or removes it
   ([Auftrag card](#auftrag-card)). "Zuweisen" and "Weiteres Einsatzmittel schicken" open
   the units present in a dialog; the latter adds a unit to the Auftrag (ADR-0085), offering
-  only units not on it yet; a linked Auftrag of an older incident (`follows`) uses the first
-  one's pin. The situation map shows a pin while one of its Aufträge is open; the map
-  event stays.
+  only units not on it yet. The situation map shows a pin while its Auftrag is open; the
+  map event stays.
 * **Patient from a patient Auftrag** (`tasks.patientRegistered`: Auftrag and unit):
   written by the device of a crew member when they register the patient;
   `patients.registered` (schema version 5) names the Auftrag in `task`, in `med.clinical`.
@@ -1064,11 +1063,6 @@ Reports are Aufträge of the module `tasks` ([Tasks](#tasks),
 * **End:** the "Erledigt" of the last unit still working, or the command's "Abbrechen",
   ends it; it is no longer listed as open and its pin leaves the map. A unit that is done
   leaves its crew's list while the others work on.
-* **Old incidents:** the events of the module `reports` (ADR-0075) are still read. Each
-  task that names a report shows with the report's kind, place and description and its
-  pin of the kind `report`; an open report no task names shows as *Eingegangen*, and
-  assigning it gives an Auftrag that names it; "Abbrechen" closes it
-  (`reports.closed`).
 
 A crew member (by ORDO account in a unit's crew, UNIT-5) sees the open Aufträge of their
 units in *Sanität – Besatzung* ([Crew workspace](#crew-workspace)): place, description,
@@ -1520,7 +1514,7 @@ header shows *Übergabe an … offen* on both sides with "Übernehmen" for the r
 over to someone the person writes for appear under *Übergaben an Sie* and in the bell. The
 guard accepts a taking from the people of the holder named, or of the patient's holder.
 Outside ORDO the patient leaves at once, as at a discharge, and may be readmitted. A move
-between UHS is a handover to that UHS; `patients.moved` of earlier events is still read.
+between UHS is a handover to that UHS.
 
 Covers:
 

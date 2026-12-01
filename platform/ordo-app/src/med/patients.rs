@@ -207,7 +207,7 @@ pub fn PatientsView(
         core::incident_people(core)
     });
     provide_context(IncidentPeople(people.into(), core));
-    // [impl->dsn~reports~4]
+    // [impl->dsn~reports~5]
     // A patient case the registration fills in (REP-3).
     let pending = crate::shared::reports::take_pending_case();
     if pending.is_some() {
@@ -526,7 +526,7 @@ fn RegisterForm(
             }
         });
     }
-    // [impl->dsn~reports~4]
+    // [impl->dsn~reports~5]
     // From a patient case: the crew's own unit, which then hands the patient over
     // (ADR-0087); else the unit's UHS, where the command structure names one.
     let case = use_context::<crate::shared::reports::ActiveCase>().map(|c| c.0);
@@ -1590,7 +1590,7 @@ pub(crate) fn TriageAid(id: &'static str) -> impl IntoView {
 /// Which image of a photo is shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PhotoKind {
-    /// The full photo (or the photo of an older event, which had no preview).
+    /// The full photo.
     Full,
     /// The preview, while the full photo is loaded.
     Loading,
@@ -1629,18 +1629,14 @@ fn PhotoSection(
         move |previous: Option<&Option<(String, PhotoKind, String)>>| {
             revision.track();
             let (id, media_type, preview, full) = latest()?;
-            let (kind, media_type, data) = match &full {
-                Some(full) => {
-                    match crate::attachments::get(core, revision, med::COMPARTMENT, full) {
-                        Availability::Ready(data) => {
-                            (PhotoKind::Full, full.media_type.clone(), Some(data))
-                        }
-                        Availability::Loading => (PhotoKind::Loading, media_type, None),
-                        Availability::Unavailable => (PhotoKind::Unavailable, media_type, None),
+            let (kind, media_type, data) =
+                match crate::attachments::get(core, revision, med::COMPARTMENT, &full) {
+                    Availability::Ready(data) => {
+                        (PhotoKind::Full, full.media_type.clone(), Some(data))
                     }
-                }
-                None => (PhotoKind::Full, media_type, None),
-            };
+                    Availability::Loading => (PhotoKind::Loading, media_type, None),
+                    Availability::Unavailable => (PhotoKind::Unavailable, media_type, None),
+                };
             if let Some(Some((prev_id, prev_kind, src))) = previous
                 && *prev_id == id
                 && (*prev_kind == kind

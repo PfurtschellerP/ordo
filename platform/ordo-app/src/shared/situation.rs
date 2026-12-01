@@ -101,7 +101,6 @@ fn symbols_of(core: Handle, map: &SituationMap) -> BTreeMap<String, Symbol> {
         .with_value(|c| ordo_units::UnitRegister::from_events(&c.events(ordo_units::COMPARTMENT)));
     let uhs = crate::med::uhs::uhs_list(core);
     let structure = crate::shared::command::structure(core);
-    let reports = crate::shared::reports::list(core);
     let tasks = crate::shared::tasks::task_list(core);
     map.objects
         .values()
@@ -122,9 +121,6 @@ fn symbols_of(core: Handle, map: &SituationMap) -> BTreeMap<String, Symbol> {
                     .positions
                     .get(reference)
                     .and_then(|p| SYMBOLS.for_position(&p.created.kind)),
-                ObjectKind::Report => reports.reports.get(reference).and_then(|r| {
-                    SYMBOLS.for_report(crate::shared::reports::task_kind(r.recorded.kind).id())
-                }),
                 ObjectKind::Task => tasks
                     .tasks
                     .get(reference)
@@ -756,7 +752,7 @@ pub fn SituationView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     }
 }
 
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// A small map of the incident, centred on one object: an Auftrag's pin for the crew sent
 /// there (REP-4), or for the incident command on its card. It moves with two fingers, so
 /// one finger scrolls the page.
@@ -1002,7 +998,7 @@ pub fn place_record(kind: ObjectKind, reference: &str) -> String {
 /// What to place, from a record made by [`place_record`].
 pub fn preset(record: &str) -> Option<(String, String)> {
     let (kind, reference) = record.strip_prefix(PLACE)?.split_once(':')?;
-    (["unit", "uhs", "position", "report", "task"].contains(&kind) && !reference.is_empty())
+    (["unit", "uhs", "position", "task"].contains(&kind) && !reference.is_empty())
         .then(|| (kind.to_owned(), reference.to_owned()))
 }
 
@@ -1012,7 +1008,6 @@ fn place_kind(kind: ObjectKind) -> &'static str {
         ObjectKind::Unit => "unit",
         ObjectKind::Uhs => "uhs",
         ObjectKind::Position => "position",
-        ObjectKind::Report => "report",
         ObjectKind::Task => "task",
         ObjectKind::Symbol => "symbol",
         ObjectKind::Incident | ObjectKind::Drawing => "incident",
@@ -1644,7 +1639,6 @@ fn object_kind(choice: &str) -> ObjectKind {
         "unit" => ObjectKind::Unit,
         "uhs" => ObjectKind::Uhs,
         "position" => ObjectKind::Position,
-        "report" => ObjectKind::Report,
         "task" => ObjectKind::Task,
         "symbol" => ObjectKind::Symbol,
         _ => ObjectKind::Incident,
@@ -1667,21 +1661,11 @@ fn place_choices(core: Handle, kind: ObjectKind) -> Vec<(String, String)> {
         ObjectKind::Position => {
             crate::shared::command::position_choices(&crate::shared::command::structure(core))
         }
-        ObjectKind::Report => crate::shared::reports::list(core)
-            .open()
-            .into_iter()
-            .map(|r| {
-                (
-                    r.recorded.report.clone(),
-                    crate::shared::reports::label(&r.recorded),
-                )
-            })
-            .collect(),
-        // The first Auftrag of each open group with a pin of its own (ADR-0081).
+        // Each open Auftrag (ADR-0081).
         ObjectKind::Task => crate::shared::tasks::task_list(core)
             .tasks
             .values()
-            .filter(|t| t.status.is_open() && t.given.follows.is_none() && t.given.report.is_none())
+            .filter(|t| t.status.is_open())
             .map(|t| (t.given.task.clone(), crate::shared::tasks::label(t)))
             .collect(),
         ObjectKind::Symbol => SYMBOLS
@@ -1738,7 +1722,7 @@ pub fn placed_at(core: Handle, object: &str) -> Option<[f64; 2]> {
     })
 }
 
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// Puts the pin of an Auftrag on the map, or moves it (REP-4): `object` is its map object
 /// ([`crate::shared::tasks::pin_object`]); also a position's place (ADR-0117).
 pub fn set_pin(
@@ -1749,7 +1733,6 @@ pub fn set_pin(
     at: [f64; 2],
 ) -> bool {
     let (kind, reference) = match object.split_once(':') {
-        Some(("report", r)) => (ObjectKind::Report, r),
         Some(("task", r)) => (ObjectKind::Task, r),
         Some(("position", r)) => (ObjectKind::Position, r),
         _ => return false,
@@ -1772,7 +1755,7 @@ pub fn remove_pin(core: Handle, revision: RwSignal<u64>, object: &str) {
     remove(core, revision, object);
 }
 
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// Sets a pin on the same form (REP-1): an address search, then a small map where a tap
 /// sets the pin and "Pin in Kartenmitte setzen" sets it from the keyboard. The map moves
 /// with two fingers, so one finger scrolls the page. `id` prefixes the element IDs.

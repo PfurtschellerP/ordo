@@ -15,9 +15,9 @@ use ordo_sync::{AppliedEvent, WriteGuard};
 use serde::Deserialize;
 
 use crate::{
-    COMPARTMENT, DISCHARGED, HANDED_OVER, HandedOver, Holder, MOVED, READMITTED, REGISTERED, TAKEN,
-    Taken, UHS_CLOSED, UHS_COMPARTMENT, UHS_CREATED, UHS_PLACES, UHS_UPDATED, UhsClosed,
-    UhsCreated, UhsUpdated,
+    COMPARTMENT, DISCHARGED, HANDED_OVER, HandedOver, Holder, READMITTED, REGISTERED, TAKEN, Taken,
+    UHS_CLOSED, UHS_COMPARTMENT, UHS_CREATED, UHS_PLACES, UHS_UPDATED, UhsClosed, UhsCreated,
+    UhsUpdated,
 };
 
 /// The permission of roles allowed at every UHS (Cedar action `all_uhs`).
@@ -253,7 +253,7 @@ impl WriteGuard for UhsStaffGuard {
         }
         // Nobody brings a patient into a closed UHS.
         let into = match e.body.event_type.as_str() {
-            REGISTERED | MOVED => codec::from_cbor::<Refers>(&e.payload)
+            REGISTERED => codec::from_cbor::<Refers>(&e.payload)
                 .ok()
                 .and_then(|r| r.uhs),
             TAKEN => codec::from_cbor::<Taken>(&e.payload)
@@ -318,16 +318,14 @@ impl WriteGuard for UhsStaffGuard {
                     insert(incident.staff.entry(id).or_default(), when, staff);
                 }
             }
-            REGISTERED | MOVED => {
+            REGISTERED => {
                 if let Ok(refers) = codec::from_cbor::<Refers>(&e.payload)
                     && let (Some(tag), Some(holder)) = (refers.tag.clone(), refers.holder())
                 {
-                    if e.body.event_type.as_str() == REGISTERED {
-                        incident.registrations.insert(
-                            e.body.id.to_string(),
-                            (e.body.author.user.to_string(), holder.clone(), when),
-                        );
-                    }
+                    incident.registrations.insert(
+                        e.body.id.to_string(),
+                        (e.body.author.user.to_string(), holder.clone(), when),
+                    );
                     insert(incident.patients.entry(tag).or_default(), when, holder);
                 }
             }
@@ -405,7 +403,7 @@ impl WriteGuard for UhsStaffGuard {
 mod tests {
     use super::*;
     use crate::testing::event;
-    use crate::{Moved, PlacesSet, Registered, Retriaged, TriageCategory, UHS_MODULE};
+    use crate::{PlacesSet, Registered, Retriaged, TriageCategory, UHS_MODULE};
 
     fn staff(n: u64, by: &str, uhs: &str, people: &[&str]) -> AppliedEvent {
         let update = UhsUpdated {
@@ -433,7 +431,6 @@ mod tests {
 
     fn registered(n: u64, by: &str, tag: &str, uhs: &str) -> AppliedEvent {
         let r = Registered {
-            report: None,
             unit: None,
             task: None,
             tag: tag.into(),
@@ -464,21 +461,6 @@ mod tests {
             COMPARTMENT,
             crate::RETRIAGED,
             r.encode().unwrap(),
-        )
-    }
-
-    fn moved(n: u64, by: &str, tag: &str, to: &str) -> AppliedEvent {
-        let m = Moved {
-            tag: tag.into(),
-            uhs: to.into(),
-        };
-        event(
-            n,
-            by,
-            crate::MODULE,
-            COMPARTMENT,
-            MOVED,
-            m.encode().unwrap(),
         )
     }
 
@@ -683,14 +665,15 @@ mod tests {
 
     // [utest->dsn~uhs-staff~3]
     #[test]
-    fn a_move_is_judged_by_the_uhs_left_and_staff_lists_by_their_staff() {
+    fn a_handover_is_judged_by_the_uhs_left_and_staff_lists_by_their_staff() {
+        let sued = Holder::Uhs("sued".into());
         let g = guard(&[
             created(1, "dora", "sued"),
             staff(1, "dora", "nord", &["anna"]),
             registered(2, "anna", "DE-1", "nord"),
         ]);
-        assert!(g.allows(&moved(3, "anna", "DE-1", "sued"), &[]));
-        assert!(!g.allows(&moved(3, "carl", "DE-1", "sued"), &[]));
+        assert!(g.allows(&handed(3, "anna", "h1", Some(sued.clone())), &[]));
+        assert!(!g.allows(&handed(3, "carl", "h1", Some(sued.clone())), &[]));
         assert!(
             !g.allows(&staff(3, "carl", "nord", &["carl"]), &[]),
             "no one adds themselves"
@@ -702,15 +685,16 @@ mod tests {
             ),
             "the incident command assigns staff"
         );
-        // After the move, the new UHS's staff writes.
+        // Once taken, the new UHS's staff writes.
         let g = guard(&[
             staff(1, "petra", "nord", &["anna"]),
             staff(1, "petra", "sued", &["carl"]),
             registered(2, "anna", "DE-1", "nord"),
-            moved(3, "anna", "DE-1", "sued"),
+            handed(3, "anna", "h1", Some(sued.clone())),
+            take(4, "carl", "h1", sued),
         ]);
-        assert!(g.allows(&retriaged(4, "carl", "DE-1"), &[]));
-        assert!(!g.allows(&retriaged(4, "anna", "DE-1"), &[]));
+        assert!(g.allows(&retriaged(5, "carl", "DE-1"), &[]));
+        assert!(!g.allows(&retriaged(5, "anna", "DE-1"), &[]));
     }
 
     // [utest->dsn~uhs-staff~3]
@@ -820,7 +804,6 @@ mod tests {
 
     fn with_crew(n: u64, by: &str, tag: &str, unit: &str) -> AppliedEvent {
         let r = Registered {
-            report: None,
             unit: Some(unit.into()),
             task: None,
             tag: tag.into(),

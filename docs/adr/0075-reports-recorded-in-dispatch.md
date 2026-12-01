@@ -1,5 +1,5 @@
 ---
-status: accepted; superseded by ADR-0081
+status: accepted; superseded by ADR-0081; its module removed by ADR-0119
 date: 2026-11-14
 ---
 

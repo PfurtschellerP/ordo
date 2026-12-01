@@ -156,8 +156,7 @@ roles-changed = Ihre Rollen jetzt: { $roles }
 alert-sound = Ton und Vibration bei dringenden Hinweisen
 alert-sound-hint = Ein kurzer Ton und eine Vibration, wenn etwas dringend wird; auf diesem Gerät.
 
-## Reports as Aufträge (REP-1…5, ADR-0081); events of ADR-0075 still read.
-report-closed = Meldung abgeschlossen
+## Reports as Aufträge (REP-1…5, ADR-0081).
 task-given-label = Auftrag gegeben
 task-patient-taken = Patient aus dem Auftrag aufgenommen
 undo = Rückgängig

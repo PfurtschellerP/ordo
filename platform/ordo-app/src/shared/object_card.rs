@@ -80,13 +80,7 @@ fn pinned(
     let mut list: Vec<ordo_tasks::Task> = tasks
         .tasks
         .values()
-        .filter(|t| {
-            t.status.is_open()
-                && match kind {
-                    ObjectKind::Report => t.given.report.as_deref() == Some(reference),
-                    _ => t.given.report.is_none() && t.pin_task() == reference,
-                }
-        })
+        .filter(|t| t.status.is_open() && kind == ObjectKind::Task && t.given.task == reference)
         .cloned()
         .collect();
     list.sort_by_key(ordo_tasks::Task::given_at);
@@ -127,7 +121,7 @@ pub fn ObjectCard(
         };
         let reference = o.placed.reference.clone().unwrap_or_default();
         match o.placed.kind {
-            ObjectKind::Task | ObjectKind::Report => view! {
+            ObjectKind::Task => view! {
                 <TaskPart core kind=o.placed.kind reference editable=editable.get() />
             }
             .into_any(),

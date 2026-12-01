@@ -6,7 +6,6 @@ use ordo_acceptance::World;
 use ordo_contracts::TriageCategory;
 use ordo_core::codec;
 use ordo_med_patients::{self as patients, Registered};
-use ordo_reports::{self as reports, Recorded, ReportKind, ReportList};
 use ordo_tasks::{
     self as tasks, PatientRegistered, Phase, TaskAssigned, TaskGiven, TaskKind, TaskList,
     TaskStatus, TaskUpdated,
@@ -44,7 +43,7 @@ fn events(world: &mut World, name: &str, compartment: &str) -> Vec<ordo_sync::Ap
         .unwrap_or_default()
 }
 
-// [itest->dsn~reports~4]
+// [itest->dsn~reports~5]
 #[test]
 fn a_patient_auftrag_becomes_a_patient_without_telling_the_command_who() {
     let mut world = World::new();
@@ -101,7 +100,6 @@ fn a_patient_auftrag_becomes_a_patient_without_telling_the_command_who() {
         category: TriageCategory::Urgent,
         uhs: "uhs-1".into(),
         algorithm: None,
-        report: None,
         unit: None,
         task: Some(id.clone()),
     };
@@ -172,30 +170,4 @@ fn a_patient_auftrag_becomes_a_patient_without_telling_the_command_who() {
     assert!(list.open(world.now).is_empty());
     assert!(!list.pin_needed(&id));
     assert_eq!(list.tasks[&id].phase(), Phase::Done);
-}
-
-// [itest->dsn~reports~4]
-#[test]
-fn reports_of_an_older_incident_are_still_read() {
-    let mut world = World::new();
-    world.sync();
-    let case = Recorded {
-        report: "01JD0000000000000000000001".into(),
-        kind: ReportKind::Patient,
-        place: "Bühne Nord, links".into(),
-        text: "Person liegt am Boden".into(),
-        received_at: world.now,
-    };
-    record(
-        &mut world,
-        "ben",
-        reports::COMPARTMENT,
-        reports::MODULE,
-        reports::RECORDED,
-        1,
-        &case.encode().unwrap(),
-    );
-    world.sync();
-    let list = ReportList::from_events(&events(&mut world, "anna", "incident"));
-    assert_eq!(list.open().len(), 1);
 }

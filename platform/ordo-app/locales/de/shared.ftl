@@ -140,7 +140,6 @@ attention-unassigned = Auftrag ohne Einsatzmittel: { $task }
 task-cancelled-message = Auftrag abgebrochen: { $task }
 case-register = Patient aufnehmen
 open-in-maps-app = In der Karten-App öffnen
-log-report-closed = Meldung abgeschlossen: { $report }
 log-report-patient = Patient aus dem Auftrag { $task } aufgenommen von { $unit }
 
 ## Tasks (TASK-1…4).
@@ -492,8 +491,6 @@ units-count = { $n ->
     [one] 1 Einsatzmittel
    *[other] { $n } Einsatzmittel
 }
-# Variables: $kind, $received, $place, $text
-log-report-line = Meldung aufgenommen: { $kind }, { $received } – { $place } – { $text }
 # "Rolle Arzt/Ärztin von Anna Schmidt entzogen."
 role-removed-from = Rolle { $role } von { $who } entzogen.
 task-kind-event = Ereignis
@@ -522,7 +519,6 @@ countdown-left = noch { $minutes }:{ $seconds } min
 handover-from-to = Übergabe: { $from } → { $to }
 map-kind-uhs = UHS
 map-kind-drawing = Zeichnung
-map-kind-report = Meldung
 map-saved-size = Kartengrundlage auf diesem Gerät gespeichert ({ $megabytes } MB), auch ohne Netz nutzbar.
 # "Bei Einsatzmitteln: 2 (SK I 1 · SK II 1)"
 with-units-line = { $label }: { $total } ({ $parts })

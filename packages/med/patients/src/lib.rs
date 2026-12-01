@@ -516,25 +516,6 @@ impl TransportPrioritySet {
 
 /// Event type: a patient left their on-site care unit (UHS-3).
 pub const DISCHARGED: &str = "patients.discharged";
-/// Event type: a patient was moved to another on-site unit (PAT-5).
-pub const MOVED: &str = "patients.moved";
-
-/// Payload of `patients.moved` (clinical compartment).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Moved {
-    /// Number of the triage tag.
-    pub tag: String,
-    /// The unit the patient is in from now on ([`UhsCreated::id`]).
-    pub uhs: String,
-}
-
-impl Moved {
-    /// Encodes the payload.
-    pub fn encode(&self) -> Result<Vec<u8>, CodecError> {
-        codec::to_cbor(self)
-    }
-}
-
 /// Event type: a discharged patient is back in their unit (returned, or discharged by
 /// mistake: events are never changed, the readmission corrects it).
 pub const READMITTED: &str = "patients.readmitted";
@@ -617,13 +598,6 @@ impl Readmitted {
 pub enum Stay {
     /// Admitted: at registration, or readmitted later.
     Admitted,
-    /// Moved from one unit to another (PAT-5).
-    Moved {
-        /// The unit before.
-        from: String,
-        /// The unit after.
-        to: String,
-    },
     /// Discharged, with the outcome and the transport request, if any.
     Discharged {
         /// How the patient left.
@@ -741,10 +715,6 @@ pub struct Registered {
     /// The triage algorithm used ([`triage::Algorithm::id`]), if the person named one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub algorithm: Option<String>,
-    /// The patient case of the module `reports` the patient came from, if any (REP-3; an
-    /// incident recorded before ADR-0081).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub report: Option<String>,
     /// The patient Auftrag of the module `tasks` the patient came from, if any (REP-3,
     /// ADR-0081). Since schema version 5.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1041,7 +1011,6 @@ enum Change {
     Place(PlaceAssigned),
     Discharged(Discharged),
     Readmitted(Readmitted),
-    Moved(Moved),
 }
 
 impl PatientRegister {
@@ -1063,7 +1032,6 @@ impl PatientRegister {
                     PLACE_ASSIGNED => Change::Place(codec::from_cbor(&e.payload).ok()?),
                     DISCHARGED => Change::Discharged(codec::from_cbor(&e.payload).ok()?),
                     READMITTED => Change::Readmitted(codec::from_cbor(&e.payload).ok()?),
-                    MOVED => Change::Moved(codec::from_cbor(&e.payload).ok()?),
                     _ => return None,
                 };
                 Some((
@@ -1218,22 +1186,6 @@ impl PatientRegister {
                         });
                     }
                     None => register.notices.push(Notice::UnknownPatient(d.tag)),
-                },
-                // [impl->dsn~patient-pathway~2]
-                // A move frees the place; moving a discharged patient, or to the unit the
-                // patient is in, changes nothing.
-                Change::Moved(m) => match register.patients.get_mut(&m.tag) {
-                    Some(patient) if patient.is_present() && patient.uhs != m.uhs => {
-                        let from = patient.uhs.clone();
-                        patient.hold(&Holder::Uhs(m.uhs.clone()));
-                        patient.stay.push(StayEntry {
-                            change: Stay::Moved { from, to: m.uhs },
-                            at,
-                            by,
-                        });
-                    }
-                    Some(_) => {}
-                    None => register.notices.push(Notice::UnknownPatient(m.tag)),
                 },
                 // Readmitting a patient who is in the unit changes nothing.
                 Change::Readmitted(r) => match register.patients.get_mut(&r.tag) {
@@ -1433,9 +1385,6 @@ pub mod kinds {
     pub const DISCHARGED: EventKind =
         EventKind::new(super::COMPARTMENT, super::MODULE, super::DISCHARGED, 1);
 
-    /// See [`super::MOVED`].
-    pub const MOVED: EventKind = EventKind::new(super::COMPARTMENT, super::MODULE, super::MOVED, 1);
-
     /// See [`super::READMITTED`].
     pub const READMITTED: EventKind =
         EventKind::new(super::COMPARTMENT, super::MODULE, super::READMITTED, 1);
@@ -1522,7 +1471,6 @@ pub mod kinds {
         TRANSPORT_PRIORITY,
         PLACE_ASSIGNED,
         DISCHARGED,
-        MOVED,
         HANDED_OVER,
         TAKEN,
         READMITTED,
@@ -1595,7 +1543,6 @@ mod tests {
 
     fn registered(n: u64, tag: &str, category: TriageCategory) -> AppliedEvent {
         let r = Registered {
-            report: None,
             unit: None,
             task: None,
             tag: tag.into(),
@@ -1625,7 +1572,6 @@ mod tests {
     fn a_crew_sees_only_the_patients_it_holds_or_is_handed() {
         let crew = vec!["SanTrp 1".to_owned()];
         let by_crew = Registered {
-            report: None,
             unit: Some("SanTrp 1".into()),
             task: None,
             tag: "DE-0077".into(),
@@ -1705,7 +1651,6 @@ mod tests {
     #[test]
     fn a_card_registered_twice_is_kept_once_and_names_the_second_registration() {
         let mut second = Registered {
-            report: None,
             unit: Some("RTW 1".into()),
             task: None,
             tag: "DE-0045".into(),
@@ -1812,7 +1757,6 @@ mod tests {
     #[test]
     fn the_algorithm_used_is_recorded_and_older_triage_payloads_still_decode() {
         let r = Registered {
-            report: None,
             unit: None,
             task: None,
             tag: "DE-0001".into(),
@@ -2096,57 +2040,29 @@ mod tests {
 
     // [utest->dsn~patient-pathway~2]
     #[test]
-    fn a_patient_moves_between_units_and_counts_where_they_are() {
-        let moved = |n: u64, tag: &str, uhs: &str| {
-            let m = Moved {
-                tag: tag.into(),
-                uhs: uhs.into(),
-            };
-            event(n, "ben", MOVED, m.encode().unwrap())
-        };
+    fn a_patient_handed_to_another_unit_counts_there_and_frees_the_place() {
         let place = PlaceAssigned {
             tag: "DE-0001".into(),
             place: Some("p1".into()),
         };
+        let area = Holder::Uhs("treatment-area".into());
         let events = vec![
             registered(1, "DE-0001", TriageCategory::Immediate),
             event(2, "anna", PLACE_ASSIGNED, place.encode().unwrap()),
-            moved(3, "DE-0001", "treatment-area"),
-            moved(4, "DE-0001", "treatment-area"), // already there: nothing
-            moved(5, "DE-0404", "treatment-area"),
+            handed_over(3, "anna", "h1", Some(area.clone()), None),
+            taken(4, "ben", "h1", area.clone()),
         ];
         let register = PatientRegister::from_events(&events);
         let p = register.patient("DE-0001").unwrap();
         assert_eq!(p.uhs, "treatment-area");
         assert_eq!(p.place, None, "the place in the old unit is free");
-        assert!(p.is_present(), "a move is no discharge");
-        assert_eq!(
-            p.stay.iter().map(|e| &e.change).collect::<Vec<_>>(),
-            [
-                &Stay::Admitted,
-                &Stay::Moved {
-                    from: "uhs-1".into(),
-                    to: "treatment-area".into()
-                }
-            ]
-        );
-        assert_eq!(p.stay[1].by.localpart(), "ben");
-        assert_eq!(register.notices, [Notice::UnknownPatient("DE-0404".into())]);
+        assert!(p.is_present(), "a handover is no discharge");
         let counts = register.counts();
         assert!(
             !counts.contains_key("uhs-1"),
             "counted where the patient is"
         );
         assert_eq!(counts["treatment-area"].immediate, 1);
-
-        // A discharged patient is not moved; after a move the discharge still counts.
-        let mut events = events;
-        events.push(discharged(6, "DE-0001", Outcome::Transported));
-        events.push(moved(7, "DE-0001", "uhs-1"));
-        let register = PatientRegister::from_events(&events);
-        let p = register.patient("DE-0001").unwrap();
-        assert!(!p.is_present());
-        assert_eq!(p.uhs, "treatment-area");
     }
 
     // [utest->dsn~uhs-discharge~1]
@@ -2284,13 +2200,11 @@ mod tests {
     // [utest->dsn~server-derived-connectors~2]
     #[test]
     fn a_unit_whose_last_patient_left_is_counted_again_with_zero() {
-        let moved = Moved {
-            tag: "DE-0001".into(),
-            uhs: "uhs-2".into(),
-        };
+        let to = Holder::Uhs("uhs-2".into());
         let mut deriver = PatientCountsDeriver::default();
         deriver.on_event(&registered(1, "DE-0001", TriageCategory::Minor));
-        let derived = deriver.on_event(&event(2, "anna", MOVED, moved.encode().unwrap()));
+        deriver.on_event(&handed_over(2, "anna", "h1", Some(to.clone()), None));
+        let derived = deriver.on_event(&taken(3, "ben", "h1", to));
         let counts: Vec<PatientCountsV1> = derived
             .iter()
             .map(|d| codec::from_cbor(&d.payload).unwrap())

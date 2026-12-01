@@ -1397,7 +1397,7 @@ outside ORDO. A change of holder frees the treatment place. The register keeps t
 holder and the whole way with time and person, next to admission and discharge (see
 *Discharge from the UHS*). Counts and load follow the current holder, so a patient counts
 where they are. Handing over a discharged patient changes nothing: they are readmitted
-first. Moves of earlier events (`patients.moved`, before ADR-0087) are still read. The
+first. The
 record shows the way as a flow chart on the tab *Übergabe* and on the overview (*Patient
 flow chart* in chapter 5).
 

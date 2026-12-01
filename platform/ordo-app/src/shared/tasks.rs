@@ -8,8 +8,8 @@ use std::sync::LazyLock;
 use leptos::prelude::*;
 use ordo_map::ObjectKind;
 use ordo_tasks::{
-    Phase, TakenOver, Task, TaskAssigned, TaskGiven, TaskKind, TaskList, TaskStatus, TaskStep,
-    TaskUpdated, TemplateCatalogue,
+    Phase, Task, TaskAssigned, TaskGiven, TaskKind, TaskList, TaskStatus, TaskUpdated,
+    TemplateCatalogue,
 };
 use ordo_units::UnitRegister;
 
@@ -26,104 +26,26 @@ pub static TEMPLATES: LazyLock<TemplateCatalogue> = LazyLock::new(|| {
 /// Ten minutes, for "follow up later".
 const LATER_MS: u64 = 10 * 60 * 1000;
 
-/// The ID prefix of an open report (ADR-0075) that no task names yet, shown as received.
-const LEGACY: &str = "report:";
-
-// [impl->dsn~reports~4]
-/// The incident's Aufträge, computed from the shared events, with the reports of an
-/// incident recorded before ADR-0081: a task naming a report shows the report's kind, place
-/// and description, and an open report without a task shows as received.
+// [impl->dsn~reports~5]
+/// The incident's Aufträge, computed from the shared events.
 pub fn task_list(core: Handle) -> TaskList {
-    let mut list = core.with_value(|c| TaskList::from_events(&c.events(ordo_tasks::COMPARTMENT)));
-    for r in crate::shared::reports::list(core).reports.values() {
-        let id = &r.recorded.report;
-        let mut named = false;
-        for t in list
-            .tasks
-            .values_mut()
-            .filter(|t| t.given.report.as_deref() == Some(id.as_str()))
-        {
-            named = true;
-            let g = &mut t.given;
-            if g.kind.is_none() {
-                g.kind = Some(crate::shared::reports::task_kind(r.recorded.kind));
-                g.place = Some(r.recorded.place.clone());
-                g.text.clone_from(&r.recorded.text);
-                g.received_at = Some(r.recorded.received_at);
-            }
-            t.patients.extend(r.patients.iter().map(|p| TakenOver {
-                unit: p.unit.clone(),
-                at: p.at,
-                by: p.by.clone(),
-            }));
-        }
-        if !named && r.is_open() {
-            let task = format!("{LEGACY}{id}");
-            list.tasks.insert(
-                task.clone(),
-                Task {
-                    given: TaskGiven {
-                        task,
-                        kind: Some(crate::shared::reports::task_kind(r.recorded.kind)),
-                        place: Some(r.recorded.place.clone()),
-                        text: r.recorded.text.clone(),
-                        received_at: Some(r.recorded.received_at),
-                        report: Some(id.clone()),
-                        ..TaskGiven::default()
-                    },
-                    status: TaskStatus::Open,
-                    follow_up: None,
-                    units: Vec::new(),
-                    patients: Vec::new(),
-                    history: vec![TaskStep {
-                        status: TaskStatus::Open,
-                        at: r.at,
-                        by: r.by.clone(),
-                    }],
-                },
-            );
-        }
-    }
-    list
+    core.with_value(|c| TaskList::from_events(&c.events(ordo_tasks::COMPARTMENT)))
 }
 
-/// Whether it stands for an open report no task names yet (ADR-0075).
-fn is_legacy(task: &Task) -> bool {
-    task.given.task.starts_with(LEGACY)
-}
-
-// [impl->dsn~reports~4]
-/// The map object of an Auftrag's pin: the first one's of a linked group, or the report's
-/// of an incident recorded before ADR-0081.
+// [impl->dsn~reports~5]
+/// The map object of an Auftrag's pin: the first one's of a linked group.
 pub fn pin_object(task: &Task) -> String {
-    match &task.given.report {
-        Some(report) => ObjectKind::Report.object_id(report),
-        None => ObjectKind::Task.object_id(task.pin_task()),
-    }
+    ObjectKind::Task.object_id(&task.given.task)
 }
 
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// The situation map without the pins no open Auftrag needs (REP-5): the map events stay,
 /// and the log shows them.
 pub fn needed_pins(core: Handle, mut map: ordo_map::SituationMap) -> ordo_map::SituationMap {
     let tasks = task_list(core);
-    let reports = crate::shared::reports::list(core);
     map.objects.retain(|_, o| {
         let reference = o.placed.reference.as_deref().unwrap_or_default();
-        match o.placed.kind {
-            ObjectKind::Task => tasks.pin_needed(reference),
-            ObjectKind::Report => {
-                reports
-                    .reports
-                    .get(reference)
-                    .is_some_and(ordo_reports::Report::is_open)
-                    && tasks
-                        .tasks
-                        .values()
-                        .any(|t| t.status.is_open() && t.given.report.as_deref() == Some(reference))
-            }
-            _ => true,
-        }
+        o.placed.kind != ObjectKind::Task || tasks.pin_needed(reference)
     });
     map
 }
@@ -242,7 +164,7 @@ fn TaskHead(task: Task, assignee: String) -> impl IntoView {
 }
 
 // [impl->dsn~tasks~9]
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// One open Auftrag as a card: what, where, for whom, its state, the follow-up, patients
 /// taken over, and the next steps. For the command: assign it, send a further unit, set or
 /// move its pin, move each unit's part on, cancel it and ask again later. For the crew
@@ -268,7 +190,6 @@ pub(crate) fn TaskItem(
     let name = label(&task);
     let due = task.is_due(now);
     let phase = task.phase();
-    let legacy = is_legacy(&task);
     let follow_up = task.follow_up.filter(|_| !crew).map(|at| {
         let clock = core::moment(at);
         if due {
@@ -358,19 +279,6 @@ pub(crate) fn TaskItem(
                 quiet: false,
                 run: Callback::new(move |()| d.assign.set(Some(ask.clone()))),
             });
-        }
-        if legacy {
-            // An open report without a task (ADR-0075): cancelling closes it.
-            let report = task.given.report.clone().unwrap_or_default();
-            list.push(Action {
-                text: text::task_step(TaskStatus::Cancelled),
-                label: text::task_step_label(text::task_step(TaskStatus::Cancelled), &name),
-                quiet: true,
-                run: Callback::new(move |()| {
-                    let _ = core::close_report(core, revision, &report);
-                }),
-            });
-            return list;
         }
         // One part here: the crew's unit, the one unit, or an Auftrag without units. With
         // several units, each one's steps are in its row.
@@ -619,33 +527,18 @@ struct TaskDialogs {
     assign: RwSignal<Option<AssignAsk>>,
 }
 
-// [impl->dsn~reports~4]
-/// Assigns `unit` to `task`; an open report without a task (ADR-0075) gets an Auftrag
-/// naming it. Whether it was recorded.
+// [impl->dsn~reports~5]
+/// Assigns `unit` to `task`. Whether it was recorded.
 fn assign(core: Handle, revision: RwSignal<u64>, task: &Task, unit: String) -> bool {
-    if is_legacy(task) {
-        let given = TaskGiven {
-            task: String::new(),
-            unit: Some(unit),
-            report: task.given.report.clone(),
-            follow_up: None,
-            template: None,
-            sector: None,
-            person: None,
-            ..task.given.clone()
-        };
-        core::give_task(core, revision, given).is_ok()
-    } else {
-        let assigned = TaskAssigned {
-            task: task.given.task.clone(),
-            unit,
-        };
-        core::assign_task(core, revision, &assigned).is_ok()
-    }
+    let assigned = TaskAssigned {
+        task: task.given.task.clone(),
+        unit,
+    };
+    core::assign_task(core, revision, &assigned).is_ok()
 }
 
 // [impl->dsn~auftrag-card~1]
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// The pin of an Auftrag in a dialog (REP-4, ADR-0104): the small map shows it and moves it
 /// (a tap, an address, or "Pin in Kartenmitte setzen"); "Pin speichern" keeps the change,
 /// "Pin entfernen" and saving take it off the map. The map is made when the dialog opens.
@@ -689,7 +582,7 @@ fn PinDialog(
 }
 
 // [impl->dsn~auftrag-card~1]
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// Assigning in a dialog (REP-2, ADR-0085, ADR-0104): the units present that are not on the
 /// Auftrag yet, the available first, each one button with its status; one tap assigns.
 #[component]
@@ -909,7 +802,7 @@ pub(crate) fn messages(core: Handle) -> Vec<crate::shell::attention::Notice> {
 }
 
 // [impl->dsn~tasks~9]
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// The page *Disposition*: all open Aufträge, due follow-ups first, one card each; "+ Auftrag"
 /// opens the form "Neuer Auftrag" for reports and tasks in a dialog; below, the units with their status, set here
 /// (ADR-0070).
@@ -1021,7 +914,7 @@ impl NewKind {
 }
 
 // [impl->dsn~tasks~9]
-// [impl->dsn~reports~4]
+// [impl->dsn~reports~5]
 /// "Neuer Auftrag" (TASK-1, REP-1): the kind; for a report the place, what is going on and
 /// when it came in, the unit optional; for another task whom it is for and a template; a
 /// time to follow up (TASK-4); and for a report a pin, by address or on a small map, on the

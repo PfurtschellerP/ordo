@@ -17,11 +17,10 @@ when {
 };
 
 // … and write to it, except units, the UHS themselves, tasks, the command structure, the
-// situation map, the hospital list and reports: these belong to the incident command
-// (edit_units, UHS-1 and ADR-0086, TASK-1, CMD-1, MAP-1, TRANS-2, REP-1). A crew sets its
-// unit's status and moves its tasks on (UNIT-9, ADR-0079), and writes that it took a
-// patient over from a patient Auftrag (REP-3, ADR-0081; `reports.patientRegistered` for
-// incidents recorded before it, ADR-0075).
+// situation map and the hospital list: these belong to the incident command (edit_units,
+// UHS-1 and ADR-0086, TASK-1, CMD-1, MAP-1, TRANS-2, REP-1). A crew sets its unit's status
+// and moves its tasks on (UNIT-9, ADR-0079), and writes that it took a patient over from a
+// patient Auftrag (REP-3, ADR-0081).
 @id("med.medic-incident-write")
 permit (
   principal,
@@ -39,8 +38,7 @@ when {
    context.event_type == "tasks.patientRegistered") &&
   context.module != "command" &&
   context.module != "map" &&
-  context.module != "med.hospitals" &&
-  (context.module != "reports" || context.event_type == "reports.patientRegistered")
+  context.module != "med.hospitals"
 };
 
 // … and with clinical data: patients, triage, patient care records, orders, only where they
