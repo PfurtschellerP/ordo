@@ -2,7 +2,7 @@
 Feature: Register and re-triage patients
 
   Background:
-    Given an active incident "Stadtfest Musterstadt" with the on-site care unit "UHS 1"
+    Given an active incident "Stadtfest Musterstadt" with the aid station "UHS 1"
     And the medic "anna" works on a tablet assigned to "UHS 1"
 
   Scenario: Register a patient with minimal data

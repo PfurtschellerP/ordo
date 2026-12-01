@@ -457,6 +457,42 @@
         }
       }
     },
+    "plum": {
+      "$description": "Package accent of Einsatzleitung (ADR-0120); apart from the action blue, Sanität's petrol, the administration's violet and the status colours.",
+      "300": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8706,
+            0.5451,
+            0.7529
+          ],
+          "hex": "#DE8BC0"
+        }
+      },
+      "600": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5569,
+            0.1725,
+            0.4314
+          ],
+          "hex": "#8E2C6E"
+        }
+      },
+      "800": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3686,
+            0.0902,
+            0.2784
+          ],
+          "hex": "#5E1747"
+        }
+      }
+    },
     "violet": {
       "$description": "Package accent of the administration (ADR-0108).",
       "300": {

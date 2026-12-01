@@ -112,7 +112,7 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0105](0105-uhs-among-the-einsatzmittel.md) | The UHS among the Einsatzmittel, in one list | accepted | 2026-11-28 |
 | [0106](0106-command-structure-from-left-to-right.md) | The command structure from left to right | accepted | 2026-11-28 |
 | [0107](0107-notification-centre.md) | The bell as the notification centre | accepted | 2026-11-28 |
-| [0108](0108-accent-per-package-in-the-frame.md) | An accent per package, in the frame only | accepted | 2026-11-28 |
+| [0108](0108-accent-per-package-in-the-frame.md) | An accent per package, in the frame only | accepted; the colour of Einsatzleitung superseded by 0120 | 2026-11-28 |
 | [0109](0109-placing-a-position-under-another.md) | Placing a position under another | accepted | 2026-11-29 |
 | [0110](0110-tactical-signs-in-the-command-structure.md) | Tactical signs in the command structure, in one colour | accepted | 2026-11-29 |
 | [0111](0111-the-patient-record-as-a-file.md) | The patient record as a file | accepted | 2026-11-29 |
@@ -124,5 +124,6 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0117](0117-place-a-position-in-a-dialog.md) | Place a position in a dialog | accepted | 2026-11-30 |
 | [0118](0118-put-off-a-condition-for-later.md) | Put off a condition for later | accepted | 2026-11-30 |
 | [0119](0119-a-clean-start-for-the-first-pre-alpha.md) | A clean start for the first pre-alpha | accepted | 2026-12-01 |
+| [0120](0120-plum-accent-for-the-command.md) | Plum as the accent of Einsatzleitung | accepted | 2026-12-01 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

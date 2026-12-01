@@ -35,6 +35,9 @@ pub struct App {
     pub(crate) server: ServerName,
     /// Login with OpenID Connect, if configured (ADR-0038).
     pub(crate) login: Option<Login>,
+    /// Whether the seed file names devices, paired by hand (development only): only then
+    /// does the app offer the form.
+    pub(crate) pair_by_hand: bool,
     /// How long a login lasts without re-verification (ADR-0040).
     pub(crate) access_timeout: std::time::Duration,
     /// Look up profile pictures at Gravatar (ADR-0047).
@@ -85,6 +88,7 @@ impl App {
         master: DataKey,
         server: ServerName,
         login: Option<Login>,
+        pair_by_hand: bool,
         access_timeout: std::time::Duration,
         gravatar: bool,
         blobs: Blobs,
@@ -100,6 +104,7 @@ impl App {
             master,
             server,
             login,
+            pair_by_hand,
             access_timeout,
             gravatar,
             blobs,

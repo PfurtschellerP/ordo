@@ -683,7 +683,7 @@ fn damaged_saved_state_is_rejected() {
     assert!(result.is_err());
 }
 
-/// Several on-site care units and units (vehicles, teams) in one incident.
+/// Several aid stations and units (vehicles, teams) in one incident.
 // [itest->dsn~uhs-registry~2]
 #[test]
 fn several_aid_stations_and_units_in_one_incident() {

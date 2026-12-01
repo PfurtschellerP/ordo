@@ -288,6 +288,13 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator("#region-new-dialog"), "sent: the dialog closes, the card tells the progress").toBeHidden();
     await expect(region, "the server cuts it and reports when it is ready").toHaveText(/^Kartengrundlage bereit \(\d+,\d MB\)\. Umkreis 10 km um 48\.37000, 10\.90000\./, { timeout: 30_000 });
     await audit(dora, "Map region");
+    // The map on the same page was made before the region: it takes it without a reload.
+    await pageTab(dora, "Lagekarte");
+    const doraMap = dora.locator(".situation__map");
+    await expect(doraMap, "the map loads").not.toHaveAttribute("data-map", "loading", { timeout: 30_000 });
+    if ((await doraMap.getAttribute("data-map")) === "ready") {
+      await expect(dora.locator(".situation__state"), "the region shows without a reload").toHaveText(/^Kartengrundlage: (vom Server|auf diesem Gerät gespeichert)/, { timeout: 15_000 });
+    }
     await openView(dora, "Personal");
     await expect(dora.locator(".roster__entry"), "the planner is its commander").toHaveCount(1);
     await grantRole(dora, "anna@localhost", "Sanitätsdienst");
@@ -2228,6 +2235,8 @@ test("ORDO in the browser", async ({ browser }) => {
     expect(await unit.locator(".map-object__at").innerText(), "placed where the keyboard moved the map from the device's position").toMatch(/^48\.36000, 10\.(?!89000)\d+$/);
     // MAP-4 by keyboard: the incident area, corner by corner at the crosshair.
     await tool("Fläche").click();
+    // With a mouse, a crosshair says a click draws here.
+    await expect.poll(() => canvas.evaluate((c) => (c as HTMLElement).style.cursor), { message: "a crosshair while drawing" }).toBe("crosshair");
     await ben.locator("#draw-category").selectOption({ label: "Einsatzraum" });
     await ben.locator("#draw-label").fill("Festgelände");
     const corner = async (key: string) => {
@@ -2262,6 +2271,7 @@ test("ORDO in the browser", async ({ browser }) => {
     const before = await cordon.locator(".map-object__at").innerText();
     await cordon.getByRole("button", { name: "Absperrung bearbeiten" }).click();
     await expect(tool("Auswählen")).toHaveAttribute("aria-pressed", "true");
+    expect(await canvas.evaluate((c) => (c as HTMLElement).style.cursor), "choosing: no crosshair").not.toBe("crosshair");
     const apply = ben.getByRole("button", { name: "Übernehmen" });
     await expect(apply, "Terra Draw has the line").toBeEnabled();
     // The list's button scrolled the page: measure the map again where it is now.

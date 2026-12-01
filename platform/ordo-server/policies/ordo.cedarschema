@@ -38,7 +38,7 @@ action read, write appliesTo {
 //   view_situation: the incident command's situation view (counts per UHS, units, roster)
 //   edit_units: add units and set their status
 //   give_orders: give medical orders (the server still checks every `orders.given`)
-//   all_aid_stations: work at every on-site care unit, whatever its staff list (ADR-0056)
+//   all_aid_stations: work at every aid station, whatever its staff list (ADR-0056)
 //   manage_map: cut the incident's map region (MAP-8, ADR-0062)
 //   block_devices: see and block the devices used in the incident (ORG-12)
 action view_situation, edit_units, give_orders, all_aid_stations, manage_map, block_devices, crew_work appliesTo {

@@ -766,7 +766,8 @@ The profile file `map/drawings.toml` lists what can be drawn (DE: incident area,
 hazard zone, staging area, cordon, hose line): ID, label, area or line, and a line pattern
 (solid, dashed, dotted). On the editor page, the tools *Fläche* and *Linie* take a
 category and a name, then the corners: each tap on the map sets one, and so does *Ecke in
-Kartenmitte setzen* at the crosshair, which the keyboard moves. The map previews the
+Kartenmitte setzen* at the crosshair, which the keyboard moves. With a mouse, the pointer
+is a crosshair while a click places or draws. The map previews the
 shape. *Letzte Ecke entfernen* undoes, *Abbrechen* discards; *Fertig* saves once an area
 has three corners, a line two. Saving writes `map.objectPlaced` with kind `drawing`, the
 category as reference and a GeoJSON polygon (closed ring) or line.
@@ -809,7 +810,9 @@ Reading: after every welcome the device asks for `mapTicket` with its incident; 
 gives a ticket (32 random bytes, valid for 12 hours) to those who may read the incident's
 shared compartment. The map reads `/tiles/<incident ULID>.pmtiles` with
 `Authorization: Bearer <ticket>`; without a valid ticket for that incident the server
-answers 403. [ADR-0057](../adr/0057-map-region-cut-on-the-server.md).
+answers 403. A map made before the region was cut, or before the ticket came, takes the
+region once it is there, without a reload; *Vorbereitung – Einsatz* asks for `mapRegion`
+again until the connection answers. [ADR-0057](../adr/0057-map-region-cut-on-the-server.md).
 
 Covers:
 

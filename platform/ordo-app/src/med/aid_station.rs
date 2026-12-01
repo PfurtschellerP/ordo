@@ -1,4 +1,4 @@
-//! The on-site care units (UHS) as the incident command sets them up and sees them
+//! The aid stations (UHS) as the incident command sets them up and sees them
 //! (UHS-1, UHS-4, UHS-11, ADR-0086): the list on *Vorbereitung – Einsatzmittel* with each
 //! UHS's details panel and the form for a new one, and the counts per UHS on the situation
 //! page. The UHS module itself only reads them ([`crate::med::places`]).
@@ -12,7 +12,7 @@ use crate::med::text;
 use crate::med::triage::CATEGORIES;
 use crate::shell::views::follow_route;
 
-/// The on-site care units of the incident (from the shared compartment).
+/// The aid stations of the incident (from the shared compartment).
 pub(crate) fn aid_station_list(core: Handle) -> Vec<AidStationCreated> {
     core.with_value(|c| {
         let events = c.events(med::AID_STATION_COMPARTMENT);

@@ -2,7 +2,7 @@
 //!
 //! All events live in the protected compartment `med.clinical`. The only thing that
 //! leaves the package is the connector `med.patientCounts.v1`: numbers per triage
-//! category and on-site care unit, derived on the server ([`PatientCountsDeriver`]).
+//! category and aid station, derived on the server ([`PatientCountsDeriver`]).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -32,15 +32,15 @@ pub const REGISTERED: &str = "patients.registered";
 /// Event type: a patient was re-triaged.
 pub const RETRIAGED: &str = "patients.retriaged";
 
-/// Module of the on-site care units (UHS, treatment areas, collection points).
+/// Module of the aid stations (UHS, treatment areas, collection points).
 pub const AID_STATION_MODULE: &str = "med.stations";
-/// Event type: an on-site care unit was set up.
+/// Event type: an aid station was set up.
 pub const AID_STATION_CREATED: &str = "aidStation.created";
 /// UHS definitions are not clinical: they live in the shared incident compartment, so
 /// command sees names and capacities next to the patient counts.
 pub const AID_STATION_COMPARTMENT: &str = "incident";
 
-/// Event type: an on-site care unit was closed (UHS-17): it leaves every list, its events
+/// Event type: an aid station was closed (UHS-17): it leaves every list, its events
 /// stay. Only a UHS without patients is closed.
 pub const AID_STATION_CLOSED: &str = "aidStation.closed";
 
@@ -58,7 +58,7 @@ impl AidStationClosed {
     }
 }
 
-/// Kind of on-site care unit.
+/// Kind of aid station.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AidStationKind {
@@ -90,12 +90,12 @@ impl AidStationCreated {
     }
 }
 
-/// Event type: the treatment places of an on-site care unit were set (the whole list).
+/// Event type: the treatment places of an aid station were set (the whole list).
 pub const AID_STATION_PLACES: &str = "aidStation.placesSet";
 /// Event type: a patient was assigned to a treatment place (or released from it).
 pub const PLACE_ASSIGNED: &str = "patients.placeAssigned";
 
-/// A treatment place (Behandlungsplatz) within an on-site care unit.
+/// A treatment place (Behandlungsplatz) within an aid station.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     /// Stable ID within the unit, e.g. `p3`.
@@ -214,7 +214,7 @@ pub fn places(incident_events: &[AppliedEvent]) -> BTreeMap<String, Vec<Place>> 
         .collect()
 }
 
-/// Event type: an on-site care unit's name, location, capacity or staff changed (UHS-1).
+/// Event type: an aid station's name, location, capacity or staff changed (UHS-1).
 pub const AID_STATION_UPDATED: &str = "aidStation.updated";
 /// Payload schema of `aidStation.updated`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
 pub const AID_STATION_UPDATED_SCHEMA: u32 = 1;
@@ -279,7 +279,7 @@ impl AidStationUpdated {
     }
 }
 
-/// Location, assigned staff and what it counts as among the units of an on-site care unit
+/// Location, assigned staff and what it counts as among the units of an aid station
 /// (UHS-1, UHS-12).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AidStationDetails {
@@ -316,7 +316,7 @@ impl AidStationDetails {
 
 // [impl->dsn~uhs-as-unit~1]
 // [impl->dsn~double-booking~1]
-/// Units and persons on scene with every on-site care unit counted as a unit (UHS-12, UNIT-4):
+/// Units and persons on scene with every aid station counted as a unit (UHS-12, UNIT-4):
 /// the units present of `units`, then each UHS with its organisation, service and
 /// strength. Each UHS's staff is noted at the post [`aid_station_post`], so people also on a crew
 /// or another UHS are found (UNIT-8).
@@ -371,7 +371,7 @@ pub fn closed_aid_station(incident_events: &[AppliedEvent]) -> std::collections:
 // [impl->dsn~uhs-closing~1]
 // [impl->dsn~uhs-registry~2]
 // [impl->dsn~uhs-details~4]
-/// The on-site care units of an incident, in order of creation (first wins per ID), with
+/// The aid stations of an incident, in order of creation (first wins per ID), with
 /// the current name and capacity; a closed unit is left out (UHS-17).
 pub fn aid_station_list(incident_events: &[AppliedEvent]) -> Vec<AidStationCreated> {
     let mut created: Vec<(Hlc, AidStationCreated)> = incident_events
@@ -520,13 +520,13 @@ impl TransportPrioritySet {
     }
 }
 
-/// Event type: a patient left their on-site care unit (UHS-3).
+/// Event type: a patient left their aid station (UHS-3).
 pub const DISCHARGED: &str = "patients.discharged";
 /// Event type: a discharged patient is back in their unit (returned, or discharged by
 /// mistake: events are never changed, the readmission corrects it).
 pub const READMITTED: &str = "patients.readmitted";
 
-/// How a patient left the on-site care unit (UHS-3). ORDO records what the crew states.
+/// How a patient left the aid station (UHS-3). ORDO records what the crew states.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
@@ -669,7 +669,7 @@ pub const TRIAGE_SCHEMA: u32 = 1;
 pub const REGISTERED_SCHEMA: u32 = 1;
 
 // [impl->dsn~patient-holder~1]
-/// Who has a patient and writes their record (ADR-0087): an on-site care unit's staff, or
+/// Who has a patient and writes their record (ADR-0087): an aid station's staff, or
 /// a unit's crew. One holder at a time; a handover moves the patient to the next.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -705,7 +705,7 @@ pub struct Registered {
     pub tag: String,
     /// Triage category.
     pub category: TriageCategory,
-    /// ID of the on-site care unit ([`AidStationCreated::id`]); empty when a unit holds the
+    /// ID of the aid station ([`AidStationCreated::id`]); empty when a unit holds the
     /// patient.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub aid_station: String,
@@ -878,7 +878,7 @@ pub fn same_tag(a: &str, b: &str) -> bool {
 pub struct Patient {
     /// Number of the triage tag.
     pub tag: String,
-    /// On-site care unit holding the patient; empty while a unit's crew holds them.
+    /// On-site aid station holding the patient; empty while a unit's crew holds them.
     pub aid_station: String,
     /// The unit whose crew holds the patient, if not a UHS (ADR-0087).
     pub unit: Option<String>,
@@ -1231,7 +1231,7 @@ impl PatientRegister {
 
     // [impl->dsn~uhs-discharge~1]
     // [impl->dsn~server-derived-connectors~2]
-    /// Patient counts per on-site care unit, sorted by unit: the patients in the unit per
+    /// Patient counts per aid station, sorted by unit: the patients in the unit per
     /// triage category, how many were discharged, its taken places (sorted) and its
     /// patients without a place. The patients with units' crews count under an empty
     /// `aid_station` (ADR-0087), without naming the units.
@@ -1263,7 +1263,7 @@ impl PatientRegister {
 }
 
 /// Derives `med.patientCounts.v1` on the server (ADR-0024): whenever the counts of an
-/// on-site care unit change, it publishes the new counts to the `incident` compartment.
+/// aid station change, it publishes the new counts to the `incident` compartment.
 pub struct PatientCountsDeriver {
     source: CompartmentId,
     events: HashMap<IncidentId, Vec<AppliedEvent>>,
@@ -1321,7 +1321,7 @@ impl Deriver for PatientCountsDeriver {
     }
 }
 
-/// The latest patient counts per on-site care unit, as any workspace (e.g. command)
+/// The latest patient counts per aid station, as any workspace (e.g. command)
 /// sees them from the connector events in the `incident` compartment.
 pub fn latest_counts(incident_events: &[AppliedEvent]) -> BTreeMap<String, PatientCountsV1> {
     let mut latest = BTreeMap::new();

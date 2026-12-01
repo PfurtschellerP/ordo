@@ -111,7 +111,7 @@ pub fn IncidentDevicesView(core: Handle, revision: RwSignal<u64>) -> impl IntoVi
         core.with_value(|c| c.incident_info().map(|i| i.roster.len()))
     });
     Effect::new(move |_| {
-        people.track();
+        people.with(|_| ()); // read: a memo only tracked is never computed
         if allowed.get() && ready.get() && welcomes.get() > 0 {
             core::list_incident_devices(core);
         }

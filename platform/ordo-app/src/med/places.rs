@@ -1,5 +1,5 @@
 //! *Behandlungsplätze* (UHS-8, UHS-16, ADR-0086): how full the treatment places of every
-//! on-site care unit are, per triage category the places are kept for. One strip per
+//! aid station are, per triage category the places are kept for. One strip per
 //! category with a box per place (filled: taken, dashed: free), the free places in large
 //! figures, and the patients waiting for a place. Shown to the incident command on
 //! *Führung – Übersicht* and to the UHS module on its own view; both pass the numbers in,
@@ -12,7 +12,7 @@ use ordo_med_patients::overview::{Occupancy, PlaceGroup};
 use crate::med::text;
 use crate::med::triage::TriageBadge;
 
-/// One on-site care unit as the overview shows it.
+/// One aid station as the overview shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlaceRow {
     /// Its ID, for tests and links.

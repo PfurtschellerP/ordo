@@ -1,4 +1,4 @@
-//! The UHS module's view *Behandlungsplätze* (UHS-8, ADR-0086): every on-site care unit
+//! The UHS module's view *Behandlungsplätze* (UHS-8, ADR-0086): every aid station
 //! the person may read with its free treatment places per category, so the staff see which
 //! unit is full and where else a patient could go. Computed from the numbers the device
 //! already holds; nothing is ranked. The units are set up by the incident command.

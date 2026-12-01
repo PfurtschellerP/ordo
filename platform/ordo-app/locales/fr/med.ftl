@@ -539,7 +539,7 @@ staff-request-of = Demander { $need }
 staff-requested-of = { $aid_station } demande { $need }
 # The Auftrag of the person sent after a staff request (UHS-15). Variables: $aid_station, $need
 staff-task-of = En tant que { $need } vers { $aid_station }
-# "Patient counts care unit entrance: 5 (SK I 1 · SK III 4), 1 without a place, 2 discharged"
+# "Patient counts aid station entrance: 5 (SK I 1 · SK III 4), 1 without a place, 2 discharged"
 log-counts-total = Nombre de patients { $aid_station } : { $total }
 log-counts-discharged = { $n } sortis
 log-places = { $aid_station } : { $n } places de soins

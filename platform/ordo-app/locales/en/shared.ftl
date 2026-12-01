@@ -22,8 +22,8 @@ tab-resources = Units
 tab-hospitals = Hospitals
 tab-free-units = Free transport units
 tab-free-units-short = Free units
-aid-station-title = Care units
-aid-station-choose = Choose care unit
+aid-station-title = Aid stations
+aid-station-choose = Choose aid station
 units-title = Units
 units-empty = No units yet.
 unit-call-sign = Call sign
@@ -196,7 +196,7 @@ card-open-task = Open task
 card-current-task = Task
 card-edit = Edit
 card-patients = Patients by triage category
-card-open-aid-station = Open care unit
+card-open-aid-station = Open aid station
 qualifications-short = Qualifications
 # "Anna Schmidt removed."
 removed = { $what } removed.
@@ -240,10 +240,10 @@ position-close = Dissolve
 no-position = not assigned
 leader-label = Lead
 leader-set = Set or hand over the lead
-aid-station-assign = Assign care unit
+aid-station-assign = Assign aid station
 leader = { leader-label }: { $name }
 # What a member of a position is, under its name in the org chart.
-member-aid-station = Care unit
+member-aid-station = Aid station
 # Shown, never enforced (ADR-0031).
 span-of-control = { $n } reporting directly: more than 5, mind the span of control.
 position-close-label = Dissolve { $title }
@@ -295,7 +295,7 @@ map-remove-label = Remove { $label } from the map
 
 ## The map editor (ADR-0064)
 map-edit = Edit situation map
-map-edit-hint = Set the incident location, units, care units and positions on the map, draw areas and lines. Command sees the map under Command – Situation map.
+map-edit-hint = Set the incident location, units, aid stations and positions on the map, draw areas and lines. Command sees the map under Command – Situation map.
 map-edit-not-allowed = The incident command edits the map; here it can only be viewed.
 map-edit-object = Edit
 map-tools = Tool
@@ -446,7 +446,7 @@ task-follow-up-number = Please give the minutes as a whole number.
 log-pause-ended = Pause ended
 draw-hint = Tap each corner – or move the map so the corner lies under the crosshair (also with the arrow keys), and set it. Then “Done”.
 helper-duty-start = Start of duty
-# People on more than one crew or staff list (UNIT-8), e.g. "Ben (RTW 1, care unit south)".
+# People on more than one crew or staff list (UNIT-8), e.g. "Ben (RTW 1, aid station south)".
 double-booked-people = Assigned more than once, perhaps counted twice: { $people }
 # The person being added is on other crews or staff lists already (UNIT-8).
 assigned-elsewhere-to = { $person } is already assigned to { $posts }. Move, so that nobody is counted twice?
@@ -517,7 +517,7 @@ countdown-now = now
 countdown-left = { $minutes }:{ $seconds } min left
 # "Handover: Dr M. → Dr K."
 handover-from-to = Handover: { $from } → { $to }
-map-kind-aid-station = Care unit
+map-kind-aid-station = Aid station
 map-kind-drawing = Drawing
 map-saved-size = Base map saved on this device ({ $megabytes } MB), usable without network.
 # "With units: 2 (SK I 1 · SK II 1)"
@@ -586,11 +586,11 @@ col-all = all
 position-new = Position
 leader-set-label = Set the lead: { $title }
 position-sub-label = Add a sub-position: { $title }
-aid-station-assign-label = Assign a care unit: { $title }
+aid-station-assign-label = Assign an aid station: { $title }
 ## A position's actions, all behind its "⋯" (ADR-0106).
 position-action-lead = Set the lead
 position-action-sub = Add a sub-position
-position-action-aid-station = Assign a care unit
+position-action-aid-station = Assign an aid station
 position-action-map-set = Place on the map
 position-action-map-change = Move on the map
 position-more-label = Actions: { $title }
@@ -607,7 +607,7 @@ position-action-history = History
 position-history-label = History: { $title }
 position-move-label = Place under another position: { $title }
 position-move = Place under
-position-move-hint = With its lead, units, care units and everything below it. Not under itself or a position below it.
+position-move-hint = With its lead, units, aid stations and everything below it. Not under itself or a position below it.
 # The "+" button that opens the form to add one (ADR-0102).
 unit-new = Unit
 ## One list of Einsatzmittel with the kinds of the packages (ADR-0105).

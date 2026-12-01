@@ -446,7 +446,7 @@ task-follow-up-number = Indique los minutos como número entero.
 log-pause-ended = Pausa terminada
 draw-hint = Toque cada esquina, o mueva el mapa para que la esquina quede bajo la cruz (también con las flechas), y colóquela. Luego «Hecho».
 helper-duty-start = Inicio del turno
-# People on more than one crew or staff list (UNIT-8), e.g. "Ben (RTW 1, care unit south)".
+# People on more than one crew or staff list (UNIT-8), e.g. "Ben (RTW 1, aid station south)".
 double-booked-people = Asignados más de una vez, quizá contados dos veces: { $people }
 # The person being added is on other crews or staff lists already (UNIT-8).
 assigned-elsewhere-to = { $person } ya está asignado a { $posts }. ¿Mover, para que nadie cuente dos veces?

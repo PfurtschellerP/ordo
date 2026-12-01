@@ -175,7 +175,7 @@
       },
       "command": {
         "background": {
-          "$value": "{color.blue.600}"
+          "$value": "{color.plum.600}"
         },
         "text": {
           "$value": "{color.neutral.0}"

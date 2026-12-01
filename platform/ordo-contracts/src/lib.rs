@@ -33,7 +33,7 @@ pub enum TriageCategory {
 /// units' crews (ADR-0087), without naming the units.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PatientCountsV1 {
-    /// The on-site care unit (UHS, treatment area, collection point); empty for the
+    /// The aid station (UHS, treatment area, collection point); empty for the
     /// patients with units' crews.
     pub aid_station: String,
     /// Patients in category immediate.

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted; the colour of Einsatzleitung superseded by ADR-0120
 date: 2026-11-28
 ---
 

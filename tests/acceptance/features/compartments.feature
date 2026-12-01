@@ -2,7 +2,7 @@
 Feature: Command sees patient counts but never patient data
 
   Background:
-    Given an active incident with the on-site care unit "UHS 1"
+    Given an active incident with the aid station "UHS 1"
     And the patients "DE-0042" (SK I), "DE-0043" (SK II) and "DE-0044" (SK II) are in "UHS 1"
     And the incident commander "ben" works on a tablet without access to clinical data
 

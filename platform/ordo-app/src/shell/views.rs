@@ -196,6 +196,8 @@ fn PairingForm(
             .unwrap_or_default(),
     );
     let login_enabled = RwSignal::new(None::<bool>);
+    // Pairing by hand only where the server's seed file names devices (development).
+    let by_hand = RwSignal::new(false);
     let error = RwSignal::new(login_error.map(|e| format!("{}: {e}", text::login_failed())));
     // (pairing ID, user code, address to open)
     let qr = RwSignal::new(None::<(String, String, String)>);
@@ -203,6 +205,7 @@ fn PairingForm(
         match core::fetch_json("GET", "/auth/config", None).await {
             Ok(config) => {
                 login_enabled.set(Some(config["login"].as_bool().unwrap_or(false)));
+                by_hand.set(config["pairByHand"].as_bool().unwrap_or(false));
             }
             Err(e) => {
                 login_enabled.set(Some(false));
@@ -342,10 +345,12 @@ fn PairingForm(
                 .into_any()
             } else {
                 view! {
-                    <details class="manual-pairing">
-                        <summary>{text::pair_manual()}</summary>
-                        <ManualPairing pairing incident />
-                    </details>
+                    <Show when=move || by_hand.get()>
+                        <details class="manual-pairing">
+                            <summary>{text::pair_manual()}</summary>
+                            <ManualPairing pairing incident />
+                        </details>
+                    </Show>
                 }
                 .into_any()
             }}

@@ -34,7 +34,7 @@ pub enum ObjectKind {
     Incident,
     /// A unit (`reference`: call sign).
     Unit,
-    /// An on-site care unit (`reference`: its ID).
+    /// An aid station (`reference`: its ID).
     AidStation,
     /// A position of the command structure, e.g. a sector (`reference`: its ID).
     Position,

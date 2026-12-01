@@ -61,7 +61,8 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         revision.track();
         core.with_value(|c| c.map_region.clone())
     });
-    // Ask now, and again while the server cuts.
+    // Ask now, and again until the server answers (a question sent before the connection
+    // is open goes nowhere) and while it cuts.
     core::get_map_region(core);
     let alive = StoredValue::new(true);
     on_cleanup(move || alive.set_value(false));
@@ -73,7 +74,7 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             }
             if region
                 .get_untracked()
-                .is_some_and(|r| r.state == MapRegionState::Running)
+                .is_none_or(|r| r.state == MapRegionState::Running)
             {
                 core::get_map_region(core);
             }

@@ -217,6 +217,9 @@ struct Situation {
     map: Memo<SituationMap>,
     symbols: Memo<BTreeMap<String, Symbol>>,
     editable: Memo<bool>,
+    /// The ticket to read the map region and when a region was last cut: a map made
+    /// without the region looks again when either changes (MAP-8).
+    region: Memo<(Option<String>, Option<u64>)>,
 }
 
 fn situation(core: Handle, revision: RwSignal<u64>) -> Situation {
@@ -230,10 +233,31 @@ fn situation(core: Handle, revision: RwSignal<u64>) -> Situation {
         revision.track();
         map.with(|s| symbols_of(core, s))
     });
+    let region = Memo::new(move |_| {
+        revision.track();
+        core.with_value(|c| {
+            let cut = c
+                .map_region
+                .as_ref()
+                .filter(|r| r.state == ordo_sync::message::MapRegionState::Ready)
+                .and_then(|r| r.at);
+            (c.map_ticket.clone(), cut)
+        })
+    });
     Situation {
         map,
         symbols,
         editable,
+        region,
+    }
+}
+
+/// The map's state line for where its region comes from, as the glue names it.
+fn region_from(from: &str) -> &'static str {
+    match from {
+        "device" => text::map_from_device(),
+        "server" => text::map_from_server(),
+        _ => text::map_no_region(),
     }
 }
 
@@ -338,11 +362,7 @@ fn mount_map(
                         let _ = call(&module, "destroy", &[map]);
                         return;
                     }
-                    state.set(MapState::Ready(match from.as_str() {
-                        "device" => text::map_from_device(),
-                        "server" => text::map_from_server(),
-                        _ => text::map_no_region(),
-                    }));
+                    state.set(MapState::Ready(region_from(&from)));
                 }
                 Err(e) => {
                     web_sys::console::warn_1(&format!("ORDO map: {e:?}").into());
@@ -355,6 +375,29 @@ fn mount_map(
     Effect::new(move || {
         let json = features();
         let _ = with_map(handle, "setObjects", &[JsValue::from_str(&json)]);
+    });
+    // [impl->dsn~map-region~2]
+    // A map made before the region was cut, or before its ticket came (a slow start), takes
+    // the region when it is there, without a reload.
+    Effect::new(move || {
+        // Read, not only tracked: a memo never read is never computed, so it would never
+        // follow the connection.
+        let _ = s.region.get();
+        if state.get() != MapState::Ready(text::map_no_region()) {
+            return;
+        }
+        let Some((module, map)) = handle.try_with_value(Clone::clone).flatten() else {
+            return;
+        };
+        let (incident, ticket) = region_args(core);
+        leptos::task::spawn_local(async move {
+            if let Ok(from) = call_async(&module, "useRegion", &[map, incident, ticket]).await
+                && let Some(from) = from.as_string()
+                && from != "none"
+            {
+                let _ = state.try_set(MapState::Ready(region_from(&from)));
+            }
+        });
     });
     on_cleanup(move || {
         let _ = with_map(handle, "destroy", &[]);
@@ -1337,6 +1380,18 @@ pub fn MapEditor(
         let _ = with_map(handle, "onTap", &[on_tap.into_js_value()]);
         tapping.set_value(true);
     });
+    // [impl->dsn~map-drawing~2]
+    // With a mouse, a crosshair says a click places or draws here.
+    Effect::new(move || {
+        let tool = tool.get();
+        if matches!(state.get(), MapState::Ready(_)) {
+            let cursor = match tool {
+                Tool::Place | Tool::Area | Tool::Line => JsValue::from_str("crosshair"),
+                Tool::Select => JsValue::NULL,
+            };
+            let _ = with_map(handle, "setTapCursor", &[cursor]);
+        }
+    });
     // The preview: corners and shape so far, and a ring around a chosen symbol.
     Effect::new(move || {
         let shape = tool.get().shape().unwrap_or(ordo_map::Shape::Area);
@@ -1777,8 +1832,9 @@ pub fn PinPicker(
         let on_tap = wasm_bindgen::closure::Closure::<dyn FnMut(f64, f64, JsValue, bool)>::new(
             move |lng: f64, lat: f64, _hit: JsValue, _point: bool| pin.set(Some([lng, lat])),
         );
-        // The map owns the handler; it goes with the map.
+        // The map owns the handler; it goes with the map; a click sets the pin.
         let _ = with_map(handle, "onTap", &[on_tap.into_js_value()]);
+        let _ = with_map(handle, "setTapCursor", &[JsValue::from_str("crosshair")]);
         tapping.set_value(true);
         // A pin set before (moving one): the map starts there.
         if let Some(at) = pin.get_untracked() {

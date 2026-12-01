@@ -1,4 +1,4 @@
-//! The overview of every on-site care unit for the medical lead (UHS-8): numbers per unit
+//! The overview of every aid station for the medical lead (UHS-8): numbers per unit
 //! from the clinical and the shared incident events a Med device already holds. It shows
 //! numbers only and ranks nothing.
 
@@ -109,7 +109,7 @@ pub fn occupancies(incident: &[AppliedEvent]) -> BTreeMap<String, Occupancy> {
         .collect()
 }
 
-/// The numbers of one on-site care unit.
+/// The numbers of one aid station.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AidStationSummary {
     /// Patients in the unit per triage category, and how many were discharged.

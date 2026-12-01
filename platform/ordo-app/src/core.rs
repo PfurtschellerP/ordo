@@ -831,7 +831,7 @@ pub fn retriage(
     )
 }
 
-/// Sets up an on-site care unit (UHS-1).
+/// Sets up an aid station (UHS-1).
 pub fn create_aid_station(
     core: Handle,
     revision: RwSignal<u64>,
@@ -1148,7 +1148,7 @@ pub fn update_task(
 }
 
 // [impl->dsn~uhs-details~4]
-/// Changes the location, capacity or staff of an on-site care unit (UHS-1).
+/// Changes the location, capacity or staff of an aid station (UHS-1).
 pub fn update_aid_station(
     core: Handle,
     revision: RwSignal<u64>,

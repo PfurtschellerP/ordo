@@ -528,7 +528,7 @@ fn RegisterForm(
     if let Some(working) = use_context::<WorkingAidStation>() {
         Effect::new(move || {
             let chosen = working.0.get();
-            list.track();
+            list.with(|_| ()); // read: a memo only tracked is never computed
             if offers(&chosen) {
                 aid_station.set(chosen);
             }
@@ -541,7 +541,7 @@ fn RegisterForm(
     if let Some(case) = case {
         Effect::new(move || {
             let Some(c) = case.get() else { return };
-            list.track();
+            list.with(|_| ()); // read: a memo only tracked is never computed
             let own = holder_key(&Holder::Unit(c.unit.clone()));
             let offered = Some(own).filter(|k| offers(k)).or_else(|| {
                 crate::shared::reports::unit_aid_station(

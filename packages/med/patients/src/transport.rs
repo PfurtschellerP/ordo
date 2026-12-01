@@ -1,4 +1,4 @@
-//! Module `med.transport`: transport requests from an on-site care unit to the incident
+//! Module `med.transport`: transport requests from an aid station to the incident
 //! command, their assignment and status (TRANS-1, TRANS-3).
 //!
 //! Requests and updates live in the shared `incident` compartment and carry no patient
@@ -191,7 +191,7 @@ impl TransportCatalogue {
 pub struct TransportRequested {
     /// New request ID (a ULID).
     pub request: String,
-    /// The requesting on-site care unit ([`crate::AidStationCreated::id`]).
+    /// The requesting aid station ([`crate::AidStationCreated::id`]).
     pub aid_station: String,
     /// Transport type ID from the catalogue.
     pub transport_type: String,

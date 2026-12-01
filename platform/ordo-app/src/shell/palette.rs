@@ -301,7 +301,7 @@ pub fn Palette(
     // Keep the active option visible.
     Effect::new(move |_| {
         let id = format!("palette-option-{}", active.get());
-        results.track();
+        results.with(|_| ()); // read: a memo only tracked is never computed
         if let Some(el) = web_sys::window()
             .and_then(|w| w.document())
             .and_then(|d| d.get_element_by_id(&id))

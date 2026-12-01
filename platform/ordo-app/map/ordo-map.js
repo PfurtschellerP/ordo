@@ -101,6 +101,25 @@ async function region({ pmtiles, protocol }, incident, ticket) {
   return { url: null, from: "none" };
 }
 
+// The map region as the map's base: its source and Protomaps' layers.
+const BASE = "protomaps";
+const baseSource = (source) => ({
+  type: "vector",
+  url: source.url,
+  attribution: "© <a href=\"https://openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+});
+const baseLayers = (l) => l.basemaps.layers(BASE, l.basemaps.namedFlavor("light"), { lang: "de" });
+
+// Nothing placed yet: the map shows the region, the incident's area, not all Germany.
+async function fitRegion(map, archive) {
+  try {
+    const h = await archive.getHeader();
+    map.fitBounds([[h.minLon, h.minLat], [h.maxLon, h.maxLat]], { padding: 24, animate: false });
+  } catch {
+    // no bounds in the archive: keep the view
+  }
+}
+
 function token(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
@@ -121,12 +140,8 @@ export async function create(element, centre, label, incident, ticket, cooperati
     layers: [{ id: "background", type: "background", paint: { "background-color": token("--ordo-color-surface-sunken") } }],
   };
   if (source.url) {
-    style.sources.protomaps = {
-      type: "vector",
-      url: source.url,
-      attribution: "© <a href=\"https://openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
-    };
-    style.layers = l.basemaps.layers("protomaps", l.basemaps.namedFlavor("light"), { lang: "de" });
+    style.sources[BASE] = baseSource(source);
+    style.layers = baseLayers(l);
   }
   const map = new l.maplibre.Map({
     container: element,
@@ -141,15 +156,7 @@ export async function create(element, centre, label, incident, ticket, cooperati
   map.getCanvas().setAttribute("aria-label", label);
   map.addControl(new l.maplibre.NavigationControl({ showCompass: false }));
   await new Promise((resolve) => map.once("load", resolve));
-  // Nothing placed yet: open on the map region, the incident's area, not on all Germany.
-  if (!centre && source.archive) {
-    try {
-      const h = await source.archive.getHeader();
-      map.fitBounds([[h.minLon, h.minLat], [h.maxLon, h.maxLat]], { padding: 24, animate: false });
-    } catch {
-      // no bounds in the archive: keep the start view
-    }
-  }
+  if (!centre && source.archive) await fitRegion(map, source.archive);
   const accent = token("--ordo-color-action-primary-background");
   const text = token("--ordo-color-text-primary");
   const halo = token("--ordo-color-surface-default");
@@ -195,7 +202,7 @@ export async function create(element, centre, label, incident, ticket, cooperati
   map.addLayer({ id: "ordo-draft-corners", type: "circle", source: DRAFT, filter: corner, paint: { "circle-radius": 5, "circle-color": halo, "circle-stroke-width": 2, "circle-stroke-color": text } });
   // The chosen object: a ring around it, its name says the rest in the tool panel.
   map.addLayer({ id: "ordo-chosen", type: "circle", source: DRAFT, filter: ["has", "chosen"], paint: { "circle-radius": SYMBOL_HEIGHT * 0.75, "circle-opacity": 0, "circle-stroke-width": 3, "circle-stroke-color": text } });
-  const handle = { map, from: source.from, tap: null, hover: null, pinned: null, draw: null, objects: null, hidden: null };
+  const handle = { map, from: source.from, centred: Boolean(centre), tap: null, hover: null, pinned: null, draw: null, objects: null, hidden: null };
   // The map follows its element's size, not only the window's: a map made in a hidden tab
   // (Führung & Raum on narrow screens, ADR-0095) gets its size when the tab shows.
   handle.sized = new ResizeObserver(() => map.resize());
@@ -224,7 +231,7 @@ export async function create(element, centre, label, incident, ticket, cooperati
   const pointAt = (object) => {
     if (object === pointed) return;
     pointed = object;
-    map.getCanvas().style.cursor = object && handle.tap ? "pointer" : "";
+    map.getCanvas().style.cursor = handle.tapCursor || (object && handle.tap ? "pointer" : "");
     handle.hover?.(object);
   };
   map.on("mousemove", (e) => {
@@ -442,6 +449,13 @@ function showObjects(handle) {
   handle.map.getSource(OBJECTS)?.setData({ ...handle.objects, features });
 }
 
+/** The mouse pointer over the map while a click places or draws (MAP-4): "crosshair";
+ *  null for the usual one (a hand to move the map, a pointer on objects). */
+export function setTapCursor(handle, cursor) {
+  handle.tapCursor = cursor || "";
+  handle.map.getCanvas().style.cursor = handle.tapCursor;
+}
+
 /** Calls `callback(longitude, latitude, object ID or null, whether the object is a symbol)`
  *  for each tap on the map; `null` stops it. */
 export function onTap(handle, callback) {
@@ -450,6 +464,7 @@ export function onTap(handle, callback) {
 
 /** Removes the map and everything it holds. */
 export function destroy(handle) {
+  handle.removed = true;
   unpinCard(handle);
   handle.sized?.disconnect();
   if (handle.me != null) navigator.geolocation?.clearWatch(handle.me);
@@ -557,6 +572,32 @@ export function centre(handle) {
 export function flyTo(handle, lng, lat) {
   handle.map.resize();
   handle.map.flyTo({ center: [lng, lat], zoom: Math.max(handle.map.getZoom(), 15) });
+}
+
+/**
+ * Gives a map made without the incident's region the region, once the server has it or the
+ * ticket to read it came (MAP-8): under ORDO's layers, in place of the plain background.
+ * Returns where the region comes from now: "device", "server" or "none".
+ */
+export async function useRegion(handle, incident, ticket) {
+  if (handle.from !== "none" || handle.looking) return handle.from;
+  handle.looking = true;
+  try {
+    const l = await load();
+    const source = await region(l, incident, ticket);
+    const { map } = handle;
+    // Gone meanwhile, or nothing yet.
+    if (!source.url || handle.removed) return handle.from;
+    map.addSource(BASE, baseSource(source));
+    if (map.getLayer("background")) map.removeLayer("background");
+    const first = map.getStyle().layers[0]?.id;
+    for (const layer of baseLayers(l)) map.addLayer(layer, first);
+    handle.from = source.from;
+    if (!handle.centred && !handle.objects?.features?.length) await fitRegion(map, source.archive);
+    return handle.from;
+  } finally {
+    handle.looking = false;
+  }
 }
 
 /** Where the map region comes from: "device", "server" or "none". */

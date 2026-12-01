@@ -615,11 +615,13 @@ pub(crate) async fn reverify(app: &App) {
     }
 }
 
-/// `GET /auth/config`: whether login is available, and the server name (for new incidents).
+/// `GET /auth/config`: whether login is available, whether devices are paired by hand
+/// (seed file, development only), and the server name (for new incidents).
 pub(crate) async fn config(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "server": app.server.to_string(),
         "login": app.login.is_some(),
+        "pairByHand": app.pair_by_hand,
     }))
 }
 

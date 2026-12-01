@@ -581,6 +581,10 @@ async fn sync_over_websocket_survives_a_restart() {
         .await
         .unwrap();
     assert_eq!(version_of(&oldest).as_deref(), Some("1.0"));
+    // The seed file names devices: the app offers pairing by hand (development only).
+    let config: serde_json::Value = serde_json::from_str(&oldest.text().await.unwrap()).unwrap();
+    assert_eq!(config["pairByHand"], true);
+    assert_eq!(config["login"], false);
     for unsupported in ["9.0", "0.1", "one"] {
         let refused = http
             .get(url("/auth/config"))

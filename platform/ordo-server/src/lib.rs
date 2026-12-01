@@ -257,6 +257,7 @@ pub async fn start(config: Config) -> Result<Running, ServerError> {
         master,
         config.server_name.clone(),
         login,
+        !config.seed.devices.is_empty(),
         config.access_timeout,
         config.gravatar,
         blobs,
