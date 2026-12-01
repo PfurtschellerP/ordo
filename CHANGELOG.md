@@ -5,6 +5,12 @@ All notable changes to ORDO. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0.0, any release may change formats
 and interfaces; the release notes say how to move data across.
 
+## [0.1.0-rc.1] – 2026-12-01
+
+Release candidate of 0.1.0, to test the release itself: the signed multi-architecture
+image, its provenance and bills of materials, and the GitHub release. It holds what 0.1.0
+lists in its section of [the changelog](https://github.com/PfurtschellerP/ordo/blob/main/CHANGELOG.md).
+
 ## [0.1.0] – unreleased
 
 The first pre-alpha. It is for trying ORDO at exercises and in tests, not for real
@@ -67,3 +73,4 @@ Requirements and design are in `docs/`, traced to code and tests by milestones `
   started.
 
 [0.1.0]: https://github.com/PfurtschellerP/ordo/releases/tag/v0.1.0
+[0.1.0-rc.1]: https://github.com/PfurtschellerP/ordo/releases/tag/v0.1.0-rc.1
