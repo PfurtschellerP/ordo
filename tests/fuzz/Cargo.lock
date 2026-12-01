@@ -416,7 +416,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-command"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -425,14 +425,14 @@ dependencies = [
 
 [[package]]
 name = "ordo-contracts"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "ordo-core"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ciborium",
  "serde",
@@ -442,7 +442,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-crypto"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "blake3",
  "chacha20poly1305",
@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-map"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-med-patients"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ciborium",
  "ordo-contracts",
@@ -495,7 +495,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-sync"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ordo-core",
  "ordo-crypto",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-tasks"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ordo-core",
  "ordo-sync",
@@ -516,7 +516,7 @@ dependencies = [
 
 [[package]]
 name = "ordo-units"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ordo-core",
  "ordo-sync",

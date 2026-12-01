@@ -40,7 +40,6 @@ fuzz_target!(|data: &[u8]| {
     round_trip::<med::PlaceAssigned>(data);
     round_trip::<med::Registered>(data);
     round_trip::<med::Retriaged>(data);
-    round_trip::<med::Moved>(data);
     round_trip::<med::Discharged>(data);
     round_trip::<med::Readmitted>(data);
     round_trip::<med::TransportPrioritySet>(data);
