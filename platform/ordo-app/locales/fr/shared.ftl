@@ -339,15 +339,15 @@ log-map-removed = { $label } retiré de la carte de situation
 ## Map region from the server (MAP-8)
 map-region-title = Fond de carte
 map-region-short = Fond de carte
-map-region-hint = Le fond de carte de cette intervention pour la carte de situation : un rayon de la carte du monde libre (OpenStreetMap via Protomaps). Seuls les appareils des intervenants de cette intervention le reçoivent. Les appareils qui ont enregistré une carte hors ligne l'enregistrent à nouveau ensuite.
+map-region-hint = Le fond de carte de cette intervention pour la carte de situation : une ou plusieurs zones de la carte du monde libre (OpenStreetMap via Protomaps). Seuls les appareils des intervenants de cette intervention le reçoivent. Les appareils avec une carte hors ligne le rechargent après chaque modification.
 map-region-none = Aucun fond de carte n'a encore été créé pour cette intervention.
-map-region-new = Nouveau fond de carte
+map-region-new = Nouvelle zone
 map-region-lat = Latitude (centre)
 map-region-lon = Longitude (centre)
 map-region-radius = Rayon (km, de 1 à 50)
 map-region-from-incident = Le centre est le lieu de l'intervention.
 map-region-coordinates = Centre en degrés décimaux, p. ex. 48.37 et 10.90.
-map-region-cut = Créer le fond de carte
+map-region-cut = Ajouter la zone
 map-region-progress = Progression
 map-region-invalid = Veuillez indiquer une latitude (−85 à 85), une longitude (−180 à 180) et un rayon de 1 à 50 km.
 draw-category = Type
@@ -544,13 +544,25 @@ log-task-updated-to = Mission « { $task } » : { $status }
 log-task-follow-up-changed = Mission « { $task } » : relance modifiée
 log-assigned-to = { $what } rattaché à : { $position }
 log-assigned-none = { $what } : n'est plus rattaché à une fonction
-map-region-preparing = Préparation du fond de carte …
-map-region-tiles = Création du fond de carte : { $done } tuiles sur { $total } …
-map-region-ready-size = Fond de carte prêt ({ $megabytes } Mo).
-# Variables: $km, $lat, $lon
-map-region-area = Rayon de { $km } km autour de { $lat }, { $lon }.
-map-region-created = Créé le { $at }.
-map-region-failed = Le fond de carte n'a pas pu être créé : { $error }
+map-region-preparing = Préparation de la zone …
+map-region-tiles = Création de la zone : { $done } tuiles sur { $total } …
+# Variables: $areas, $megabytes
+map-region-ready-size = Fond de carte prêt : { $areas ->
+    [one] 1 zone
+   *[other] { $areas } zones
+}, { $megabytes } Mo au total.
+map-region-created = État au { $at }.
+map-areas = Zones
+# Variables: $km, $megabytes, $at
+map-area-detail = Rayon { $km } km · { $megabytes } Mo · { $at }
+map-area-word = Zone
+# Variables: $name
+map-area-more = Autres actions : { $name }
+map-area-remove = Retirer
+map-area-remove-label = Retirer la zone : { $name }
+map-area-remove-question = Retirer la zone « { $name } » du fond de carte ? Les autres zones restent.
+map-area-remove-confirm = Retirer la zone
+map-region-failed = La zone n'a pas pu être créée : { $error }
 draw-corners = { $n ->
     [0] Aucun coin placé pour l'instant.
     [one] 1 coin placé.

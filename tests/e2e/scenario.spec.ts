@@ -252,7 +252,7 @@ test("ORDO in the browser", async ({ browser }) => {
     const line = () => dora.locator(".app-header").evaluate((e) => getComputedStyle(e).borderBottomColor);
     await expect(dora.locator("html"), "the administration's accent").toHaveAttribute("data-package", "admin");
     const adminLine = await line();
-    // [itest->dsn~map-region~2]
+    // [itest->dsn~map-region~3]
     // MAP-8: the planner cuts the incident's map region (ADR-0062).
     await openWorkspace(dora, "Vorbereitung");
     await expect(dora.locator("html"), "the incident command's accent").toHaveAttribute("data-package", "command");
@@ -266,7 +266,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator("#map-region-title")).toHaveText("Kartengrundlage");
     const region = dora.locator(".map-region__state");
     await expect(region).toHaveText("Für diesen Einsatz ist noch keine Kartengrundlage erstellt.");
-    // ADR-0102: "+ Kartengrundlage" at the card's head opens the form in a dialog.
+    // ADR-0102: "+ Gebiet" at the card's head opens the form in a dialog.
     await dora.locator("#region-new-open").click();
     // [itest->dsn~address-search~1]
     // MAP-9: the centre from an address (ADR-0066), searched only when asked.
@@ -284,9 +284,15 @@ test("ORDO in the browser", async ({ browser }) => {
     await dora.locator("#region-lat").fill("48,37");
     await dora.locator("#region-lon").fill("10,9");
     await dora.locator("#region-radius").fill("10");
-    await dora.getByRole("button", { name: "Kartengrundlage erstellen" }).click();
+    await dora.getByRole("button", { name: "Gebiet hinzufügen" }).click();
     await expect(dora.locator("#region-new-dialog"), "sent: the dialog closes, the card tells the progress").toBeHidden();
-    await expect(region, "the server cuts it and reports when it is ready").toHaveText(/^Kartengrundlage bereit \(\d+,\d MB\)\. Umkreis 10 km um 48\.37000, 10\.90000\./, { timeout: 30_000 });
+    await expect(region, "the server cuts it and reports when it is ready").toHaveText(/^Kartengrundlage bereit: 1 Gebiet, zusammen \d+,\d MB\. Stand /, { timeout: 30_000 });
+    // ADR-0121: each area listed; its centre names it when no place was chosen for it (the
+    // centre was typed after the search).
+    const areas = dora.locator(".map-areas .map-area");
+    await expect(areas).toHaveCount(1);
+    await expect(areas.first().locator(".map-area__name")).toHaveText("48.37000, 10.90000");
+    await expect(areas.first().locator(".map-area__detail")).toHaveText(/^Umkreis 10 km · \d+,\d MB · /);
     await audit(dora, "Map region");
     // The map on the same page was made before the region: it takes it without a reload.
     await pageTab(dora, "Lagekarte");
@@ -295,6 +301,23 @@ test("ORDO in the browser", async ({ browser }) => {
     if ((await doraMap.getAttribute("data-map")) === "ready") {
       await expect(dora.locator(".situation__state"), "the region shows without a reload").toHaveText(/^Kartengrundlage: (vom Server|auf diesem Gerät gespeichert)/, { timeout: 15_000 });
     }
+    // A second area, by place; then the first goes, the second stays (ADR-0121).
+    await pageTab(dora, "Kartengrundlage");
+    await dora.locator("#region-new-open").click();
+    await dora.locator("#region-address").fill("Rathausplatz Augsburg");
+    await regionSearch.getByRole("button", { name: "Suchen" }).click();
+    await dora.getByRole("button", { name: PLACE.label }).click();
+    await dora.locator("#region-radius").fill("2");
+    await dora.getByRole("button", { name: "Gebiet hinzufügen" }).click();
+    await expect(region).toHaveText(/^Kartengrundlage bereit: 2 Gebiete, zusammen /, { timeout: 30_000 });
+    await expect(areas.locator(".map-area__name"), "newest first, named by its place").toHaveText([PLACE.label, "48.37000, 10.90000"]);
+    await dora.getByRole("button", { name: "Weitere Schritte: 48.37000, 10.90000" }).click();
+    await dora.getByRole("button", { name: "Gebiet entfernen: 48.37000, 10.90000" }).click();
+    await expect(dora.locator(".map-areas__ask [role=alert]"), "asked once more").toHaveText("Gebiet „48.37000, 10.90000“ aus der Kartengrundlage entfernen? Die übrigen Gebiete bleiben.");
+    await dora.getByRole("button", { name: "Gebiet entfernen", exact: true }).click();
+    await expect(areas.locator(".map-area__name"), "the other stays").toHaveText([PLACE.label]);
+    await expect(region).toHaveText(/^Kartengrundlage bereit: 1 Gebiet, zusammen /);
+    await expect(areas.first().locator(".map-area__detail")).toHaveText(/^Umkreis 2 km · /);
     await openView(dora, "Personal");
     await expect(dora.locator(".roster__entry"), "the planner is its commander").toHaveCount(1);
     await grantRole(dora, "anna@localhost", "Sanitätsdienst");
@@ -2304,29 +2327,30 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(unit, "back on the map").toHaveCount(1);
     await expect(unit.getByRole("button", { name: "RTW 83/1 von der Karte entfernen" }), "a row action is an icon with its name").toHaveClass(/icon-button/);
     // [itest->dsn~uhs-details~4]
-    // A UHS's place is its symbol on the map, set from its details panel.
+    // A UHS's place is its symbol on the map, set in its details dialog as an Auftrag's pin
+    // (ADR-0117): the small map opens there, the page stays.
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Einsatzmittel");
     await ben.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
-    await expect(ben.locator("#aid-station-details-dialog .aid-station-on-map")).toHaveText("Auf der Lagekarte: noch nicht gesetzt");
-    await ben.locator("#aid-station-details-dialog").getByRole("link", { name: "Auf der Karte setzen: UHS Eingang" }).click();
-    await expect(ben.locator("#map-editor-title"), "the editor opens, ready to place it").toHaveText("Lagekarte bearbeiten");
-    await expect(tool("Symbol setzen")).toHaveAttribute("aria-pressed", "true");
-    await expect(ben.locator("#place-reference")).toHaveValue(/.+/);
-    await expect(ben.locator(".situation__map")).toHaveAttribute("data-map", "ready", { timeout: 30_000 });
-    await ben.getByRole("button", { name: "In der Kartenmitte platzieren" }).click();
-    await expect(panelStatus).toHaveText("UHS Eingang platziert.");
-    await expect(objects.filter({ hasText: "UHS Eingang · UHS" }), "the UHS is on the map").toHaveCount(1);
-    await ben.goBack();
-    await ben.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
-    await expect(ben.locator("#aid-station-details-dialog .aid-station-on-map"), "the panel shows where it is").toHaveText(/^Auf der Lagekarte: 48\.\d{5}, 10\.\d{5}$/);
-    await ben.goForward();
-    await expect(ben.locator("#map-editor-title")).toHaveText("Lagekarte bearbeiten");
+    const uhsDialog = ben.locator("#aid-station-details-dialog");
+    await expect(uhsDialog.locator(".aid-station-on-map")).toHaveText("Auf der Lagekarte: noch nicht gesetzt");
+    await uhsDialog.getByRole("button", { name: "Auf der Karte setzen: UHS Eingang" }).click();
+    const uhsPicker = uhsDialog.locator(".aid-station-on-map__picker");
+    await expect(uhsPicker.locator(".place-map .situation__map"), "the small map in the dialog").toBeVisible();
+    await expect(uhsPicker.locator(".pin-picker__state")).toHaveText("Kein Pin gesetzt.");
+    await uhsPicker.getByRole("button", { name: "Pin in Kartenmitte setzen" }).click();
+    await expect(uhsPicker.locator(".pin-picker__state")).toContainText("Pin:");
+    await uhsPicker.getByRole("button", { name: "Pin speichern" }).click();
+    await expect(uhsPicker, "saved: the small map closes").toBeHidden();
+    await expect(uhsDialog.locator(".aid-station-on-map"), "the dialog shows where it is").toHaveText(/^Auf der Lagekarte: 48\.\d{5}, 10\.\d{5}$/);
+    await expect(uhsDialog.getByRole("button", { name: "Auf der Karte versetzen: UHS Eingang" }), "the focus returns, the button now moves it").toBeFocused();
+    await ben.keyboard.press("Escape");
     await openWorkspace(ben, "Führung");
     await openView(ben, "Lage");
     await expect(ben.locator("#situation-title")).toHaveText("Lagekarte");
     await expect(ben.locator(".situation__map"), "the situation map loads again").toHaveAttribute("data-map", "ready", { timeout: 30_000 });
     await expect(objects.filter({ hasText: "Festgelände" }), "what was drawn is on the situation map").toHaveCount(1);
+    await expect(objects.filter({ hasText: "UHS Eingang · UHS" }), "the UHS is on the map").toHaveCount(1);
     // [itest->dsn~map-object-cards~4]
     // MAP-11: the list opens each object's card, as a tap on the map does.
     const rtw = objects.filter({ hasText: "RTW 83/1" });

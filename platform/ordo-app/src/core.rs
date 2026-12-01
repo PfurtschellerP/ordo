@@ -498,7 +498,7 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
                             c.send(&ClientMessage::GetAvatars(chunk.to_vec()));
                         }
                         c.avatars_asked.extend(known);
-                        // [impl->dsn~map-region~2]
+                        // [impl->dsn~map-region~3]
                         // A ticket for the incident's map region, valid for this connection's
                         // day (ADR-0062).
                         if let Some(incident) = c.incident.clone() {
@@ -1291,13 +1291,35 @@ pub fn end_of_day_ms(date: &str) -> Option<u64> {
     local_time_ms(&format!("{date}T23:59:59.999")).map(|ms| ms + 1)
 }
 
-/// Asks the server to cut a new map region for the incident around a centre (MAP-8,
-/// ADR-0057, ADR-0062).
-pub fn cut_map_region(core: Handle, area: ordo_sync::message::MapRegionRequest) {
+/// Asks the server to cut a new area of the incident's map region around a centre, with
+/// the place's name if one was chosen (MAP-8, ADR-0057, ADR-0062, ADR-0121).
+pub fn cut_map_region(
+    core: Handle,
+    area: ordo_sync::message::MapRegionRequest,
+    label: Option<String>,
+) {
     core.with_value(|c| {
         if let Some(incident) = c.incident.clone() {
             c.send(&ClientMessage::CutMapRegion(
-                ordo_sync::message::MapRegionCut { incident, area },
+                ordo_sync::message::MapRegionCut {
+                    incident,
+                    area,
+                    label,
+                },
+            ));
+        }
+    });
+}
+
+/// Asks the server to remove one area of the incident's map region (ADR-0121).
+pub fn remove_map_area(core: Handle, area: &str) {
+    core.with_value(|c| {
+        if let Some(incident) = c.incident.clone() {
+            c.send(&ClientMessage::RemoveMapArea(
+                ordo_sync::message::MapAreaRemoval {
+                    incident,
+                    area: area.to_owned(),
+                },
             ));
         }
     });

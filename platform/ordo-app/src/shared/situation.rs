@@ -17,7 +17,6 @@ use wasm_bindgen_futures::JsFuture;
 
 use crate::core::{self, Handle};
 use crate::shared::text;
-use crate::shell::nav::Route;
 use crate::shell::ui::Icon;
 
 /// Where the glue is served (copied by Trunk, cached by the service worker).
@@ -217,8 +216,8 @@ struct Situation {
     map: Memo<SituationMap>,
     symbols: Memo<BTreeMap<String, Symbol>>,
     editable: Memo<bool>,
-    /// The ticket to read the map region and when a region was last cut: a map made
-    /// without the region looks again when either changes (MAP-8).
+    /// The ticket to read the map region and when its file was last written: the map looks
+    /// again when either changes (MAP-8, ADR-0121).
     region: Memo<(Option<String>, Option<u64>)>,
 }
 
@@ -236,11 +235,7 @@ fn situation(core: Handle, revision: RwSignal<u64>) -> Situation {
     let region = Memo::new(move |_| {
         revision.track();
         core.with_value(|c| {
-            let cut = c
-                .map_region
-                .as_ref()
-                .filter(|r| r.state == ordo_sync::message::MapRegionState::Ready)
-                .and_then(|r| r.at);
+            let cut = c.map_region.as_ref().and_then(|r| r.at);
             (c.map_ticket.clone(), cut)
         })
     });
@@ -286,7 +281,7 @@ fn mount_map(
                 let centre = centre.map_or(JsValue::NULL, |[lon, lat]| {
                     js_sys::Array::of2(&JsValue::from_f64(lon), &JsValue::from_f64(lat)).into()
                 });
-                // [impl->dsn~map-region~2]
+                // [impl->dsn~map-region~3]
                 // The incident's region, read with this connection's ticket (ADR-0062),
                 // which follows the welcome: wait for it briefly while connecting.
                 for _ in 0..30 {
@@ -376,14 +371,15 @@ fn mount_map(
         let json = features();
         let _ = with_map(handle, "setObjects", &[JsValue::from_str(&json)]);
     });
-    // [impl->dsn~map-region~2]
+    // [impl->dsn~map-region~3]
     // A map made before the region was cut, or before its ticket came (a slow start), takes
-    // the region when it is there, without a reload.
+    // the region when it is there, without a reload; a new version of it (an area added or
+    // removed, ADR-0121) replaces the old.
     Effect::new(move || {
         // Read, not only tracked: a memo never read is never computed, so it would never
         // follow the connection.
         let _ = s.region.get();
-        if state.get() != MapState::Ready(text::map_no_region()) {
+        if !state.with(|s| matches!(s, MapState::Ready(_))) {
             return;
         }
         let Some((module, map)) = handle.try_with_value(Clone::clone).flatten() else {
@@ -393,9 +389,12 @@ fn mount_map(
         leptos::task::spawn_local(async move {
             if let Ok(from) = call_async(&module, "useRegion", &[map, incident, ticket]).await
                 && let Some(from) = from.as_string()
-                && from != "none"
             {
-                let _ = state.try_set(MapState::Ready(region_from(&from)));
+                // Only a change: this effect follows the state too.
+                let now = MapState::Ready(region_from(&from));
+                if state.try_with_untracked(|s| *s != now).unwrap_or(false) {
+                    let _ = state.try_set(now);
+                }
             }
         });
     });
@@ -991,18 +990,12 @@ pub fn placed_objects(core: Handle) -> std::collections::BTreeSet<String> {
 /// *Vorbereitung – Führung & Raum* (ADR-0095, ADR-0097): the command structure (place 10)
 /// and the map editor (20), side by side where the page is wide enough, then the
 /// incident's map region (30) for those who may prepare it; the page's tabs come from the
-/// view (`nav::View::tabs`). Opened to place something, it starts on the map.
+/// view (`nav::View::tabs`).
 pub fn preparation_sections(
     core: Handle,
     revision: RwSignal<u64>,
-    preset: Option<(String, String)>,
 ) -> Vec<crate::shell::registry::Section> {
     let tabs = use_context::<crate::shell::ui::PageTabs>();
-    if preset.is_some()
-        && let Some(tabs) = tabs
-    {
-        tabs.show(MAP_TAB);
-    }
     provide_context(MapAsks(RwSignal::new(None), tabs));
     let manage_map = core::permitted(core, revision, core::permission::MANAGE_MAP).get_untracked();
     let mut sections = vec![
@@ -1010,7 +1003,7 @@ pub fn preparation_sections(
             10,
             view! { <crate::shared::command::LeadershipView core revision /> }.into_any(),
         ),
-        (20, view! { <MapEditor core revision preset /> }.into_any()),
+        (20, view! { <MapEditor core revision /> }.into_any()),
     ];
     if manage_map {
         sections.push((
@@ -1019,42 +1012,6 @@ pub fn preparation_sections(
         ));
     }
     sections
-}
-
-/// The record that opens *Vorbereitung – Führung & Raum* to place one object:
-/// `place:<kind>:<ID>`.
-const PLACE: &str = "place:";
-
-/// The route of *Vorbereitung – Führung & Raum*, with a [`place_record`] or none.
-pub fn editor_route(record: Option<&str>) -> Route {
-    match record {
-        Some(r) => Route::record("command.prepare", "map", r),
-        None => Route::view("command.prepare", "map"),
-    }
-}
-
-/// The record that opens the editor to place `reference` of `kind`, e.g. a UHS.
-pub fn place_record(kind: ObjectKind, reference: &str) -> String {
-    format!("{PLACE}{}:{reference}", place_kind(kind))
-}
-
-/// What to place, from a record made by [`place_record`].
-pub fn preset(record: &str) -> Option<(String, String)> {
-    let (kind, reference) = record.strip_prefix(PLACE)?.split_once(':')?;
-    (["unit", "aid_station", "position", "task"].contains(&kind) && !reference.is_empty())
-        .then(|| (kind.to_owned(), reference.to_owned()))
-}
-
-/// The kind as the place panel's choice names it.
-fn place_kind(kind: ObjectKind) -> &'static str {
-    match kind {
-        ObjectKind::Unit => "unit",
-        ObjectKind::AidStation => "aid_station",
-        ObjectKind::Position => "position",
-        ObjectKind::Task => "task",
-        ObjectKind::Symbol => "symbol",
-        ObjectKind::Incident | ObjectKind::Drawing => "incident",
-    }
 }
 
 /// The editor page's tools (ADR-0064).
@@ -1139,21 +1096,11 @@ fn draft(corners: &[[f64; 2]], shape: ordo_map::Shape) -> Vec<serde_json::Value>
 /// the tool's panel and the list below. Every tap sets what the tool sets; the button
 /// "… in Kartenmitte …" does the same at the crosshair, which the keyboard moves.
 #[component]
-pub fn MapEditor(
-    core: Handle,
-    revision: RwSignal<u64>,
-    /// Opened to place one object: the place panel's kind and reference.
-    #[prop(default = None)]
-    preset: Option<(String, String)>,
-) -> impl IntoView {
+pub fn MapEditor(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     let s = situation(core, revision);
     let node = NodeRef::<leptos::html::Div>::new();
     let (handle, state) = mount_map(core, node, s, false);
-    let tool = RwSignal::new(if preset.is_some() {
-        Tool::Place
-    } else {
-        Tool::Select
-    });
+    let tool = RwSignal::new(Tool::Select);
     // Select: the chosen object, and whether Terra Draw is reshaping it.
     let chosen = RwSignal::new(None::<String>);
     let reshaping = RwSignal::new(false);
@@ -1164,10 +1111,8 @@ pub fn MapEditor(
     let name = RwSignal::new(String::new());
     let redraw = RwSignal::new(None::<String>);
     // Place: what.
-    let (preset_kind, preset_reference) =
-        preset.unwrap_or_else(|| ("incident".to_owned(), String::new()));
-    let kind = RwSignal::new(preset_kind);
-    let reference = RwSignal::new(preset_reference);
+    let kind = RwSignal::new("incident".to_owned());
+    let reference = RwSignal::new(String::new());
     let label = RwSignal::new(String::new());
     let status = RwSignal::new(None::<String>);
     let error = RwSignal::new(None::<&'static str>);
@@ -1744,7 +1689,7 @@ fn region_args(core: Handle) -> (JsValue, JsValue) {
 }
 
 /// Asks the glue whether the server has the region and whether the device keeps it; saves
-/// it with `auto_save` when the server has it and the device does not.
+/// it with `auto_save` when the server has it and the device does not, or an older version.
 fn refresh_state(core: Handle, module: JsValue, auto_save: Option<Callback<()>>) {
     leptos::task::spawn_local(async move {
         let (incident, ticket) = region_args(core);
@@ -1757,8 +1702,12 @@ fn refresh_state(core: Handle, module: JsValue, auto_save: Option<Callback<()>>)
                 .ok()
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0);
+            let current = js_sys::Reflect::get(&s, &"current".into())
+                .ok()
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
             if server
-                && device <= 0.0
+                && (device <= 0.0 || !current)
                 && let Some(f) = auto_save
             {
                 f.run(());
@@ -1779,7 +1728,7 @@ pub fn placed_at(core: Handle, object: &str) -> Option<[f64; 2]> {
 
 // [impl->dsn~reports~5]
 /// Puts the pin of an Auftrag on the map, or moves it (REP-4): `object` is its map object
-/// ([`crate::shared::tasks::pin_object`]); also a position's place (ADR-0117).
+/// ([`crate::shared::tasks::pin_object`]); also a position's place (ADR-0117) and a UHS's.
 pub fn set_pin(
     core: Handle,
     revision: RwSignal<u64>,
@@ -1790,6 +1739,7 @@ pub fn set_pin(
     let (kind, reference) = match object.split_once(':') {
         Some(("task", r)) => (ObjectKind::Task, r),
         Some(("position", r)) => (ObjectKind::Position, r),
+        Some(("aidStation", r)) => (ObjectKind::AidStation, r),
         _ => return false,
     };
     place(
@@ -1894,28 +1844,48 @@ pub fn PinPicker(
 }
 
 // [impl->dsn~situation-map~5]
-/// The offline copy of the incident's map region (MAP-2, ADR-0065): saved by itself, once
-/// per opening, when the server has a region the device does not keep yet. Nothing to
-/// press; a line says when it is being saved or failed. Whether the map reads from the
-/// device shows in the map's state line.
+/// The offline copy of the incident's map region (MAP-2, ADR-0065): saved by itself when the
+/// server has a region the device does not keep yet, or a newer version of it (ADR-0121);
+/// the map then reads the copy. Nothing to press; a line says when it is being saved or
+/// failed. Whether the map reads from the device shows in the map's state line.
 #[component]
 fn OfflineRegion(core: Handle, state: RwSignal<MapState>, handle: MapHandle) -> impl IntoView {
     let message = RwSignal::new(None::<String>);
-    let tried = StoredValue::new(false);
+    // Saving now; failed once in this opening (no second try).
+    let (busy, failed) = (StoredValue::new(false), StoredValue::new(false));
     let module = move || handle.with_value(|h| h.as_ref().map(|(m, _)| m.clone()));
     let auto_save = Callback::new(move |()| {
-        let Some(m) = module() else { return };
-        if tried.get_value() {
+        let Some((m, map)) = handle.with_value(Clone::clone) else {
+            return;
+        };
+        if busy.get_value() || failed.get_value() {
             return;
         }
-        tried.set_value(true);
+        busy.set_value(true);
         message.set(Some(text::map_saving().to_owned()));
         leptos::task::spawn_local(async move {
             let (incident, ticket) = region_args(core);
-            let done = match call_async(&m, "saveOffline", &[incident, ticket]).await {
-                Ok(size) => text::map_saved(size.as_f64().unwrap_or(0.0)),
-                Err(_) => text::map_save_failed().to_owned(),
+            let done = match call_async(&m, "saveOffline", &[incident.clone(), ticket.clone()])
+                .await
+            {
+                Ok(size) => {
+                    // The map reads the new copy from now on.
+                    if let Ok(from) = call_async(&m, "useRegion", &[map, incident, ticket]).await
+                        && let Some(from) = from.as_string()
+                    {
+                        let now = MapState::Ready(region_from(&from));
+                        if state.try_with_untracked(|s| *s != now).unwrap_or(false) {
+                            let _ = state.try_set(now);
+                        }
+                    }
+                    text::map_saved(size.as_f64().unwrap_or(0.0))
+                }
+                Err(_) => {
+                    failed.set_value(true);
+                    text::map_save_failed().to_owned()
+                }
             };
+            busy.set_value(false);
             let _ = message.try_set(Some(done));
         });
     });

@@ -20,6 +20,7 @@ client-message = { "hello": hello }
                / "listPeople"                 ; people to suggest when granting roles
                / { "getMapRegion": incident-id } ; state of the incident's map region
                / { "cutMapRegion": map-region-cut } ; with manage_map in the incident
+               / { "removeMapArea": map-area-removal } ; with manage_map in the incident
                / { "mapTicket": incident-id } ; ticket to read the incident's map region
                / { "geocode": geocode-request } ; address search, with manage_map or
                                               ; edit_units in the incident
@@ -77,7 +78,7 @@ server-message = { "challenge": challenge }
                / { "incidents": [* incident-summary] } ; answer to listIncidents
                / { "people": [* user-id] }    ; answer to listPeople; empty unless the
                                               ; user may grant roles somewhere
-               / { "mapRegion": map-region }  ; answer to getMapRegion and cutMapRegion
+               / { "mapRegion": map-region }  ; answer to getMapRegion, cutMapRegion, removeMapArea
                                               ; state "none" without manage_map
                / { "mapTicket": map-ticket }  ; answer to mapTicket
                / { "geocoded": geocoded }     ; answer to geocode
@@ -308,6 +309,13 @@ rejection = "malformed" / "unknownDevice" / "notAuthenticated" / "loginExpired"
 map-region-cut = {
   "incident": incident-id,
   "area": map-region-request,
+  ? "label": tstr,                  ; the place's name, from the address search
+}
+
+; One area of an incident's map region to remove (ADR-0121).
+map-area-removal = {
+  "incident": incident-id,
+  "area": tstr,                     ; the area's ID (a ULID)
 }
 
 ; A ticket for GET /tiles/<incident ULID>.pmtiles with "Authorization: Bearer <ticket>";
@@ -363,8 +371,18 @@ map-region = {
   "state": "none" / "running" / "ready" / "failed",
   ? "done": uint,                  ; tiles fetched (running)
   ? "total": uint,                 ; tiles to fetch (running)
-  ? "bytes": uint,                 ; size of the region file (ready)
-  ? "area": map-region-request,    ; the region's centre and radius (running, ready)
-  ? "at": uint,                    ; when it was cut, ms since the Unix epoch (ready)
-  ? "error": tstr,                 ; why it failed (failed)
+  ? "bytes": uint,                 ; size of the region file, the union of the areas
+  ? "area": map-region-request,    ; the centre and radius being cut (running)
+  ? "at": uint,                    ; when the region file was written, ms since the Unix epoch
+  ? "error": tstr,                 ; why the last cut failed (failed)
+  ? "areas": [* map-area],         ; the areas the region is made of, newest first
+}
+
+; An area of an incident's map region (ADR-0121).
+map-area = {
+  "id": tstr,                       ; a ULID
+  "area": map-region-request,       ; centre and radius
+  ? "label": tstr,                  ; the place's name, if one was chosen
+  "bytes": uint,                    ; size of the area's own tiles
+  "at": uint,                       ; when it was cut, ms since the Unix epoch
 }

@@ -252,21 +252,19 @@ pub fn map_region_running(done: u64, total: u64) -> String {
     }
 }
 
-pub fn map_region_ready(area: Option<(f64, f64, f64)>, bytes: f64, at: Option<String>) -> String {
-    let mut out = map_region_ready_size(megabytes(bytes));
-    if let Some((lat, lon, km)) = area {
-        out.push(' ');
-        out.push_str(&map_region_area(
-            decimal(format!("{km}")),
-            format!("{lat:.5}"),
-            format!("{lon:.5}"),
-        ));
-    }
+pub fn map_region_ready(areas: usize, bytes: f64, at: Option<String>) -> String {
+    let mut out = map_region_ready_size(areas, megabytes(bytes));
     if let Some(at) = at {
         out.push(' ');
         out.push_str(&map_region_created(at));
     }
     out
+}
+
+/// An area of the map region under its name (ADR-0121): "Umkreis 10 km · 45,2 MB · 1.12.,
+/// 14:03".
+pub fn map_area(km: f64, bytes: f64, at: String) -> String {
+    map_area_detail(decimal(format!("{km}")), megabytes(bytes), at)
 }
 
 /// The diets of the helpers still expected or on duty, for catering: "Ernährung (ohne
@@ -301,12 +299,12 @@ mod tests {
         assert_eq!(countdown(0), "jetzt");
         assert_eq!(countdown(425_000), "noch 7:05 min");
         assert_eq!(
-            map_region_ready(
-                Some((48.37, 10.9, 10.0)),
-                0.0,
-                Some("22.11.2026, 09:36".into())
-            ),
-            "Kartengrundlage bereit (0,0 MB). Umkreis 10 km um 48.37000, 10.90000. Erstellt 22.11.2026, 09:36."
+            map_region_ready(2, 0.0, Some("22.11.2026, 09:36".into())),
+            "Kartengrundlage bereit: 2 Gebiete, zusammen 0,0 MB. Stand 22.11.2026, 09:36."
+        );
+        assert_eq!(
+            map_area(2.5, 1_500_000.0, "1.12., 14:03".into()),
+            "Umkreis 2,5 km · 1,5 MB · 1.12., 14:03"
         );
         assert_eq!(incident_times(Some("1"), None).as_deref(), Some("ab 1"));
         assert_eq!(

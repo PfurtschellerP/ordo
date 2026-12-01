@@ -140,6 +140,14 @@ fn main() {
             ClientMessage::CutMapRegion(MapRegionCut {
                 incident: incident.clone(),
                 area,
+                label: Some("Rathausplatz, Augsburg".into()),
+            }),
+        ),
+        (
+            "remove-map-area",
+            ClientMessage::RemoveMapArea(ordo_sync::message::MapAreaRemoval {
+                incident: incident.clone(),
+                area: "01JD0000000000000000000000".into(),
             }),
         ),
         ("map-ticket", ClientMessage::MapTicket(incident.clone())),
@@ -188,8 +196,14 @@ fn main() {
                 incident: Some(incident.clone()),
                 state: MapRegionState::Ready,
                 bytes: Some(3_553_183),
-                area: Some(area),
                 at: Some(1_800_000_000_000),
+                areas: vec![ordo_sync::message::MapArea {
+                    id: "01JD0000000000000000000000".into(),
+                    area,
+                    label: Some("Rathausplatz, Augsburg".into()),
+                    bytes: 3_553_183,
+                    at: 1_800_000_000_000,
+                }],
                 ..MapRegion::default()
             }),
         ),

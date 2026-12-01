@@ -339,15 +339,15 @@ log-map-removed = { $label } removed from the situation map
 ## Map region from the server (MAP-8)
 map-region-title = Base map
 map-region-short = Base map
-map-region-hint = This incident's base map for the situation map: a radius from the free world map (OpenStreetMap via Protomaps). Only the devices of this incident's responders receive it. Devices that saved an offline map save it again afterwards.
+map-region-hint = This incident's base map for the situation map: one or more areas from the free world map (OpenStreetMap via Protomaps). Only the devices of this incident's responders receive it. Devices with an offline map load it again after each change.
 map-region-none = No base map has been made for this incident yet.
-map-region-new = New base map
+map-region-new = New area
 map-region-lat = Latitude (centre)
 map-region-lon = Longitude (centre)
 map-region-radius = Radius (km, 1 to 50)
 map-region-from-incident = The centre is the incident location.
 map-region-coordinates = Centre in decimal degrees, e.g. 48.37 and 10.90.
-map-region-cut = Make base map
+map-region-cut = Add area
 map-region-progress = Progress
 map-region-invalid = Please give a latitude (−85 to 85), a longitude (−180 to 180) and a radius of 1 to 50 km.
 draw-category = Kind
@@ -544,13 +544,25 @@ log-task-updated-to = Task “{ $task }”: { $status }
 log-task-follow-up-changed = Task “{ $task }”: follow-up changed
 log-assigned-to = { $what } reports to: { $position }
 log-assigned-none = { $what }: no longer reports to a position
-map-region-preparing = Preparing the base map …
-map-region-tiles = Making the base map: { $done } of { $total } tiles …
-map-region-ready-size = Base map ready ({ $megabytes } MB).
-# Variables: $km, $lat, $lon
-map-region-area = Radius { $km } km around { $lat }, { $lon }.
-map-region-created = Made { $at }.
-map-region-failed = The base map could not be made: { $error }
+map-region-preparing = Preparing the area …
+map-region-tiles = Making the area: { $done } of { $total } tiles …
+# Variables: $areas, $megabytes
+map-region-ready-size = Base map ready: { $areas ->
+    [one] 1 area
+   *[other] { $areas } areas
+}, { $megabytes } MB in all.
+map-region-created = As of { $at }.
+map-areas = Areas
+# Variables: $km, $megabytes, $at
+map-area-detail = Radius { $km } km · { $megabytes } MB · { $at }
+map-area-word = Area
+# Variables: $name
+map-area-more = More steps: { $name }
+map-area-remove = Remove
+map-area-remove-label = Remove area: { $name }
+map-area-remove-question = Remove the area "{ $name }" from the base map? The other areas stay.
+map-area-remove-confirm = Remove area
+map-region-failed = The area could not be made: { $error }
 draw-corners = { $n ->
     [0] No corner set yet.
     [one] 1 corner set.

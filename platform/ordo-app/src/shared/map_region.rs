@@ -1,9 +1,10 @@
-//! The incident's map region (MAP-8, ADR-0057, ADR-0062): the incident command chooses a
-//! centre and a radius, the server cuts the region from the open world map, the page shows
-//! the progress. On the page *Vorbereitung – Einsatz*.
+//! The incident's map region (MAP-8, ADR-0057, ADR-0062, ADR-0121): the incident command
+//! adds areas, each a centre and a radius, the server cuts them from the open world map, the
+//! page shows the progress and lists the areas, each removable. On the page *Vorbereitung –
+//! Einsatz*.
 
 use leptos::prelude::*;
-use ordo_sync::message::{MapRegion, MapRegionRequest, MapRegionState};
+use ordo_sync::message::{MapArea, MapRegion, MapRegionRequest, MapRegionState};
 
 use crate::core::{self, Handle};
 use crate::shared::text;
@@ -30,20 +31,13 @@ fn incident_location(core: Handle) -> Option<[f64; 2]> {
 }
 
 fn state_line(region: &MapRegion) -> String {
-    let area = region.area.map(|a| {
-        (
-            f64::from(a.lat_e7) / 1e7,
-            f64::from(a.lon_e7) / 1e7,
-            f64::from(a.radius_m) / 1000.0,
-        )
-    });
     match region.state {
         MapRegionState::None => text::map_region_none().to_owned(),
         MapRegionState::Running => {
             text::map_region_running(region.done.unwrap_or(0), region.total.unwrap_or(0))
         }
         MapRegionState::Ready => text::map_region_ready(
-            area,
+            region.areas.len(),
             region.bytes.unwrap_or(0) as f64,
             region.at.map(core::date_time),
         ),
@@ -53,8 +47,19 @@ fn state_line(region: &MapRegion) -> String {
     }
 }
 
-// [impl->dsn~map-region~2]
-/// The section: the incident's region, and a new one cut around a centre.
+/// An area's name: the place chosen when it was cut, else its centre.
+fn area_name(area: &MapArea) -> String {
+    area.label.clone().unwrap_or_else(|| {
+        format!(
+            "{:.5}, {:.5}",
+            f64::from(area.area.lat_e7) / 1e7,
+            f64::from(area.area.lon_e7) / 1e7
+        )
+    })
+}
+
+// [impl->dsn~map-region~3]
+/// The section: the incident's region, its areas, and a new area cut around a centre.
 #[component]
 pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     let region = Memo::new(move |_| {
@@ -92,6 +97,9 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             .unwrap_or_default(),
     );
     let radius = RwSignal::new("10".to_owned());
+    // The place chosen in the address search, as its centre was written into the fields: its
+    // name goes with the area unless the centre was changed since.
+    let place = RwSignal::new(None::<(String, String, String)>);
     let error = RwSignal::new(None::<&'static str>);
     // [impl->dsn~building-blocks~1]
     // "+ Kartengrundlage" at the card's head, the form in the dialog (ADR-0102).
@@ -115,6 +123,10 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         }
         error.set(None);
         adding.set(false);
+        let label = place.get_untracked().and_then(|(la, lo, name)| {
+            (lat.with_untracked(|l| l.trim() == la) && lon.with_untracked(|l| l.trim() == lo))
+                .then_some(name)
+        });
         core::cut_map_region(
             core,
             MapRegionRequest {
@@ -122,6 +134,7 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 lon_e7: (lo * 1e7).round() as i32,
                 radius_m: (r * 1000.0).round() as u32,
             },
+            label,
         );
     };
     let running = move || {
@@ -134,14 +147,16 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
             <div class="section-head">
                 <h2 id="map-region-title" class="section-head__title">{text::map_region_title()}</h2>
                 <div class="section-head__action">
-                    <crate::shell::ui::CreateButton id="region-new" word=text::map_region_title() title=text::map_region_new() open=adding>
+                    <crate::shell::ui::CreateButton id="region-new" word=text::map_area_word() title=text::map_region_new() open=adding>
                         <div class="edit-dialog__part">
             <p class="hint">{text::map_region_hint()}</p>
             // [impl->dsn~address-search~1]
             <crate::shell::address::AddressSearch core revision id="region"
-                on_choose=Callback::new(move |([lo, la], _): crate::shell::address::Chosen| {
-                    lat.set(format!("{la:.5}"));
-                    lon.set(format!("{lo:.5}"));
+                on_choose=Callback::new(move |([lo, la], name): crate::shell::address::Chosen| {
+                    let (la, lo) = (format!("{la:.5}"), format!("{lo:.5}"));
+                    lat.set(la.clone());
+                    lon.set(lo.clone());
+                    place.set(Some((la, lo, name)));
                 }) />
             <form class="form" novalidate on:submit=submit>
                 <div class="form--inline">
@@ -179,6 +194,67 @@ pub fn MapRegionView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     }
                 })
             }}
+            <MapAreas core region />
         </section>
+    }
+}
+
+// [impl->dsn~map-region~3]
+/// The areas of the region, newest first (ADR-0121): each with its place, radius, size and
+/// time, and its removal behind "⋯", asked once more.
+#[component]
+fn MapAreas(core: Handle, region: Memo<Option<MapRegion>>) -> impl IntoView {
+    let areas = Memo::new(move |_| {
+        region.with(|r| r.as_ref().map(|r| r.areas.clone()).unwrap_or_default())
+    });
+    // The area being asked about: its ID and name.
+    let asking = RwSignal::new(None::<(String, String)>);
+    view! {
+        <Show when=move || areas.with(|a| !a.is_empty())>
+            <ul class="item-rows map-areas" aria-label=text::map_areas()>
+                <For each=move || areas.get() key=|a| a.id.clone() let:area>
+                    {
+                        let name = area_name(&area);
+                        let id = area.id.clone();
+                        let remove = {
+                            let (id, name) = (id.clone(), name.clone());
+                            Callback::new(move |()| asking.set(Some((id.clone(), name.clone()))))
+                        };
+                        let actions = vec![crate::shell::ui::Action {
+                            text: text::map_area_remove(),
+                            label: text::map_area_remove_label(&name),
+                            quiet: true,
+                            run: remove,
+                        }];
+                        view! {
+                            <crate::shell::ui::ItemRow class="map-area"
+                                actions=view! {
+                                    <crate::shell::ui::MoreActions id=format!("map-area-{}", core::slug(&id))
+                                        label=text::map_area_more(&name) actions menu_only=true />
+                                }.into_any()>
+                                <span class="map-area__name">{name.clone()}</span>
+                                <span class="map-area__detail hint">{text::map_area(
+                                    f64::from(area.area.radius_m) / 1000.0,
+                                    area.bytes as f64,
+                                    core::moment(area.at),
+                                )}</span>
+                            </crate::shell::ui::ItemRow>
+                        }
+                    }
+                </For>
+            </ul>
+        </Show>
+        {move || asking.get().map(|(id, name)| view! {
+            <div class="map-areas__ask">
+                <p role="alert">{text::map_area_remove_question(&name)}</p>
+                <div class="actions">
+                    <button type="button" class="button button--small button--danger" on:click=move |_| {
+                        core::remove_map_area(core, &id);
+                        asking.set(None);
+                    }>{text::map_area_remove_confirm()}</button>
+                    <button type="button" class="button button--small button--quiet" on:click=move |_| asking.set(None)>{text::cancel()}</button>
+                </div>
+            </div>
+        })}
     }
 }

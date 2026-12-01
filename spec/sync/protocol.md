@@ -153,17 +153,21 @@ incidents in which the user has a role, or all of them for `manage_incidents`.
 
 `getMapRegion` asks for the state of an incident's map region, which the
 server offers at `/tiles/<incident ULID>.pmtiles`; `cutMapRegion` asks the server to cut a
-new one for the incident around a centre with a radius of 1 to 50 km from its world map.
-Both are answered with `mapRegion`, which names the incident. The server MUST cut only for
-a user whose roles in that incident give the permission `manage_map`, at most one region
-at a time on the server, and replace the incident's region file only once the new one is
-complete; it answers anyone else with the state `none`. A device asks again while the
-state is `running`. `mapTicket` asks for a ticket to read the incident's region; the
+new area for the incident around a centre with a radius of 1 to 50 km from its world map,
+optionally with the place's name (`label`); `removeMapArea` asks it to remove one area by
+its ID. All three are answered with `mapRegion`, which names the incident and lists its
+areas (`areas`: `id`, `area`, `label`, `bytes`, `at`). The region is the union of the areas
+([ADR-0121](../../docs/adr/0121-a-map-base-of-several-areas.md)). The server MUST cut or
+remove only for a user whose roles in that incident give the permission `manage_map`, at
+most one area at a time on the server, and replace the incident's region file only once
+the new one is complete; it answers anyone else with the state `none`. A device asks
+again while the state is `running`. `mapTicket` asks for a ticket to read the incident's region; the
 server answers `mapTicket`, with a ticket only for a user who may read the incident's
 shared compartment. The device reads the region with HTTP range requests and
 `Authorization: Bearer <ticket>`; the server MUST refuse a request without a valid ticket
-for that incident (HTTP 403). A ticket is valid for 12 hours; a device asks for one on
-every connection.
+for that incident (HTTP 403), answer 404 while the incident has no region, and send
+`Cache-Control: no-store` and an `ETag` that changes with every new region file. A ticket
+is valid for 12 hours; a device asks for one on every connection.
 
 `getOrganisationRoles` asks for the organisation roles (`admin`, `planner`)
 of all people; `setOrganisationRole` grants one, optionally until a time, or withdraws it.

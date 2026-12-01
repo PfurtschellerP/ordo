@@ -1,5 +1,5 @@
 ---
-status: accepted; its Page part superseded by ADR-0067
+status: accepted; its Page part superseded by ADR-0067, placing a UHS from its details by ADR-0122
 date: 2026-11-13
 ---
 

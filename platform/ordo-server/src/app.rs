@@ -502,6 +502,7 @@ impl App {
         }
         if let ClientMessage::GetMapRegion(_)
         | ClientMessage::CutMapRegion(_)
+        | ClientMessage::RemoveMapArea(_)
         | ClientMessage::MapTicket(_) = message
         {
             return self.map_region(session, message).await;
@@ -606,9 +607,10 @@ impl App {
         Ok(())
     }
 
-    // [impl->dsn~map-region~2]
-    /// Answers `getMapRegion` and `cutMapRegion`: an incident's region and a
-    /// new cut, for users with the incident permission `manage_map`; everyone else learns
+    // [impl->dsn~map-region~3]
+    /// Answers `getMapRegion`, `cutMapRegion` and `removeMapArea`: an incident's region,
+    /// its areas, a new cut and a removal (ADR-0121), for users with the incident
+    /// permission `manage_map`; everyone else learns
     /// nothing (state `none`). Answers `mapTicket` with a ticket to read the region for
     /// those who may read the incident's shared compartment.
     async fn map_region(
@@ -622,6 +624,7 @@ impl App {
                 incident.clone()
             }
             ClientMessage::CutMapRegion(cut) => cut.incident.clone(),
+            ClientMessage::RemoveMapArea(removal) => removal.incident.clone(),
             _ => return Ok(()),
         };
         let shared: ordo_core::CompartmentId = "incident".parse().expect("valid compartment");
@@ -648,8 +651,12 @@ impl App {
             }),
             (ClientMessage::CutMapRegion(cut), true) => {
                 let area = cut.area;
-                tracing::info!(%user, %incident, lat_e7 = area.lat_e7, lon_e7 = area.lon_e7, radius_m = area.radius_m, "cutting a map region");
-                ServerMessage::MapRegion(self.map.start(&incident, area, now_ms()))
+                tracing::info!(%user, %incident, lat_e7 = area.lat_e7, lon_e7 = area.lon_e7, radius_m = area.radius_m, "cutting a map area");
+                ServerMessage::MapRegion(self.map.start(&incident, area, cut.label, now_ms()))
+            }
+            (ClientMessage::RemoveMapArea(removal), true) => {
+                tracing::info!(%user, %incident, area = %removal.area, "removing a map area");
+                ServerMessage::MapRegion(self.map.remove(&incident, &removal.area).await)
             }
             (_, true) => ServerMessage::MapRegion(self.map.state(&incident)),
         };

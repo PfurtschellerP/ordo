@@ -62,43 +62,72 @@ async function load() {
 // writable from the page in every browser (Safari cannot write OPFS files outside workers).
 const OFFLINE_CACHE = "ordo-map-region";
 
-async function offlineFile(incident) {
+// The device's copy and its version: the server's ETag when it was saved (ADR-0121).
+async function offlineCopy(incident) {
   if (!incident) return null;
   try {
     const cache = await caches.open(OFFLINE_CACHE);
     const response = await cache.match(regionPath(incident));
     if (!response) return null;
-    return new File([await response.blob()], `ordo-${incident}.pmtiles`);
+    const version = response.headers.get("ETag") ?? "";
+    const blob = await response.blob();
+    if (blob.size === 0) return null;
+    // Named by its version: a new copy is a new archive for PMTiles and the map.
+    return { file: new File([blob], `ordo-${incident}-${hashed(version)}.pmtiles`), version };
   } catch {
     return null;
   }
 }
 
-// Whether the server has the incident's region and the ticket lets this device read it.
-async function onServer(incident, ticket) {
-  if (!incident || !ticket) return false;
+async function dropOffline(incident) {
   try {
-    return (await fetch(regionPath(incident), { method: "HEAD", headers: authorised(ticket) })).ok;
+    await (await caches.open(OFFLINE_CACHE)).delete(regionPath(incident));
   } catch {
-    return false; // offline
+    // nothing kept
   }
 }
 
-// Where the incident's map region comes from: the device's copy, the server, or nowhere.
-async function region({ pmtiles, protocol }, incident, ticket) {
-  const file = await offlineFile(incident);
-  if (file && file.size > 0) {
-    const archive = new pmtiles.PMTiles(new pmtiles.FileSource(file));
-    protocol.add(archive);
-    return { url: `pmtiles://${file.name}`, from: "device", archive };
+// A short name for a version.
+function hashed(text) {
+  let h = 0;
+  for (const c of text) h = (Math.imul(h, 31) + c.codePointAt(0)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+// Whether the server has the incident's region: "yes" with its version, "no" (it has none),
+// or "unknown" (offline, no ticket yet, or not allowed).
+async function onServer(incident, ticket) {
+  if (!incident || !ticket) return { state: "unknown" };
+  try {
+    const response = await fetch(regionPath(incident), { method: "HEAD", headers: authorised(ticket), cache: "no-store" });
+    if (response.ok) return { state: "yes", version: response.headers.get("ETag") ?? "" };
+    return { state: response.status === 404 ? "no" : "unknown" };
+  } catch {
+    return { state: "unknown" }; // offline
   }
-  if (await onServer(incident, ticket)) {
+}
+
+// Where the incident's map region comes from: the device's copy while it is the server's
+// version (or the server cannot be asked), else the server, or nowhere. A copy of a region
+// the server no longer has is dropped.
+async function region({ pmtiles, protocol }, incident, ticket) {
+  const [copy, server] = await Promise.all([offlineCopy(incident), onServer(incident, ticket)]);
+  if (server.state === "no") {
+    if (copy) await dropOffline(incident);
+    return { url: null, from: "none", version: null, server: server.state };
+  }
+  if (copy && (server.state === "unknown" || server.version === copy.version)) {
+    const archive = new pmtiles.PMTiles(new pmtiles.FileSource(copy.file));
+    protocol.add(archive);
+    return { url: `pmtiles://${copy.file.name}`, from: "device", archive, version: copy.version, server: server.state };
+  }
+  if (server.state === "yes") {
     const url = `${location.origin}${regionPath(incident)}`;
     const archive = new pmtiles.PMTiles(new pmtiles.FetchSource(url, authorised(ticket)));
     protocol.add(archive);
-    return { url: `pmtiles://${url}`, from: "server", archive };
+    return { url: `pmtiles://${url}`, from: "server", archive, version: server.version, server: server.state };
   }
-  return { url: null, from: "none" };
+  return { url: null, from: "none", version: null, server: server.state };
 }
 
 // The map region as the map's base: its source and Protomaps' layers.
@@ -133,11 +162,13 @@ function token(name) {
 export async function create(element, centre, label, incident, ticket, cooperative = null) {
   const l = await load();
   const source = await region(l, incident, ticket);
+  // Without a region, a plain background.
+  const background = { id: "background", type: "background", paint: { "background-color": token("--ordo-color-surface-sunken") } };
   const style = {
     version: 8,
     glyphs: `${location.origin}/map/glyphs/{fontstack}/{range}.pbf`,
     sources: {},
-    layers: [{ id: "background", type: "background", paint: { "background-color": token("--ordo-color-surface-sunken") } }],
+    layers: [background],
   };
   if (source.url) {
     style.sources[BASE] = baseSource(source);
@@ -202,7 +233,10 @@ export async function create(element, centre, label, incident, ticket, cooperati
   map.addLayer({ id: "ordo-draft-corners", type: "circle", source: DRAFT, filter: corner, paint: { "circle-radius": 5, "circle-color": halo, "circle-stroke-width": 2, "circle-stroke-color": text } });
   // The chosen object: a ring around it, its name says the rest in the tool panel.
   map.addLayer({ id: "ordo-chosen", type: "circle", source: DRAFT, filter: ["has", "chosen"], paint: { "circle-radius": SYMBOL_HEIGHT * 0.75, "circle-opacity": 0, "circle-stroke-width": 3, "circle-stroke-color": text } });
-  const handle = { map, from: source.from, centred: Boolean(centre), tap: null, hover: null, pinned: null, draw: null, objects: null, hidden: null };
+  const handle = {
+    map, from: source.from, version: source.version, base: source.url ? style.layers.map((x) => x.id) : [], background,
+    centred: Boolean(centre), tap: null, hover: null, pinned: null, draw: null, objects: null, hidden: null,
+  };
   // The map follows its element's size, not only the window's: a map made in a hidden tab
   // (Führung & Raum on narrow screens, ADR-0095) gets its size when the tab shows.
   handle.sized = new ResizeObserver(() => map.resize());
@@ -575,25 +609,39 @@ export function flyTo(handle, lng, lat) {
 }
 
 /**
- * Gives a map made without the incident's region the region, once the server has it or the
- * ticket to read it came (MAP-8): under ORDO's layers, in place of the plain background.
- * Returns where the region comes from now: "device", "server" or "none".
+ * Gives the map the incident's region as it is now (MAP-8, ADR-0121): once the server has
+ * it or the ticket to read it came, under ORDO's layers in place of the plain background;
+ * a new version, or the device's copy of it, in place of the old; none once the server has
+ * none. Returns where the region comes from now: "device", "server" or "none".
  */
 export async function useRegion(handle, incident, ticket) {
-  if (handle.from !== "none" || handle.looking) return handle.from;
+  if (handle.looking) return handle.from;
   handle.looking = true;
   try {
     const l = await load();
     const source = await region(l, incident, ticket);
     const { map } = handle;
-    // Gone meanwhile, or nothing yet.
-    if (!source.url || handle.removed) return handle.from;
+    // Gone meanwhile, or nothing new.
+    if (handle.removed || (source.from === handle.from && source.version === handle.version)) return handle.from;
+    // Without the server to ask, keep what the map shows.
+    if (source.server === "unknown" && handle.from !== "none") return handle.from;
+    const first = map.getStyle().layers.find((x) => !handle.base.includes(x.id) && x.id !== "background")?.id;
+    for (const id of handle.base) if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource(BASE)) map.removeSource(BASE);
+    handle.base = [];
+    const was = handle.from;
+    handle.from = source.from;
+    handle.version = source.version;
+    if (!source.url) {
+      if (!map.getLayer("background")) map.addLayer(handle.background, first);
+      return handle.from;
+    }
     map.addSource(BASE, baseSource(source));
     if (map.getLayer("background")) map.removeLayer("background");
-    const first = map.getStyle().layers[0]?.id;
-    for (const layer of baseLayers(l)) map.addLayer(layer, first);
-    handle.from = source.from;
-    if (!handle.centred && !handle.objects?.features?.length) await fitRegion(map, source.archive);
+    const layers = baseLayers(l);
+    for (const layer of layers) map.addLayer(layer, first);
+    handle.base = layers.map((x) => x.id);
+    if (was === "none" && !handle.centred && !handle.objects?.features?.length) await fitRegion(map, source.archive);
     return handle.from;
   } finally {
     handle.looking = false;
@@ -605,10 +653,18 @@ export function regionSource(handle) {
   return handle.from;
 }
 
-/** Whether the server has the incident's region, and the size of the device's copy (0: none). */
+/**
+ * Whether the server has the incident's region, the size of the device's copy (0: none),
+ * and whether that copy is the server's version.
+ */
 export async function offlineState(incident, ticket) {
-  const file = await offlineFile(incident);
-  return { server: await onServer(incident, ticket), device: file ? file.size : 0 };
+  const [copy, server] = await Promise.all([offlineCopy(incident), onServer(incident, ticket)]);
+  if (server.state === "no" && copy) await dropOffline(incident);
+  return {
+    server: server.state === "yes",
+    device: copy && server.state !== "no" ? copy.file.size : 0,
+    current: Boolean(copy) && (server.state !== "yes" || server.version === copy.version),
+  };
 }
 
 /** Keeps the incident's whole map region on the device (Cache Storage), one per incident. */
@@ -617,11 +673,11 @@ export async function saveOffline(incident, ticket) {
   // storage. Not awaited: a browser may ask the person and wait for the answer, and nothing
   // breaks if it says no.
   navigator.storage?.persist?.().catch(() => false);
-  const response = await fetch(regionPath(incident), { headers: authorised(ticket) });
+  const response = await fetch(regionPath(incident), { headers: authorised(ticket), cache: "no-store" });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const cache = await caches.open(OFFLINE_CACHE);
   await cache.put(regionPath(incident), response);
-  const file = await offlineFile(incident);
-  return file ? file.size : 0;
+  const copy = await offlineCopy(incident);
+  return copy ? copy.file.size : 0;
 }
 

@@ -66,10 +66,10 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0059](0059-fuzzing-with-cargo-fuzz-and-clusterfuzzlite.md) | Fuzzing with cargo-fuzz, run continuously by ClusterFuzzLite | accepted | 2026-11-11 |
 | [0060](0060-local-accounts-managed-in-ordo.md) | Local accounts are managed in ORDO, through Dex's API | accepted | 2026-11-11 |
 | [0061](0061-workspaces-by-phase-and-administration-apart.md) | Workspaces by phase; administration apart from the incident | accepted; partly superseded by 0067 and 0070 | 2026-11-11 |
-| [0062](0062-map-region-per-incident.md) | A map region per incident | accepted | 2026-11-11 |
+| [0062](0062-map-region-per-incident.md) | A map region per incident | accepted; amended by ADR-0121 | 2026-11-11 |
 | [0063](0063-upstream-login-configured-in-ordo.md) | Upstream logins are configured in ORDO, through Dex's connector API, after a test login | accepted | 2026-11-12 |
 | [0064](0064-map-editor-with-terra-draw.md) | The map is edited on its own page, with a toolbar, taps and Terra Draw | accepted; Page part superseded by 0065 | 2026-11-12 |
-| [0065](0065-map-editing-in-preparation.md) | The map is edited in *Vorbereitung*, and kept offline by default | accepted; Page part superseded by 0067 | 2026-11-13 |
+| [0065](0065-map-editing-in-preparation.md) | The map is edited in *Vorbereitung*, and kept offline by default | accepted; Page part superseded by 0067, placing a UHS by 0122 | 2026-11-13 |
 | [0066](0066-address-search-with-nominatim.md) | Addresses are searched with Nominatim, through the ORDO server | accepted | 2026-11-13 |
 | [0067](0067-command-overview-tiles-and-map-preparation.md) | The command's overview is a grid of tiles, and *Vorbereitung* has its own *Lagekarte* | accepted; *Vorbereitung* row superseded by 0095 | 2026-11-13 |
 | [0068](0068-unit-master-data-on-the-server.md) | The organisation's vehicles are master data on the server | superseded by 0070 | 2026-11-13 |
@@ -125,5 +125,7 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0118](0118-put-off-a-condition-for-later.md) | Put off a condition for later | accepted | 2026-11-30 |
 | [0119](0119-a-clean-start-for-the-first-pre-alpha.md) | A clean start for the first pre-alpha | accepted | 2026-12-01 |
 | [0120](0120-plum-accent-for-the-command.md) | Plum as the accent of Einsatzleitung | accepted | 2026-12-01 |
+| [0121](0121-a-map-base-of-several-areas.md) | A map base of several areas | accepted | 2026-12-01 |
+| [0122](0122-place-a-uhs-in-its-dialog.md) | Place a UHS in its dialog | accepted | 2026-12-01 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

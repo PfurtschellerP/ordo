@@ -39,9 +39,12 @@ pub enum ClientMessage {
     ListPeople,
     /// Asks for the state of an incident's map region (MAP-8, ADR-0062).
     GetMapRegion(IncidentId),
-    /// Asks the server to cut a new map region for an incident (incident permission
-    /// `manage_map`).
+    /// Asks the server to cut a new area of an incident's map region (incident permission
+    /// `manage_map`, ADR-0121).
     CutMapRegion(MapRegionCut),
+    /// Asks the server to remove one area of an incident's map region (incident permission
+    /// `manage_map`, ADR-0121).
+    RemoveMapArea(MapAreaRemoval),
     /// Asks for a ticket to read an incident's map region.
     MapTicket(IncidentId),
     /// Searches an address for an incident's map (incident permission `manage_map` or
@@ -211,13 +214,41 @@ pub struct Geocoded {
     pub places: Vec<GeocodedPlace>,
 }
 
-/// A new map region for an incident: where to cut it.
+/// A new area of an incident's map region: where to cut it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MapRegionCut {
     /// The incident.
     pub incident: IncidentId,
     /// Centre and radius.
     pub area: MapRegionRequest,
+    /// The place's name, from the address search.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+/// One area of an incident's map region to remove (ADR-0121).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapAreaRemoval {
+    /// The incident.
+    pub incident: IncidentId,
+    /// The area's ID (a ULID).
+    pub area: String,
+}
+
+/// An area of an incident's map region (ADR-0121).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapArea {
+    /// The area's ID (a ULID).
+    pub id: String,
+    /// Centre and radius.
+    pub area: MapRegionRequest,
+    /// The place's name, if one was chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Size of the area's own tiles.
+    pub bytes: u64,
+    /// When it was cut, ms since the Unix epoch.
+    pub at: u64,
 }
 
 /// The answer to `mapTicket`: a ticket for `GET /tiles/<incident ULID>.pmtiles` (header
@@ -271,7 +302,8 @@ pub enum MapRegionState {
     Failed,
 }
 
-/// The map region and the cutting of a new one (answer to `getMapRegion`, `cutMapRegion`).
+/// The map region, its areas and the cutting of a new one (answer to `getMapRegion`,
+/// `cutMapRegion`, `removeMapArea`).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MapRegion {
@@ -286,18 +318,21 @@ pub struct MapRegion {
     /// Tiles to fetch (running).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total: Option<u64>,
-    /// Size of the region file (ready).
+    /// Size of the region file, the union of the areas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bytes: Option<u64>,
-    /// Centre and radius of the region being cut or ready.
+    /// Centre and radius of the area being cut (running).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub area: Option<MapRegionRequest>,
-    /// When it was cut, ms since the Unix epoch (ready).
+    /// When the region file was written, ms since the Unix epoch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<u64>,
     /// Why the last cut failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// The areas the region is made of, newest first (ADR-0121).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub areas: Vec<MapArea>,
 }
 
 /// A request for an attachment ticket. Attachments are encrypted on the device and named
@@ -756,8 +791,8 @@ pub enum ServerMessage {
     /// The people the server knows (answer to `listPeople`): empty for those who may not
     /// grant roles anywhere.
     People(Vec<UserId>),
-    /// An incident's map region (answer to `getMapRegion` and `cutMapRegion`, protocol
-    /// 1.2).
+    /// An incident's map region (answer to `getMapRegion`, `cutMapRegion` and
+    /// `removeMapArea`).
     MapRegion(MapRegion),
     /// Answer to `mapTicket`.
     MapTicket(MapTicket),

@@ -268,12 +268,7 @@ pub(crate) const PACKAGE: Package = Package {
 };
 
 fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
-    let PageArgs {
-        core,
-        revision,
-        record,
-        ..
-    } = *a;
+    let PageArgs { core, revision, .. } = *a;
     let one = |v: AnyView| vec![(20, v)];
     match (workspace, view) {
         ("units.crew", "transports") => {
@@ -315,13 +310,8 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
             view! { <helpers::HelpersView core revision /> }.into_any(),
         )],
         // [impl->dsn~command-and-space~3]
-        // Struktur (ADR-0095, ADR-0097); opened to place one object with
-        // `place:<kind>:<ID>`, on the map's part.
-        ("command.prepare", "map") => situation::preparation_sections(
-            core,
-            revision,
-            record.get_untracked().and_then(|r| situation::preset(&r)),
-        ),
+        // Struktur (ADR-0095, ADR-0097).
+        ("command.prepare", "map") => situation::preparation_sections(core, revision),
         ("command.prepare", _) => {
             one(view! { <incidents::IncidentPage core revision /> }.into_any())
         }

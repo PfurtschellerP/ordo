@@ -241,6 +241,23 @@ impl Client {
         }
     }
 
+    /// Asks again until a cut is no longer running.
+    async fn ready(
+        &mut self,
+        mut state: message::MapRegion,
+        get: &ClientMessage,
+    ) -> message::MapRegion {
+        for _ in 0..100 {
+            if state.state != message::MapRegionState::Running {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            state = self.map_region(get.clone()).await;
+        }
+        assert_eq!(state.state, message::MapRegionState::Ready, "{state:?}");
+        state
+    }
+
     /// Sends `message` and waits for the user's profile.
     async fn profile(&mut self, message: Option<ClientMessage>) -> message::Profile {
         if let Some(message) = message {
@@ -599,7 +616,7 @@ async fn sync_over_websocket_survives_a_restart() {
     }
 
     // [itest->dsn~situation-map~5]
-    // [itest->dsn~map-region~2]
+    // [itest->dsn~map-region~3]
     // The incident's map region is read in parts (range requests), as PMTiles does, with a
     // ticket for that incident.
     let region = format!("/tiles/{}.pmtiles", incident().ulid());
@@ -758,10 +775,10 @@ async fn only_an_aid_station_staff_registers_its_patients() {
     running.stop().await.unwrap();
 }
 
-// [itest->dsn~map-region~2]
+// [itest->dsn~map-region~3]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_incident_command_cuts_its_map_region_from_the_world_map_over_http() {
-    use message::{MapRegionCut, MapRegionRequest, MapRegionState};
+    use message::{MapAreaRemoval, MapRegionCut, MapRegionRequest, MapRegionState};
     // The "world map", served with range requests like the Protomaps build.
     let world = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/e2e/support/world.pmtiles");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -791,83 +808,142 @@ async fn the_incident_command_cuts_its_map_region_from_the_world_map_over_http()
         lon_e7: 109_000_000,
         radius_m: 10_000,
     };
-
-    let cut = ClientMessage::CutMapRegion(MapRegionCut {
-        incident: incident(),
-        area: augsburg,
-    });
+    let madrid = MapRegionRequest {
+        lat_e7: 404_000_000,
+        lon_e7: -37_000_000,
+        radius_m: 10_000,
+    };
+    let cut = |area, label: Option<&str>| {
+        ClientMessage::CutMapRegion(MapRegionCut {
+            incident: incident(),
+            area,
+            label: label.map(str::to_owned),
+        })
+    };
     let get = ClientMessage::GetMapRegion(incident());
 
     // A medic may not cut; she learns nothing.
     let mut anna = Client::connect(addr, replica("anna")).await;
-    let answer = anna.map_region(cut.clone()).await;
+    let answer = anna.map_region(cut(augsburg, Some("Augsburg"))).await;
     assert_eq!(
         (answer.state, answer.incident.as_ref(), answer.area),
         (MapRegionState::None, Some(&incident()), None)
     );
 
-    // The incident command cuts it; the server answers with the progress until it is ready.
+    // The incident command cuts an area; the server answers with the progress until it is
+    // ready.
     let mut ben = Client::connect(addr, replica("ben")).await;
     let before = ben.map_region(get.clone()).await;
     assert_eq!(before.state, MapRegionState::None, "no region yet");
-    let started = ben.map_region(cut.clone()).await;
+    let started = ben.map_region(cut(augsburg, Some("Augsburg"))).await;
     assert!(matches!(
         started.state,
         MapRegionState::Running | MapRegionState::Ready
     ));
-    let mut state = started;
-    for _ in 0..100 {
-        if state.state != MapRegionState::Running {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        state = ben.map_region(get.clone()).await;
-    }
-    assert_eq!(state.state, MapRegionState::Ready, "{state:?}");
-    assert_eq!(state.area, Some(augsburg));
-    assert!(state.bytes.unwrap_or(0) > 0);
+    let state = ben.ready(started, &get).await;
+    assert_eq!(state.areas.len(), 1, "{state:?}");
+    assert_eq!(
+        (state.areas[0].area, state.areas[0].label.as_deref()),
+        (augsburg, Some("Augsburg"))
+    );
+    assert!(state.bytes.unwrap_or(0) > 0 && state.areas[0].bytes > 0);
 
     // The region is a PMTiles archive with the tiles around Augsburg, zoom 0 to 3.
-    let reader = pmtiles::AsyncPmTilesReader::new_with_path(&region)
-        .await
-        .unwrap();
-    assert_eq!(reader.get_header().max_zoom, 3);
-    let centre = pmtiles::TileCoord::new(3, 4, 2).unwrap();
-    assert!(
-        reader.get_tile(centre).await.unwrap().is_some(),
-        "Augsburg's tile at zoom 3"
-    );
-    let far = pmtiles::TileCoord::new(3, 0, 7).unwrap();
-    assert!(
-        reader.get_tile(far).await.unwrap().is_none(),
-        "nothing far away"
-    );
+    let tile = |z, x, y| pmtiles::TileCoord::new(z, x, y).unwrap();
+    let has = async |coord| {
+        pmtiles::AsyncPmTilesReader::new_with_path(&region)
+            .await
+            .unwrap()
+            .get_tile(coord)
+            .await
+            .unwrap()
+            .is_some()
+    };
+    assert!(has(tile(3, 4, 2)).await, "Augsburg's tile at zoom 3");
+    assert!(!has(tile(3, 3, 3)).await, "not Madrid's");
 
-    // The devices of the incident read it with a ticket.
+    // The devices of the incident read it with a ticket; the browser keeps nothing, and
+    // the ETag tells versions apart.
     let http = reqwest::Client::new();
     let ticket = anna.map_ticket().await.expect("a ticket for the incident");
-    let part = http
-        .get(format!("http://{addr}/tiles/{}.pmtiles", incident().ulid()))
-        .header("Range", "bytes=0-6")
-        .bearer_auth(ticket)
-        .send()
-        .await
-        .unwrap();
+    let read = async || {
+        http.get(format!("http://{addr}/tiles/{}.pmtiles", incident().ulid()))
+            .header("Range", "bytes=0-6")
+            .bearer_auth(&ticket)
+            .send()
+            .await
+            .unwrap()
+    };
+    let part = read().await;
     assert_eq!(part.status(), 206);
+    assert_eq!(part.headers()["cache-control"], "no-store");
+    let first_tag = part.headers()["etag"].clone();
     assert_eq!(part.text().await.unwrap(), "PMTiles");
 
-    // After a restart, the server still knows the region; planners see it too.
+    // A second area is added: the region holds both, newest first in the list.
+    let started = ben.map_region(cut(madrid, None)).await;
+    let state = ben.ready(started, &get).await;
+    let listed: Vec<_> = state.areas.iter().map(|a| a.area).collect();
+    assert_eq!(listed, [madrid, augsburg], "newest first");
+    assert!(has(tile(3, 4, 2)).await && has(tile(3, 3, 3)).await, "both");
+    assert_ne!(read().await.headers()["etag"], first_tag, "a new version");
+
+    // A medic may not remove one; the incident command removes Augsburg, Madrid stays.
+    let remove = |area: &str| {
+        ClientMessage::RemoveMapArea(MapAreaRemoval {
+            incident: incident(),
+            area: area.to_owned(),
+        })
+    };
+    let augsburg_id = state.areas[1].id.clone();
+    assert_eq!(
+        anna.map_region(remove(&augsburg_id)).await.state,
+        MapRegionState::None
+    );
+    assert_eq!(
+        ben.map_region(get.clone()).await.areas.len(),
+        2,
+        "nothing removed"
+    );
+    let state = ben.map_region(remove(&augsburg_id)).await;
+    assert_eq!(state.state, MapRegionState::Ready);
+    assert_eq!(
+        state.areas.iter().map(|a| a.area).collect::<Vec<_>>(),
+        [madrid]
+    );
+    assert!(
+        !has(tile(3, 4, 2)).await && has(tile(3, 3, 3)).await,
+        "only Madrid"
+    );
+
+    // After a restart, the server still knows the areas; planners see them too.
     drop((anna, ben));
     running.stop().await.unwrap();
     let running = start_server_with(dir.path(), &[("ORDO_MAP_DIR", maps.display().to_string())])
         .await
         .unwrap();
     let mut dora = Client::connect(running.addr, replica("dora")).await;
-    let after = dora.map_region(get).await;
-    assert_eq!(
-        (after.state, after.area),
-        (MapRegionState::Ready, Some(augsburg))
-    );
+    let after = dora.map_region(get.clone()).await;
+    assert_eq!(after.state, MapRegionState::Ready);
+    assert_eq!(after.areas.len(), 1);
+
+    // Without areas there is no region.
+    let madrid_id = after.areas[0].id.clone();
+    let none = dora.map_region(remove(&madrid_id)).await;
+    assert_eq!((none.state, none.areas.len()), (MapRegionState::None, 0));
+    assert!(!region.exists(), "the file is gone");
+    let ticket = dora.map_ticket().await.expect("a ticket");
+    let gone = http
+        .get(format!(
+            "http://{}/tiles/{}.pmtiles",
+            running.addr,
+            incident().ulid()
+        ))
+        .bearer_auth(ticket)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(gone.status(), 404);
     running.stop().await.unwrap();
 }
 

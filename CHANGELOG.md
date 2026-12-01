@@ -42,7 +42,8 @@ Requirements and design are in `docs/`, traced to code and tests by milestones `
 * *Lage*: units and their status, UHS and treatment places, transports and hospitals.
 * Aufträge with place, units and destination; reports from crews become Aufträge.
 * The situation map with tactical symbols and drawings, prepared per incident and kept
-  on the devices for use without a network.
+  on the devices for use without a network. Its base map is made of areas cut from
+  OpenStreetMap on the server, each listed and removable.
 * Personal: the people of the incident with their roles, duty and pauses, read from
   registration cards (Meldekarten) by photo.
 

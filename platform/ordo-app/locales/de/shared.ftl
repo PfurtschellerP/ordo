@@ -339,15 +339,15 @@ log-map-removed = { $label } von der Lagekarte entfernt
 ## Map region from the server (MAP-8)
 map-region-title = Kartengrundlage
 map-region-short = Grundlage
-map-region-hint = Die Kartengrundlage dieses Einsatzes für die Lagekarte: ein Umkreis aus der freien Weltkarte (OpenStreetMap über Protomaps). Nur die Geräte der Einsatzkräfte dieses Einsatzes erhalten sie. Geräte, die eine Offline-Karte gespeichert haben, speichern sie danach neu.
+map-region-hint = Die Kartengrundlage dieses Einsatzes für die Lagekarte: ein oder mehrere Gebiete aus der freien Weltkarte (OpenStreetMap über Protomaps). Nur die Geräte der Einsatzkräfte dieses Einsatzes erhalten sie. Geräte mit Offline-Karte laden sie nach jeder Änderung neu.
 map-region-none = Für diesen Einsatz ist noch keine Kartengrundlage erstellt.
-map-region-new = Neue Kartengrundlage
+map-region-new = Neues Gebiet
 map-region-lat = Breitengrad (Mitte)
 map-region-lon = Längengrad (Mitte)
 map-region-radius = Umkreis (km, 1 bis 50)
 map-region-from-incident = Die Mitte ist der Einsatzort.
 map-region-coordinates = Mitte als Dezimalgrad, z. B. 48,37 und 10,90.
-map-region-cut = Kartengrundlage erstellen
+map-region-cut = Gebiet hinzufügen
 map-region-progress = Fortschritt
 map-region-invalid = Bitte Breitengrad (−85 bis 85), Längengrad (−180 bis 180) und einen Umkreis von 1 bis 50 km angeben.
 draw-category = Art
@@ -544,13 +544,25 @@ log-task-updated-to = Auftrag „{ $task }“: { $status }
 log-task-follow-up-changed = Auftrag „{ $task }“: Nachfrage geändert
 log-assigned-to = { $what } unterstellt: { $position }
 log-assigned-none = { $what }: Unterstellung aufgehoben
-map-region-preparing = Kartengrundlage wird vorbereitet …
-map-region-tiles = Kartengrundlage wird erstellt: { $done } von { $total } Kacheln …
-map-region-ready-size = Kartengrundlage bereit ({ $megabytes } MB).
-# Variables: $km, $lat, $lon
-map-region-area = Umkreis { $km } km um { $lat }, { $lon }.
-map-region-created = Erstellt { $at }.
-map-region-failed = Die Kartengrundlage konnte nicht erstellt werden: { $error }
+map-region-preparing = Gebiet wird vorbereitet …
+map-region-tiles = Gebiet wird erstellt: { $done } von { $total } Kacheln …
+# Variables: $areas, $megabytes
+map-region-ready-size = Kartengrundlage bereit: { $areas ->
+    [one] 1 Gebiet
+   *[other] { $areas } Gebiete
+}, zusammen { $megabytes } MB.
+map-region-created = Stand { $at }.
+map-areas = Gebiete
+# Variables: $km, $megabytes, $at
+map-area-detail = Umkreis { $km } km · { $megabytes } MB · { $at }
+map-area-word = Gebiet
+# Variables: $name
+map-area-more = Weitere Schritte: { $name }
+map-area-remove = Entfernen
+map-area-remove-label = Gebiet entfernen: { $name }
+map-area-remove-question = Gebiet „{ $name }“ aus der Kartengrundlage entfernen? Die übrigen Gebiete bleiben.
+map-area-remove-confirm = Gebiet entfernen
+map-region-failed = Das Gebiet konnte nicht erstellt werden: { $error }
 draw-corners = { $n ->
     [0] Noch keine Ecke gesetzt.
     [one] 1 Ecke gesetzt.

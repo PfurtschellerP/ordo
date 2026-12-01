@@ -443,9 +443,9 @@ Tags: could, shared
 Needs: dsn
 
 #### MAP-8 — Map region from the server
-`req~map-8~2`
+`req~map-8~3`
 
-When the incident command chooses a centre and a radius for an incident, ORDO shall cut that region from an open world map on the server, show the progress, and offer the region only to the devices of the people in that incident, for offline use as well.
+When the incident command chooses a centre and a radius for an incident, ORDO shall cut that area from an open world map on the server, show the progress, add it to the incident's map base, and offer the map base only to the devices of the people in that incident, for offline use as well. ORDO shall list the areas of the map base with their place, radius, size and time, and when the incident command removes one, keep the others.
 
 Tags: must, shared, m38, m51
 

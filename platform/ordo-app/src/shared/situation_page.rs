@@ -211,7 +211,8 @@ pub fn UnitsAtGlance(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         let counts = UnitCounts::of(units.iter().map(|e| &e.unit));
         let mut options = vec![(
             ALL.to_owned(),
-            format!("{} {}", text::filter_all(), units.len()),
+            // Every item the list shows: units and UHS (UHS-12).
+            format!("{} {}", text::filter_all(), units.len() + aid_station.len()),
         )];
         options.extend(
             counts
@@ -220,7 +221,14 @@ pub fn UnitsAtGlance(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 .map(|(t, _, all)| (format!("t:{t}"), format!("{t} {all}"))),
         );
         if !aid_station.is_empty() {
-            options.push((UHS.to_owned(), format!("UHS {}", aid_station.len())));
+            options.push((
+                UHS.to_owned(),
+                format!(
+                    "{} {}",
+                    crate::med::text::aid_station_kind(),
+                    aid_station.len()
+                ),
+            ));
         }
         view! { <RadioChips legend=text::units_filter() name="situation-units-type" options value=kind /> }
     };

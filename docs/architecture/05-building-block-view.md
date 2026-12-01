@@ -789,34 +789,45 @@ Needs: impl, utest, itest
 Tags: must, m40, m54
 
 #### Map region from the server
-`dsn~map-region~2`
+`dsn~map-region~3`
 
-Each incident has its own region ([ADR-0062](../adr/0062-map-region-per-incident.md)).
-The incident command (incident permission `manage_map`; DE default: role
-*Einsatzleitung*, and planners) opens *Vorbereitung – Einsatz*, enters a centre (the
-incident location, if it has one) and a radius of 1–50 km. The app sends `cutMapRegion`
-with the incident over the sync connection and asks for `mapRegion` until
-the state is `ready` or `failed`, showing the progress. The server cuts the region with
+Each incident has its own map base ([ADR-0062](../adr/0062-map-region-per-incident.md)),
+made of areas ([ADR-0121](../adr/0121-a-map-base-of-several-areas.md)). The incident
+command (incident permission `manage_map`; DE default: role *Einsatzleitung*, and
+planners) opens *Vorbereitung – Einsatz*, enters a centre (the incident location, or a
+place from the address search) and a radius of 1–50 km. The app sends `cutMapRegion` with
+the incident and the place's name over the sync connection and asks for `mapRegion` until
+the cut is `ready` or `failed`, showing the progress. The server cuts the area with
 pmtiles-rs from the world map `ORDO_MAP_SOURCE` (a URL, read with range requests, or a
 file; default the Protomaps build of the day before). It takes every tile from the
 source's lowest to highest zoom that touches the square around the circle, fetching 16 at
-a time with the directories cached. It writes them in tile order to a new file, which then
-replaces `<ORDO_MAP_DIR>/<incident ULID>.pmtiles` (default directory `maps` in the data
-directory). One region is cut at a time on a server; a cut for another incident meanwhile
-fails with a message. The centre, radius and time are kept next to the file, so a
-restarted server still reports the region. Others asking learn nothing (state `none`).
+a time with the directories cached, and writes them in tile order to the area's own file
+`<ORDO_MAP_DIR>/<incident ULID>/<area ULID>.pmtiles` (default directory `maps` in the data
+directory), with its centre, radius, name and time next to it. One area is cut at a time
+on a server; a cut for another incident meanwhile fails with a message.
+
+After each cut and each `removeMapArea`, the server writes the union of the incident's
+areas to a new file, which then replaces `<ORDO_MAP_DIR>/<incident ULID>.pmtiles`: each
+tile once, from the newest area that has it; the bounds around all areas. Without areas
+the file is removed. `mapRegion` lists the areas (ID, centre, radius, name, size, time);
+the page shows them as a list, newest first, each with a button to remove it after asking
+once. Others asking learn nothing (state `none`).
 
 Reading: after every welcome the device asks for `mapTicket` with its incident; the server
 gives a ticket (32 random bytes, valid for 12 hours) to those who may read the incident's
 shared compartment. The map reads `/tiles/<incident ULID>.pmtiles` with
 `Authorization: Bearer <ticket>`; without a valid ticket for that incident the server
-answers 403. A map made before the region was cut, or before the ticket came, takes the
-region once it is there, without a reload; *Vorbereitung – Einsatz* asks for `mapRegion`
-again until the connection answers. [ADR-0057](../adr/0057-map-region-cut-on-the-server.md).
+answers 403, without a file 404. The server sends `Cache-Control: no-store` and an `ETag`
+made of the union's time and size, so a browser never mixes parts of two versions. A map
+made before the map base existed, or before the ticket came, takes it once it is there,
+without a reload; a map showing an older version changes to the new one. The device's
+offline copy is replaced when the server's `ETag` differs and removed when the server has
+no file. *Vorbereitung – Einsatz* asks for `mapRegion` again until the connection answers.
+[ADR-0057](../adr/0057-map-region-cut-on-the-server.md).
 
 Covers:
 
-* [req~map-8~2](../requirements/02-shared.md#map-8--map-region-from-the-server)
+* [req~map-8~3](../requirements/02-shared.md#map-8--map-region-from-the-server)
 
 Needs: impl, utest, itest
 
@@ -1320,7 +1331,9 @@ per patient without a capacity per category, else per category
 The place of a unit is the UHS on the situation map (`map.objectPlaced`, kind `aid_station`), not a
 text field ([ADR-0064](../adr/0064-map-editor-with-terra-draw.md)). The details panel
 shows its coordinates, or that it is not placed yet, and offers those who may edit the map
-*Auf der Karte setzen*: the editor page opens with *Symbol setzen* and this unit chosen. A
+*Auf der Karte setzen* (*versetzen* when placed): the pin picker opens in the dialog, as for
+an Auftrag's pin; *Pin speichern* keeps the place
+([ADR-0122](../adr/0122-place-a-uhs-in-its-dialog.md)). A
 location text written before (the field `location` of `aidStation.updated`) is still shown;
 `aidStation.updated` keeps the field for those events, and the app no longer writes it.
 

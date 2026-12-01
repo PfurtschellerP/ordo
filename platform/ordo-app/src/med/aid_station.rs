@@ -10,7 +10,6 @@ use ordo_med_patients::{self as med, AidStationCreated};
 use crate::core::{self, Handle};
 use crate::med::text;
 use crate::med::triage::CATEGORIES;
-use crate::shell::views::follow_route;
 
 /// The aid stations of the incident (from the shared compartment).
 pub(crate) fn aid_station_list(core: Handle) -> Vec<AidStationCreated> {
@@ -504,7 +503,8 @@ fn CloseAidStation(
 
 // [impl->dsn~uhs-details~4]
 /// Where a UHS is: its place on the situation map, and a location text written before
-/// (kept, events are never changed). The incident command sets the place on the map.
+/// (kept, events are never changed). The incident command sets or moves the place here, as
+/// an Auftrag's pin (ADR-0117): the small map opens in the dialog, "Pin speichern" keeps it.
 #[component]
 fn AidStationOnMap(
     core: Handle,
@@ -514,14 +514,12 @@ fn AidStationOnMap(
     written: Option<String>,
 ) -> impl IntoView {
     let object = ordo_map::ObjectKind::AidStation.object_id(&id);
-    let at = Memo::new(move |_| {
-        revision.track();
-        core.with_value(|c| {
-            ordo_map::SituationMap::from_events(&c.events(ordo_map::COMPARTMENT))
-                .objects
-                .get(&object)
-                .and_then(|o| o.placed.geometry.anchor())
-        })
+    let at = Memo::new({
+        let object = object.clone();
+        move |_| {
+            revision.track();
+            crate::shared::situation::placed_point(core, &object)
+        }
     });
     let may_place = Memo::new(move |_| {
         revision.track();
@@ -529,10 +527,11 @@ fn AidStationOnMap(
             c.may(core::permission::VIEW_SITUATION) && c.may(core::permission::EDIT_UNITS)
         })
     });
-    let place = crate::shared::situation::editor_route(Some(
-        &crate::shared::situation::place_record(ordo_map::ObjectKind::AidStation, &id),
-    ));
+    let placing = RwSignal::new(false);
     let name = StoredValue::new(name);
+    let object = StoredValue::new(object);
+    let slug = core::slug(&id);
+    let opener = format!("aid-station-place-{slug}");
     let visible = move || {
         if at.get().is_some() {
             text::aid_station_move_on_map()
@@ -540,6 +539,43 @@ fn AidStationOnMap(
             text::aid_station_place_on_map()
         }
     };
+    let picker = move || {
+        let pin = RwSignal::new(at.get_untracked());
+        let back = opener.clone();
+        let done = move || {
+            placing.set(false);
+            // The button comes back with the next render.
+            let back = back.clone();
+            crate::shell::views::after_render(move || crate::shell::views::focus(&back));
+        };
+        let done2 = done.clone();
+        let save = move |_| {
+            let ok = match pin.get_untracked() {
+                Some(point) => name.with_value(|n| {
+                    object.with_value(|o| {
+                        crate::shared::situation::set_pin(core, revision, o, n, point)
+                    })
+                }),
+                None => {
+                    object.with_value(|o| crate::shared::situation::remove_pin(core, revision, o));
+                    true
+                }
+            };
+            if ok {
+                done();
+            }
+        };
+        view! {
+            <div class="aid-station-on-map__picker">
+                <crate::shared::situation::PinPicker core revision id=format!("aid-station-pin-{}", core::slug(&id)) pin />
+                <div class="actions">
+                    <button type="button" class="button button--primary" on:click=save>{text::pin_save()}</button>
+                    <button type="button" class="button button--quiet" on:click=move |_| done2()>{text::cancel()}</button>
+                </div>
+            </div>
+        }
+    };
+    let id_for_button = format!("aid-station-place-{slug}");
     view! {
         <p class="aid-station-on-map">
             {text::aid_station_on_map()} ": "
@@ -551,12 +587,14 @@ fn AidStationOnMap(
         {written.filter(|w| !w.is_empty()).map(|w| view! {
             <p class="hint">{text::aid_station_location()} ": " {w}</p>
         })}
-        <Show when=move || may_place.get()>
-            <a class="button button--small" href=place.to_path() on:click=follow_route(place.clone())
-                aria-label=move || name.with_value(|n| text::aid_station_place_label(visible(), n))>
-                {visible}
-            </a>
+        <Show when=move || may_place.get() && !placing.get()>
+            <button type="button" id=id_for_button.clone() class="button button--small"
+                aria-label=move || name.with_value(|n| text::aid_station_place_label(visible(), n))
+                on:click=move |_| placing.set(true)>
+                <crate::shell::ui::Icon name="map-pin" />{visible}
+            </button>
         </Show>
+        <Show when=move || placing.get()>{picker.clone()}</Show>
     }
 }
 

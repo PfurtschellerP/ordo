@@ -339,15 +339,15 @@ log-map-removed = { $label } quitado del mapa de situación
 ## Map region from the server (MAP-8)
 map-region-title = Mapa base
 map-region-short = Mapa base
-map-region-hint = El mapa base de este incidente para el mapa de situación: un radio del mapa mundial libre (OpenStreetMap a través de Protomaps). Solo lo reciben los dispositivos de los intervinientes de este incidente. Los dispositivos que guardaron un mapa sin conexión lo guardan de nuevo después.
+map-region-hint = El mapa base de este incidente para el mapa de situación: una o varias zonas del mapa mundial libre (OpenStreetMap a través de Protomaps). Solo lo reciben los dispositivos de los intervinientes de este incidente. Los dispositivos con mapa sin conexión lo cargan de nuevo tras cada cambio.
 map-region-none = Aún no se ha creado un mapa base para este incidente.
-map-region-new = Nuevo mapa base
+map-region-new = Nueva zona
 map-region-lat = Latitud (centro)
 map-region-lon = Longitud (centro)
 map-region-radius = Radio (km, de 1 a 50)
 map-region-from-incident = El centro es el lugar del incidente.
 map-region-coordinates = Centro en grados decimales, p. ej. 48.37 y 10.90.
-map-region-cut = Crear mapa base
+map-region-cut = Añadir zona
 map-region-progress = Progreso
 map-region-invalid = Indique una latitud (−85 a 85), una longitud (−180 a 180) y un radio de 1 a 50 km.
 draw-category = Tipo
@@ -544,13 +544,25 @@ log-task-updated-to = Misión «{ $task }»: { $status }
 log-task-follow-up-changed = Misión «{ $task }»: seguimiento cambiado
 log-assigned-to = { $what } depende de: { $position }
 log-assigned-none = { $what }: ya no depende de un puesto
-map-region-preparing = Preparando el mapa base …
-map-region-tiles = Creando el mapa base: { $done } de { $total } teselas …
-map-region-ready-size = Mapa base listo ({ $megabytes } MB).
-# Variables: $km, $lat, $lon
-map-region-area = Radio de { $km } km alrededor de { $lat }, { $lon }.
-map-region-created = Creado el { $at }.
-map-region-failed = No se pudo crear el mapa base: { $error }
+map-region-preparing = Preparando la zona …
+map-region-tiles = Creando la zona: { $done } de { $total } teselas …
+# Variables: $areas, $megabytes
+map-region-ready-size = Mapa base listo: { $areas ->
+    [one] 1 zona
+   *[other] { $areas } zonas
+}, { $megabytes } MB en total.
+map-region-created = Estado del { $at }.
+map-areas = Zonas
+# Variables: $km, $megabytes, $at
+map-area-detail = Radio { $km } km · { $megabytes } MB · { $at }
+map-area-word = Zona
+# Variables: $name
+map-area-more = Más pasos: { $name }
+map-area-remove = Quitar
+map-area-remove-label = Quitar zona: { $name }
+map-area-remove-question = ¿Quitar la zona «{ $name }» del mapa base? Las demás zonas se quedan.
+map-area-remove-confirm = Quitar zona
+map-region-failed = No se pudo crear la zona: { $error }
 draw-corners = { $n ->
     [0] Aún no hay ninguna esquina.
     [one] 1 esquina colocada.

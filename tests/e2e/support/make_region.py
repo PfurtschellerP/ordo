@@ -10,7 +10,7 @@ https://github.com/protomaps/PMTiles (v3).
 """
 
 # [itest->dsn~situation-map~5]
-# [itest->dsn~map-region~2]
+# [itest->dsn~map-region~3]
 
 import gzip
 import json

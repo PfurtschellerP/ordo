@@ -575,7 +575,7 @@ mod tests {
             !p.can_read(&user("dora"), &incident, &clinical, &[]),
             "planning gives no clinical data"
         );
-        // [utest->dsn~map-region~2]
+        // [utest->dsn~map-region~3]
         assert!(
             p.incident_permissions(&user("dora"), &incident, &[])
                 .contains(&"manage_map".to_owned()),

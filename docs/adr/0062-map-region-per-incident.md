@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted; its "new cut replaces the region" amended by ADR-0121
 date: 2026-11-11
 ---
 

@@ -859,6 +859,7 @@ impl<P: AccessPolicy> Hub<P> {
             | ClientMessage::BlobTicket(_)
             | ClientMessage::GetMapRegion(_)
             | ClientMessage::CutMapRegion(_)
+            | ClientMessage::RemoveMapArea(_)
             | ClientMessage::MapTicket(_)
             | ClientMessage::DocumentTicket(_)
             | ClientMessage::Geocode(_)
