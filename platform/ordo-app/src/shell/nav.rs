@@ -72,7 +72,7 @@ pub(crate) const fn tab(key: &'static str, label: Label, from: u8) -> PageTab {
 
 /// A workspace: the environment of one role.
 pub struct Workspace {
-    /// Stable ID, e.g. `med.aid_station`.
+    /// Stable ID, e.g. `med.stations`.
     pub id: &'static str,
     /// Service package, shown as group in the launcher.
     pub package: Label,
@@ -147,7 +147,7 @@ pub fn packages() -> Vec<(&'static str, Vec<&'static Workspace>)> {
 }
 
 /// Where the user is: workspace, view and optionally one record (e.g. a patient). It is
-/// the URL path (`/med.aid_station/patients/DE-0042`), handled by `leptos_router`, so the
+/// the URL path (`/med.stations/patients/DE-0042`), handled by `leptos_router`, so the
 /// browser's and the phone's back button work and a view can be reopened after a reload.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Route {

@@ -190,7 +190,7 @@ text_id! {
 }
 
 text_id! {
-    /// A module, e.g. `units` or `med.aid_station`.
+    /// A module, e.g. `units` or `med.stations`.
     ModuleId, "module ID", check_dotted_name
 }
 

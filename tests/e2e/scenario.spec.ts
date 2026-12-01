@@ -1290,7 +1290,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.locator("#launcher-button").click();
     const aidStation = ben.locator(".launcher__item", { hasText: "UHS" });
     await expect(aidStation, "the UHS workspace stays in the menu, disabled").toHaveAttribute("aria-disabled", "true");
-    await expect(ben.locator("#reason-med-aid-station"), "with the reason").toHaveText("Kein Zugriff in diesem Einsatz");
+    await expect(ben.locator("#reason-med-stations"), "with the reason").toHaveText("Kein Zugriff in diesem Einsatz");
     await audit(ben, "Launcher (commander)");
     await shot(ben, "launcher");
     await ben.keyboard.press("Escape");
