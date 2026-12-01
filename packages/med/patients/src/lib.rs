@@ -103,13 +103,13 @@ pub struct Place {
     /// Label, e.g. "Platz 3" (chosen by the app or the person, never by this package).
     pub label: String,
     /// The triage category the place is kept for, e.g. a place of the red area
-    /// (`uhs.placesSet` schema version 2; none: any).
+    /// (none: any).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<TriageCategory>,
 }
 
-/// Payload schema of `uhs.placesSet`: 2 adds the category of each place.
-pub const UHS_PLACES_SCHEMA: u32 = 2;
+/// Payload schema of `uhs.placesSet`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const UHS_PLACES_SCHEMA: u32 = 1;
 
 // [impl->dsn~uhs-capacity-by-category~2]
 /// Treatment places for a capacity per triage category within the unit's whole capacity
@@ -213,10 +213,8 @@ pub fn places(incident_events: &[AppliedEvent]) -> BTreeMap<String, Vec<Place>> 
 
 /// Event type: an on-site care unit's name, location, capacity or staff changed (UHS-1).
 pub const UHS_UPDATED: &str = "uhs.updated";
-/// Payload schema of `uhs.updated`: 2 adds the name, 3 the organisation, service and
-/// strength of the UHS as a unit (ADR-0069), 4 the capacity per triage category, 5 its
-/// leaders of formations and special functions (UNIT-7).
-pub const UHS_UPDATED_SCHEMA: u32 = 5;
+/// Payload schema of `uhs.updated`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const UHS_UPDATED_SCHEMA: u32 = 1;
 
 /// Payload of `uhs.updated`: the fields given replace earlier values; a field left out
 /// keeps its value.
@@ -224,7 +222,7 @@ pub const UHS_UPDATED_SCHEMA: u32 = 5;
 pub struct UhsUpdated {
     /// The unit ([`UhsCreated::id`]).
     pub id: String,
-    /// A new name (schema version 2).
+    /// A new name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// Where it is, e.g. "Bühne Nord, Zelt 2".
@@ -236,13 +234,13 @@ pub struct UhsUpdated {
     /// Assigned staff (names or user IDs), the whole list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub staff: Option<Vec<String>>,
-    /// The organisation that runs it, as for a unit (schema version 3; empty: none).
+    /// The organisation that runs it, as for a unit (empty: none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub organisation: Option<String>,
-    /// Its service from the profile (schema version 3; empty: none).
+    /// Its service from the profile (empty: none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
-    /// Its strength: leaders, sub-leaders, crew (schema version 3); `Some(None)`, sent as
+    /// Its strength: leaders, sub-leaders, crew; `Some(None)`, sent as
     /// null, clears it.
     #[serde(
         default,
@@ -250,14 +248,14 @@ pub struct UhsUpdated {
         deserialize_with = "present"
     )]
     pub strength: Option<Option<[u32; 3]>>,
-    /// Patients it can take per triage category, the whole map (schema version 4); an
+    /// Patients it can take per triage category, the whole map; an
     /// empty map clears it. `capacity` is then their sum.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacities: Option<BTreeMap<TriageCategory, u32>>,
-    /// Its leaders of formations, next to `strength` (schema version 5).
+    /// Its leaders of formations, next to `strength`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_leaders: Option<u32>,
-    /// Special functions of its people, the whole map (schema version 5; empty clears it).
+    /// Special functions of its people, the whole map (empty clears it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub special: Option<ordo_units::Special>,
 }
@@ -656,16 +654,11 @@ pub struct StayEntry {
     pub by: UserId,
 }
 
-/// Schema version of `patients.retriaged` (and of `patients.registered` up to 3): 2 since
-/// the category `uninjured` ("Betroffene") exists, 3 since they name the algorithm used
-/// (PAT-11); older payloads decode unchanged.
-pub const TRIAGE_SCHEMA: u32 = 3;
+/// Schema version of `patients.retriaged`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const TRIAGE_SCHEMA: u32 = 1;
 
-/// Schema version of `patients.registered`: 4 since it names the patient case it came from
-/// (REP-3, ADR-0075), 5 since it names the patient Auftrag instead (ADR-0081), 6 since a
-/// unit's crew may hold the patient instead of a UHS (ADR-0087); older payloads decode
-/// unchanged.
-pub const REGISTERED_SCHEMA: u32 = 6;
+/// Schema version of `patients.registered`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const REGISTERED_SCHEMA: u32 = 1;
 
 // [impl->dsn~patient-holder~1]
 /// Who has a patient and writes their record (ADR-0087): an on-site care unit's staff, or
@@ -705,18 +698,17 @@ pub struct Registered {
     /// Triage category.
     pub category: TriageCategory,
     /// ID of the on-site care unit ([`UhsCreated::id`]); empty when a unit holds the
-    /// patient (schema version 6).
+    /// patient.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub uhs: String,
-    /// The unit whose crew holds the patient instead of a UHS, by call sign (ADR-0087,
-    /// schema version 6).
+    /// The unit whose crew holds the patient instead of a UHS, by call sign (ADR-0087).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     /// The triage algorithm used ([`triage::Algorithm::id`]), if the person named one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub algorithm: Option<String>,
     /// The patient Auftrag of the module `tasks` the patient came from, if any (REP-3,
-    /// ADR-0081). Since schema version 5.
+    /// ADR-0081).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task: Option<String>,
 }
@@ -1769,14 +1761,14 @@ mod tests {
         let entry = &register.patient("DE-0001").unwrap().history[0];
         assert_eq!(entry.algorithm.as_deref(), Some("prior"));
 
-        // Schema version 2, before the algorithm was recorded.
+        // Without an algorithm.
         #[derive(Serialize)]
-        struct V2 {
+        struct Bare {
             tag: String,
             category: TriageCategory,
             uhs: String,
         }
-        let v2 = codec::to_cbor(&V2 {
+        let v2 = codec::to_cbor(&Bare {
             tag: "DE-0002".into(),
             category: TriageCategory::Minor,
             uhs: "uhs-1".into(),
@@ -1896,7 +1888,8 @@ mod tests {
             "never fewer places than the categories ask for"
         );
 
-        // The capacities are kept per field; zeros are left out; places of version 1 decode.
+        // The capacities are kept per field; zeros are left out; a place without a category
+        // decodes.
         let shared = |n: u64, event_type: &str, payload: Vec<u8>| {
             testing::event(n, "dora", UHS_MODULE, UHS_COMPARTMENT, event_type, payload)
         };

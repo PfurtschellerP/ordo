@@ -21,68 +21,67 @@ pub enum ClientMessage {
     /// Revokes a device (one's own, or any with permission `manage_devices`).
     RevokeDevice(DeviceId),
     /// Asks for the devices used in an incident (ORG-12; incident permission
-    /// `block_devices`); protocol 1.2.
+    /// `block_devices`).
     ListIncidentDevices(IncidentId),
     /// Blocks (revokes) a device used in an incident (incident permission
-    /// `block_devices`); protocol 1.2.
+    /// `block_devices`).
     BlockDevice(DeviceBlock),
     /// Asks for access for a helper without an account: a guest ID (or, with `guest`, a new
-    /// code for one) and a code for all their devices (ADR-0077, ADR-0084); with `assign_role` in the incident;
-    /// protocol 1.3.
+    /// code for one) and a code for all their devices (ADR-0077, ADR-0084); with
+    /// `assign_role` in the incident.
     CreateGuest(GuestRequest),
     /// Sets when a guest's access ends, e.g. at the end of duty (ADR-0077); with
-    /// `assign_role` in the guest's incident; protocol 1.3.
+    /// `assign_role` in the guest's incident.
     SetGuestAccess(GuestAccess),
     /// Asks for the incidents the user takes part in (all with `manage_incidents`).
     ListIncidents,
     /// Asks for the people the server knows, to suggest them when granting a role.
     ListPeople,
-    /// Asks for the state of an incident's map region (MAP-8, ADR-0062); protocol 1.2.
+    /// Asks for the state of an incident's map region (MAP-8, ADR-0062).
     GetMapRegion(IncidentId),
     /// Asks the server to cut a new map region for an incident (incident permission
-    /// `manage_map`); protocol 1.2.
+    /// `manage_map`).
     CutMapRegion(MapRegionCut),
-    /// Asks for a ticket to read an incident's map region; protocol 1.2.
+    /// Asks for a ticket to read an incident's map region.
     MapTicket(IncidentId),
     /// Searches an address for an incident's map (incident permission `manage_map` or
-    /// `edit_units`; ADR-0066); protocol 1.2.
+    /// `edit_units`; ADR-0066).
     Geocode(GeocodeRequest),
     /// Asks for the profile pictures of these people (ADR-0047).
     GetAvatars(Vec<UserId>),
     /// Sets (or, without image, removes) the user's own profile picture in ORDO.
     SetAvatar(AvatarImage),
-    /// Sets (or, with `None`, clears) the user's own display name (ORG-7); protocol 1.2.
+    /// Sets (or, with `None`, clears) the user's own display name (ORG-7).
     SetName(Option<String>),
-    /// Asks for the user's own profile: their language (ADR-0100); protocol 1.6.
+    /// Asks for the user's own profile: their language (ADR-0100).
     GetProfile,
     /// Sets (or, with `None`, clears) the user's own language, e.g. `"fr"` (I18N-1,
-    /// ADR-0100); protocol 1.6.
+    /// ADR-0100).
     SetLanguage(Option<String>),
-    /// Asks for the organisation roles (ORG-9; permission `manage_roles`); protocol 1.2.
+    /// Asks for the organisation roles (ORG-9; permission `manage_roles`).
     GetOrganisationRoles,
-    /// Grants or withdraws an organisation role (permission `manage_roles`); protocol 1.2.
+    /// Grants or withdraws an organisation role (permission `manage_roles`).
     SetOrganisationRole(OrganisationRoleChange),
-    /// Asks for the local login accounts (ORG-10; permission `manage_accounts`); 1.2.
+    /// Asks for the local login accounts (ORG-10; permission `manage_accounts`).
     GetAccounts,
-    /// Creates, resets or deletes a local login account (permission `manage_accounts`);
-    /// protocol 1.2.
+    /// Creates, resets or deletes a local login account (permission `manage_accounts`).
     ChangeAccount(AccountChange),
-    /// Asks for the upstream login providers (ORG-11; permission `manage_accounts`); 1.2.
+    /// Asks for the upstream login providers (ORG-11; permission `manage_accounts`).
     GetLoginProviders,
     /// Starts a test login through a new or changed provider (permission
-    /// `manage_accounts`); protocol 1.2.
+    /// `manage_accounts`).
     TestLoginProvider(LoginProviderDraft),
     /// Saves the provider of a passed test login, named by its token (permission
-    /// `manage_accounts`); protocol 1.2.
+    /// `manage_accounts`).
     SaveLoginProvider(String),
-    /// Deletes a provider, named by its ID (permission `manage_accounts`); protocol 1.2.
+    /// Deletes a provider, named by its ID (permission `manage_accounts`).
     DeleteLoginProvider(String),
     /// Asks for a ticket to upload or download an attachment (ADR-0033).
     BlobTicket(BlobRequest),
     /// Asks for a ticket to fetch a patient's handover document (ADR-0089; permission to
-    /// read `med.clinical`); protocol 1.5.
+    /// read `med.clinical`).
     DocumentTicket(DocumentRequest),
-    /// Asks the server to answer `pong`: the line is alive (protocol 1.2).
+    /// Asks the server to answer `pong`: the line is alive.
     Ping,
 }
 
@@ -232,7 +231,7 @@ pub struct MapTicket {
     pub ticket: Option<String>,
 }
 
-/// A request for a patient's handover document (ADR-0089, protocol 1.5).
+/// A request for a patient's handover document (ADR-0089).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DocumentRequest {
     /// The incident.
@@ -409,10 +408,10 @@ pub struct IncidentSummary {
     pub name: String,
     /// Planned, active or closed.
     pub state: crate::incidents::IncidentState,
-    /// Whether the running incident is paused (protocol 1.2).
+    /// Whether the running incident is paused.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub paused: bool,
-    /// Planned start, ms since the Unix epoch (protocol 1.2).
+    /// Planned start, ms since the Unix epoch.
     #[serde(default, rename = "startsAt", skip_serializing_if = "Option::is_none")]
     pub starts_at: Option<u64>,
     /// The person's roles in it.
@@ -664,7 +663,7 @@ pub struct DeviceInfo {
     /// Its name, as chosen at pairing (ORG-8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Whether it has an open connection now (protocol 1.2).
+    /// Whether it has an open connection now.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub connected: bool,
 }
@@ -696,7 +695,7 @@ pub struct Hello {
     pub device: DeviceId,
     /// Streams the device wants, with the last sequence number it already has.
     pub subscriptions: Vec<Subscription>,
-    /// The device's public X-Wing key (protocol 1.4, ADR-0080): the server seals the
+    /// The device's public X-Wing key (ADR-0080): the server seals the
     /// data keys for it. Covered by `proof`.
     #[serde(with = "serde_bytes", default)]
     pub kem_key: Vec<u8>,
@@ -750,7 +749,7 @@ pub enum ServerMessage {
     /// The paired devices the user may see (answer to `listDevices` and `revokeDevice`).
     Devices(Vec<DeviceInfo>),
     /// The devices used in an incident (answer to `listIncidentDevices` and `blockDevice`,
-    /// protocol 1.2).
+    /// ).
     IncidentDevices(IncidentDevices),
     /// The incidents the user may open (answer to `listIncidents`).
     Incidents(Vec<IncidentSummary>),
@@ -760,19 +759,19 @@ pub enum ServerMessage {
     /// An incident's map region (answer to `getMapRegion` and `cutMapRegion`, protocol
     /// 1.2).
     MapRegion(MapRegion),
-    /// Answer to `mapTicket` (protocol 1.2).
+    /// Answer to `mapTicket`.
     MapTicket(MapTicket),
-    /// Answer to `geocode` (protocol 1.2, ADR-0066).
+    /// Answer to `geocode` (ADR-0066).
     Geocoded(Geocoded),
-    /// Answer to `createGuest` (protocol 1.3, ADR-0077).
+    /// Answer to `createGuest` (ADR-0077).
     Guest(GuestPass),
     /// Profile pictures (answer to `getAvatars` and `setAvatar`).
     Avatars(Vec<Avatar>),
     /// The user's own profile (answer to `getProfile` and `setLanguage`, also sent to their
-    /// other connections when it changes; protocol 1.6).
+    /// other connections when it changes; ).
     Profile(Profile),
     /// The organisation roles (answer to `getOrganisationRoles` and `setOrganisationRole`,
-    /// protocol 1.2): empty without permission `manage_roles`.
+    /// ): empty without permission `manage_roles`.
     OrganisationRoles(Vec<OrganisationRole>),
     /// The local login accounts (answer to `getAccounts` and `changeAccount`, 1.2).
     Accounts(Accounts),
@@ -780,9 +779,9 @@ pub enum ServerMessage {
     LoginProviders(LoginProviders),
     /// Answer to `blobTicket`.
     BlobTicket(BlobTicket),
-    /// Answer to `documentTicket` (protocol 1.5).
+    /// Answer to `documentTicket`.
     DocumentTicket(DocumentTicket),
-    /// Answer to `ping` (protocol 1.2).
+    /// Answer to `ping`.
     Pong,
 }
 
@@ -826,7 +825,7 @@ pub struct StreamRef {
 
 // [impl->dsn~sealed-key-grants~1]
 /// A compartment data key for one device, sealed for the device's X-Wing key from its
-/// hello (protocol 1.4, ADR-0080): only that device opens it, not a proxy that ends TLS.
+/// hello (ADR-0080): only that device opens it, not a proxy that ends TLS.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeyGrant {
     /// Incident.

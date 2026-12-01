@@ -73,7 +73,7 @@ pub struct VersionRange {
 }
 
 impl VersionRange {
-    // [impl->dsn~protocol-versions~1]
+    // [impl->dsn~protocol-versions~2]
     /// Whether `version` is supported.
     pub fn contains(&self, version: Version) -> bool {
         self.min <= version && version <= self.max
@@ -88,53 +88,19 @@ impl VersionRange {
 }
 
 /// The versions of the sync protocol this implementation speaks (spec/sync/protocol.md §11).
-/// From 1.4 on, data keys travel only sealed for the device, so the older versions, which
-/// carried them in plain text, were dropped (ADR-0080).
+/// 1.0 since the first release (ADR-0119); a later minor version adds messages, and a
+/// session uses them only where both sides agreed on it.
 pub const SYNC: VersionRange = VersionRange {
-    min: Version::new(1, 4),
-    max: Version::new(1, 6),
+    min: Version::new(1, 0),
+    max: Version::new(1, 0),
 };
 
-/// The version of a hello that names none (ADR-0052).
-pub const SYNC_UNNAMED: Version = Version::new(1, 0);
-
-/// Sync protocol 1.2: `getMapRegion`, `cutMapRegion`, `mapRegion` and `mapTicket` (MAP-8).
-pub const SYNC_MAP_REGION: Version = Version::new(1, 2);
-
-/// Sync protocol 1.2: `geocode` and `geocoded`, the address search (ADR-0066).
-pub const SYNC_GEOCODE: Version = Version::new(1, 2);
-
-/// Sync protocol 1.2: `ping` and `pong`, to notice a vanished network.
-pub const SYNC_LIVENESS: Version = Version::new(1, 2);
-
-/// Sync protocol 1.2: `listIncidentDevices`, `blockDevice` and `incidentDevices` (ORG-12).
-pub const SYNC_INCIDENT_DEVICES: Version = Version::new(1, 2);
-
-/// Sync protocol 1.3: `createGuest`, `setGuestAccess` and `guest` (ADR-0077).
-pub const SYNC_GUESTS: Version = Version::new(1, 3);
-
-/// Sync protocol 1.4: `kem_key` in `hello`, key grants sealed for it (ADR-0080).
-pub const SYNC_SEALED_KEYS: Version = Version::new(1, 4);
-
-/// Sync protocol 1.5: `documentTicket`, the handover document (ADR-0089).
-pub const SYNC_DOCUMENTS: Version = Version::new(1, 5);
-
-/// Sync protocol 1.6: `getProfile`, `setLanguage` and `profile`, the person's language
-/// (ADR-0100).
-pub const SYNC_PROFILE: Version = Version::new(1, 6);
-
-/// The versions of the client–server HTTP API (login, attachments) this implementation
-/// speaks; a request names its version in the header [`HTTP_HEADER`].
+/// The versions of the client–server HTTP API (login, attachments, documents) this
+/// implementation speaks; a request names its version in the header [`HTTP_HEADER`].
 pub const HTTP: VersionRange = VersionRange {
     min: Version::new(1, 0),
-    max: Version::new(1, 2),
+    max: Version::new(1, 0),
 };
-
-/// HTTP API 1.1: `POST /auth/guest`, pairing with a guest's code (ADR-0077).
-pub const HTTP_GUESTS: Version = Version::new(1, 1);
-
-/// HTTP API 1.2: `GET /documents/handover`, the handover document (ADR-0089).
-pub const HTTP_DOCUMENTS: Version = Version::new(1, 2);
 
 /// The HTTP header that names the API version of a request and of its response.
 pub const HTTP_HEADER: &str = "ORDO-API-Version";
@@ -143,7 +109,7 @@ pub const HTTP_HEADER: &str = "ORDO-API-Version";
 mod tests {
     use super::*;
 
-    // [utest->dsn~protocol-versions~1]
+    // [utest->dsn~protocol-versions~2]
     #[test]
     fn versions_are_major_dot_minor_and_ordered_by_number() {
         let v: Version = "1.10".parse().unwrap();
@@ -159,7 +125,7 @@ mod tests {
         assert_eq!(serde_json::from_str::<Version>(&json).unwrap(), v);
     }
 
-    // [utest->dsn~protocol-versions~1]
+    // [utest->dsn~protocol-versions~2]
     #[test]
     fn ranges_contain_their_ends_and_agree_on_the_newest_shared_version() {
         let server = VersionRange {

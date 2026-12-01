@@ -19,7 +19,7 @@ pub const SIGNING_CONTEXT: &[u8] = b"ORDO event v1\0";
 
 /// Prefix of a connection proof: `ORDO hello v2` followed by a zero byte. Different from
 /// [`SIGNING_CONTEXT`], so a proof can never be mistaken for an event signature. Version 2
-/// (sync protocol 1.4) also covers the device's X-Wing key (ADR-0080).
+/// also covers the device's X-Wing key (ADR-0080).
 pub const HELLO_CONTEXT: &[u8] = b"ORDO hello v2\0";
 
 /// BLAKE3 key-derivation context for event hashes.

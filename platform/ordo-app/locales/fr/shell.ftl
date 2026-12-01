@@ -186,6 +186,7 @@ notices-back = Retour
 
 ## Stored data that cannot be used (local persistence)
 stored-state-unusable = Cette version ne peut pas lire les données de cet appareil ({ $reason }). Elles sont conservées telles quelles ; veuillez recharger l'application ou prévenir l'administration.
+stored-before-release = Cet appareil contenait des données d’une version préliminaire d’ORDO. Elles ont été supprimées ; après le redémarrage, associez à nouveau l’appareil.
 
 ## Display names (ORG-7)
 display-name = Nom affiché

@@ -571,7 +571,7 @@ fn format_number(n: f64) -> String {
 // ---------------------------------------------------------------------------
 
 /// Schema version of `epcr.entryRecorded` payloads: 2 added `order`.
-pub const ENTRY_SCHEMA: u32 = 2;
+pub const ENTRY_SCHEMA: u32 = 1;
 
 /// Payload of `epcr.entryRecorded`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

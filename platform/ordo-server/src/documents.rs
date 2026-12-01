@@ -1,6 +1,6 @@
 //! The handover document (ADR-0089, EPCR-20): a device asks for a ticket over its sync
-//! connection (`documentTicket`, protocol 1.5), then fetches `GET /documents/handover` with
-//! it (HTTP API 1.2). The server decrypts the incident's clinical events, logs that it did
+//! connection (`documentTicket`), then fetches `GET /documents/handover` with
+//! it. The server decrypts the incident's clinical events, logs that it did
 //! (ADR-0014), and makes the PDF from the profile's Typst template.
 
 use std::collections::{HashMap, HashSet};

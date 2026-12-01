@@ -20,18 +20,14 @@ pub const COMPARTMENT: &str = "incident";
 pub const STATUS_CHANGED: &str = "units.statusChanged";
 /// Event type: a unit (vehicle, team or other resource) joined the incident.
 pub const ADDED: &str = "units.added";
-/// Schema version of `units.added`: 2 since it carries service and strength, 3 since the
-/// strength may name leaders of formations and special functions; older payloads decode
-/// without them.
-pub const ADDED_SCHEMA: u32 = 3;
+/// Schema version of `units.added`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const ADDED_SCHEMA: u32 = 1;
 /// Event type: a unit left the incident (UNIT-6); it stays in the history.
 pub const RELEASED: &str = "units.released";
 /// Event type: the crew of a unit was set (UNIT-5), the whole list.
 pub const CREW_SET: &str = "units.crewSet";
-/// Schema version of `units.crewSet`: 2 since a member may name the helper of the
-/// incident's register (HELP-3), 3 since it may name their ORDO account (REP-3, ADR-0076);
-/// older payloads decode without them.
-pub const CREW_SCHEMA: u32 = 3;
+/// Schema version of `units.crewSet`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const CREW_SCHEMA: u32 = 1;
 
 /// Crew strength in tactical notation (UNIT-2): leaders (*Führer*), sub-leaders
 /// (*Unterführer*) and crew (*Mannschaft*); the total is computed. Leaders of formations
@@ -39,7 +35,7 @@ pub const CREW_SCHEMA: u32 = 3;
 /// detailed notation (UNIT-7); the three-part notation shows both as leaders.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Strength {
-    /// *Führer von Verbänden* (schema version 3 of `units.added`; 0 if not given).
+    /// *Führer von Verbänden* (0 if not given).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub unit_leaders: u32,
     /// *Führer*: in the detailed notation *Zugführer*.
@@ -122,13 +118,13 @@ pub struct UnitAdded {
     pub unit_type: String,
     /// Organisation, e.g. "DRK Musterstadt".
     pub organisation: String,
-    /// Service from the profile, e.g. `rescue` (schema version 2).
+    /// Service from the profile, e.g. `rescue`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
-    /// Crew strength (schema version 2).
+    /// Crew strength.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strength: Option<Strength>,
-    /// Special functions of its people (schema version 3).
+    /// Special functions of its people.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub special: Special,
 }
@@ -162,11 +158,11 @@ pub struct CrewMember {
     /// Qualification IDs from the profile.
     #[serde(default)]
     pub qualifications: Vec<String>,
-    /// The helper of the incident's register (HELP-3, schema version 2): only the ID; the
+    /// The helper of the incident's register (HELP-3): only the ID; the
     /// helper's other data stays in the compartment `people`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub helper: Option<String>,
-    /// The member's ORDO account (schema version 3), so their own device knows its units
+    /// The member's ORDO account, so their own device knows its units
     /// without reading the register.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
@@ -936,7 +932,7 @@ mod tests {
             0,
             "not once released"
         );
-        // By the account a member taken from the register keeps (schema version 3).
+        // By the account a member taken from the register keeps.
         let named = CrewSet {
             unit: "RTW 1".into(),
             members: vec![CrewMember {
@@ -1077,13 +1073,13 @@ mod tests {
         people.add("lena@ordo.example.org", None, &uhs);
         people.link("lena@ordo.example.org", "h1");
         assert_eq!(people.of("", Some("h1")).len(), 3);
-        // Old crew lists (schema version 1) decode without the link.
+        // A member without a link to the register or an account decodes.
         #[derive(Serialize)]
-        struct MemberV1 {
+        struct Bare {
             name: String,
             qualifications: Vec<String>,
         }
-        let old = MemberV1 {
+        let old = Bare {
             name: "Anna".into(),
             qualifications: Vec::new(),
         };
@@ -1124,14 +1120,14 @@ mod tests {
         let on_scene = register.strength_on_scene();
         assert_eq!(on_scene.total.total(), 96);
         assert_eq!(on_scene.special["physician"], 4, "special functions add up");
-        // A strength of schema version 2 has no leaders of formations.
+        // A strength without leaders of formations decodes, and leaves them out again.
         #[derive(Serialize)]
-        struct StrengthV2 {
+        struct Plain {
             leaders: u32,
             sub_leaders: u32,
             crew: u32,
         }
-        let old = StrengthV2 {
+        let old = Plain {
             leaders: 0,
             sub_leaders: 1,
             crew: 1,

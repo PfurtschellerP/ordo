@@ -84,8 +84,6 @@ pub struct Core {
     pub guest_pass: Option<ordo_sync::message::GuestPass>,
     /// The last answer to an address search (ADR-0066).
     pub geocoded: Option<ordo_sync::message::Geocoded>,
-    /// Whether the server speaks the map region messages (protocol 1.2).
-    map_regions: bool,
     /// The organisation roles, as last reported (ORG-9; administrators only).
     pub organisation_roles: Option<Vec<ordo_sync::message::OrganisationRole>>,
     /// The local login accounts, as last reported (ORG-10; administrators only).
@@ -137,10 +135,9 @@ pub struct Core {
     generation: u64,
     /// When the server was last heard from, or the current attempt started (ms).
     heard_ms: u64,
-    /// Whether the server answers `ping` (protocol 1.2 agreed).
-    liveness: bool,
-    /// Whether the server keeps the person's language (protocol 1.6 agreed, ADR-0100).
-    pub profiles: bool,
+    /// Whether the server welcomed this connection: it then answers `ping`, map region
+    /// and profile requests.
+    pub welcomed: bool,
     /// Whether the line is watched (one timer for the app's lifetime).
     watching: bool,
 }
@@ -194,7 +191,6 @@ impl Core {
             map_ticket: None,
             geocoded: None,
             guest_pass: None,
-            map_regions: false,
             organisation_roles: None,
             accounts: None,
             account_answers: 0,
@@ -210,7 +206,6 @@ impl Core {
             connection: Connection::Offline,
             announcement: String::new(),
             error: None,
-            profiles: false,
             storage_failed: false,
             login_expired: false,
             revoked: false,
@@ -221,7 +216,7 @@ impl Core {
             socket: None,
             generation: 0,
             heard_ms: 0,
-            liveness: false,
+            welcomed: false,
             watching: false,
         })
     }
@@ -373,7 +368,7 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
         .try_update_value(|c| {
             c.generation += 1;
             c.heard_ms = now_ms();
-            c.liveness = false;
+            c.welcomed = false;
             c.generation
         })
         .unwrap_or(0);
@@ -481,17 +476,9 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
                 }
                 c.incident_devices = Some(list.clone());
             }
-            // A server on protocol 1.2 answers `ping`: the line can be watched.
-            if let ServerMessage::Welcome(w) = &message {
-                c.liveness = w
-                    .version
-                    .is_some_and(|v| v >= ordo_sync::version::SYNC_LIVENESS);
-                c.map_regions = w
-                    .version
-                    .is_some_and(|v| v >= ordo_sync::version::SYNC_MAP_REGION);
-                c.profiles = w
-                    .version
-                    .is_some_and(|v| v >= ordo_sync::version::SYNC_PROFILE);
+            // Welcomed: the line can be watched.
+            if matches!(message, ServerMessage::Welcome(_)) {
+                c.welcomed = true;
             }
             // Deliveries confirm sent events: the next batch of the outbox may follow.
             let delivery = matches!(message, ServerMessage::Deliver(_));
@@ -514,15 +501,11 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
                         // [impl->dsn~map-region~2]
                         // A ticket for the incident's map region, valid for this connection's
                         // day (ADR-0062).
-                        if c.map_regions
-                            && let Some(incident) = c.incident.clone()
-                        {
+                        if let Some(incident) = c.incident.clone() {
                             c.send(&ClientMessage::MapTicket(incident));
                         }
                         // [impl->dsn~ui-texts~3]
-                        if c.profiles {
-                            c.send(&ClientMessage::GetProfile);
-                        }
+                        c.send(&ClientMessage::GetProfile);
                         c.finish_plan();
                     }
                 }
@@ -547,7 +530,7 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
                     c.incident_devices = None;
                     return;
                 }
-                // [impl->dsn~protocol-versions~1]
+                // [impl->dsn~protocol-versions~2]
                 Err(ordo_sync::SyncError::Refused(Rejection::UnsupportedVersion)) => {
                     c.error = Some(text::version_unsupported().to_owned());
                 }
@@ -625,11 +608,11 @@ pub fn revoke_device(core: Handle, device: DeviceId) {
 }
 
 // [impl->dsn~incident-devices~1]
-/// Asks the server for the devices used in the open incident (protocol 1.2); the answer
-/// lands in `Core::incident_devices`.
+/// Asks the server for the devices used in the open incident; the answer lands in
+/// `Core::incident_devices`.
 pub fn list_incident_devices(core: Handle) {
     core.with_value(|c| {
-        if c.map_regions
+        if c.welcomed
             && let Some(incident) = c.incident.clone()
         {
             c.send(&ClientMessage::ListIncidentDevices(incident));
@@ -675,7 +658,7 @@ fn watch_line(core: Handle, revision: RwSignal<u64>) {
             }
             let quiet = now_ms().saturating_sub(c.heard_ms);
             let waiting = c.connection == Connection::Connecting;
-            if quiet > DEAD_AFTER_MS && (waiting || c.liveness) {
+            if quiet > DEAD_AFTER_MS && (waiting || c.welcomed) {
                 // Give it up: its late events are ignored, a new attempt follows.
                 c.generation += 1;
                 if let Some(socket) = c.socket.take() {
@@ -684,7 +667,7 @@ fn watch_line(core: Handle, revision: RwSignal<u64>) {
                 c.connection = Connection::Offline;
                 return true;
             }
-            if quiet > PING_AFTER_MS && c.liveness && c.connection == Connection::Online {
+            if quiet > PING_AFTER_MS && c.welcomed && c.connection == Connection::Online {
                 c.send(&ClientMessage::Ping);
             }
             false
@@ -2136,7 +2119,7 @@ impl PendingDevice {
     }
 }
 
-// [impl->dsn~protocol-versions~1]
+// [impl->dsn~protocol-versions~2]
 /// Headers for a request to the ORDO server: the HTTP API version the app speaks
 /// (ADR-0052).
 pub fn api_headers() -> Option<web_sys::Headers> {
@@ -2245,9 +2228,10 @@ fn load(name: &str) -> Option<Vec<u8>> {
     plain
 }
 
-/// Format of the stored pairing data, read before anything else (like `REPLICA_FORMAT`).
-/// Data without a format was written before the first release and reads as format 1.
-const PAIRING_FORMAT: u32 = 1;
+/// Format of the stored pairing data, read before anything else (like `REPLICA_FORMAT`):
+/// 2 since the first release. Data without a format or of format 1, from before it, is
+/// removed and the device pairs again (ADR-0119).
+const PAIRING_FORMAT: u32 = 2;
 
 /// The format a stored pairing names; 0 if none.
 fn pairing_format(json: &[u8]) -> Option<u32> {
@@ -2276,15 +2260,15 @@ fn encode_pairing(pairing: &Pairing) -> Option<Vec<u8>> {
     .ok()
 }
 
-/// Stored pairing data, unless it was written by a newer version.
+/// Stored pairing data of this version's format.
 fn decode_pairing(json: &[u8]) -> Option<Pairing> {
-    if pairing_format(json)? > PAIRING_FORMAT {
+    if pairing_format(json)? != PAIRING_FORMAT {
         return None;
     }
     serde_json::from_slice(json).ok()
 }
 
-// [impl->dsn~local-persistence~2]
+// [impl->dsn~local-persistence~3]
 /// Stops the start if the stored pairing was written by a newer version, so it is neither
 /// taken for none nor overwritten by pairing again.
 pub fn check_pairing() -> Result<(), String> {
@@ -2292,6 +2276,11 @@ pub fn check_pairing() -> Result<(), String> {
         Some(format) if format > PAIRING_FORMAT => Err(text::stored_state_unusable(
             ordo_sync::StoredStateError::Newer(format).to_string(),
         )),
+        // Written before the first release (ADR-0119): removed, the device pairs again.
+        Some(format) if format < PAIRING_FORMAT => {
+            forget_device();
+            Err(text::stored_before_release().to_owned())
+        }
         _ => Ok(()),
     }
 }
@@ -2348,7 +2337,7 @@ pub fn set_language(core: Handle, language: Option<&str>) {
     set_preference(crate::i18n::PREFERENCE, language);
     set_preference(crate::i18n::UNSENT, Some("1"));
     core.with_value(|c| {
-        if c.profiles && c.online() {
+        if c.welcomed && c.online() {
             c.send(&ClientMessage::SetLanguage(language.map(str::to_owned)));
         }
     });
@@ -2386,7 +2375,7 @@ fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-// [impl->dsn~local-persistence~2]
+// [impl->dsn~local-persistence~3]
 /// The saved replica: from the worker's storage (ADR-0034), else from `localStorage`, where
 /// browsers without OPFS in workers keep it. A replica kept in `localStorage` before the
 /// browser could use the worker moves there with the first write.
@@ -2413,7 +2402,7 @@ fn load_local_replica() -> Result<Option<ReplicaState>, ordo_sync::StoredStateEr
     load(REPLICA_KEY).map_or(Ok(None), |bytes| ReplicaState::decode(&bytes).map(Some))
 }
 
-// [impl->dsn~local-persistence~2]
+// [impl->dsn~local-persistence~3]
 /// Saves the replica, encrypted. An error means the browser refused (storage full or
 /// blocked); the caller shows it, because unsaved input would be lost on reload (UX-5).
 fn save_replica(replica: &Replica) -> Result<(), ()> {
@@ -2658,7 +2647,7 @@ mod tests {
         assert!(day_breaks(&[], sun).is_empty());
     }
 
-    // [utest->dsn~local-persistence~2]
+    // [utest->dsn~local-persistence~3]
     #[test]
     fn stored_pairing_names_its_format() {
         use super::*;
@@ -2672,9 +2661,9 @@ mod tests {
         let json = encode_pairing(&pairing).unwrap();
         assert_eq!(pairing_format(&json), Some(PAIRING_FORMAT));
         assert_eq!(decode_pairing(&json), Some(pairing.clone()));
-        // Written before the first release: no format.
+        // Written before the first release, without a format: not read (ADR-0119).
         let old = serde_json::to_vec(&pairing).unwrap();
-        assert_eq!(decode_pairing(&old), Some(pairing.clone()));
+        assert_eq!(decode_pairing(&old), None);
         // Written by a newer version: not read.
         let mut newer: serde_json::Value = serde_json::from_slice(&json).unwrap();
         newer["format"] = (PAIRING_FORMAT + 1).into();

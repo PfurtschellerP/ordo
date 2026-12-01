@@ -213,7 +213,8 @@ fn commit() -> Option<&'static str> {
     option_env!("ORDO_COMMIT").filter(|c| !c.is_empty())
 }
 
-/// "1.0–1.2" from `{"min": "1.0", "max": "1.2"}`, or just "1.0" when both are the same.
+/// "1.0–1.2" from `{"min": "1.0", "max": "1.2"}`, or just "1.0" when both are the same
+/// (as in 0.1.0).
 fn range(v: &serde_json::Value) -> String {
     let (min, max) = (
         v["min"].as_str().unwrap_or("?"),

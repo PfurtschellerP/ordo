@@ -26,9 +26,10 @@ Chosen: option 1.
 
 * Code that only reads data of earlier versions goes: the module `reports`, `follows`,
   `patients.moved` and its `Stay::Moved`, photos without an attachment.
-* Every event kind starts at schema version 1, the sync protocol and the HTTP API at 1.0,
-  the contracts, the device's replica and its pairing data at format 1, without readers
-  of anything older.
+* Every event kind and the contracts start at schema version 1, the sync protocol and the
+  HTTP API at 1.0, without readers of anything older. The device's stored replica and
+  pairing data count on (formats 3 and 2), so a device recognises data written before
+  0.1.0, removes it and says so.
 * The server's database starts from one migration.
 * Data written before 0.1.0 is not read: a server and its devices start empty (the demo is
   reset, its certificate kept). Devices pair again.

@@ -74,7 +74,7 @@ fn qr(link: &str) -> Option<String> {
 
 impl App {
     // [impl->dsn~guest-access~4]
-    /// Answers `createGuest` and `setGuestAccess` (protocol 1.3) for those who may grant
+    /// Answers `createGuest` and `setGuestAccess` for those who may grant
     /// roles in the incident.
     pub(crate) async fn guests(
         &self,
@@ -94,7 +94,7 @@ impl App {
             let may = hub.may_assign_roles(&user, &incident) && !user.is_guest();
             (user, hub.session_version(session), may)
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_GUESTS) {
+        if version.is_none() {
             return Ok(());
         }
         match message {
@@ -237,7 +237,7 @@ pub(crate) struct GuestPairing {
 }
 
 // [impl->dsn~guest-access~4]
-/// `POST /auth/guest` (HTTP API 1.1): pairs the device with the guest of the code, if the
+/// `POST /auth/guest`: pairs the device with the guest of the code, if the
 /// code is known, not replaced and not expired; any other code is refused the same way. Answers
 /// the guest's ID and incident.
 pub(crate) async fn pair(

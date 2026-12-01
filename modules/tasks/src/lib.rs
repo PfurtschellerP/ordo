@@ -24,15 +24,12 @@ pub const UPDATED: &str = "tasks.updated";
 pub const ASSIGNED: &str = "tasks.assigned";
 /// Event type: a unit's crew registered the patient of a patient Auftrag (REP-3).
 pub const PATIENT_REGISTERED: &str = "tasks.patientRegistered";
-/// Schema version of `tasks.given`: 2 since it may name a report (REP-2, ADR-0075), 3 since
-/// it may be a report itself, with kind, place and time, or be for a person (ADR-0081);
-/// older payloads decode unchanged.
-pub const GIVEN_SCHEMA: u32 = 3;
-/// Schema version of `tasks.assigned`: 2 adds a unit instead of naming the one unit
-/// (ADR-0085); the payload is the same.
-pub const ASSIGNED_SCHEMA: u32 = 2;
-/// Schema version of `tasks.updated`: 2 may name the unit whose part moves on (ADR-0085).
-pub const UPDATED_SCHEMA: u32 = 2;
+/// Schema version of `tasks.given`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const GIVEN_SCHEMA: u32 = 1;
+/// Schema version of `tasks.assigned`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const ASSIGNED_SCHEMA: u32 = 1;
+/// Schema version of `tasks.updated`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const UPDATED_SCHEMA: u32 = 1;
 
 /// Longest place, in characters.
 pub const PLACE_MAX: usize = 120;
@@ -108,16 +105,16 @@ pub struct TaskGiven {
     /// When to follow up (Unix time in milliseconds), if wanted (TASK-4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_up: Option<u64>,
-    /// The person it is for (an account), e.g. sent to a UHS (UHS-15). Since schema 3.
+    /// The person it is for (an account), e.g. sent to a UHS (UHS-15).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub person: Option<String>,
-    /// What was reported, if it came in as a report (REP-1). Since schema 3.
+    /// What was reported, if it came in as a report (REP-1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<TaskKind>,
-    /// Where, as said, e.g. "Bühne Nord, links vom Eingang". Since schema 3.
+    /// Where, as said, e.g. "Bühne Nord, links vom Eingang".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
-    /// When the report came in (Unix time in milliseconds). Since schema 3.
+    /// When the report came in (Unix time in milliseconds).
     #[serde(
         default,
         rename = "receivedAt",
@@ -196,8 +193,7 @@ pub struct TaskUpdated {
     /// A new follow-up time; `None` keeps it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_up: Option<u64>,
-    /// The unit whose part the status is (ADR-0085); `None`: the whole Auftrag. Since
-    /// schema 2.
+    /// The unit whose part the status is (ADR-0085); `None`: the whole Auftrag.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
 }
@@ -209,8 +205,7 @@ impl TaskUpdated {
     }
 }
 
-/// Payload of `tasks.assigned` (REP-2): a unit added to an open Auftrag (schema 2), or the
-/// one unit of an Auftrag that had not started (schema 1).
+/// Payload of `tasks.assigned` (REP-2, ADR-0085): a unit added to an open Auftrag.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskAssigned {
     /// The task.
@@ -442,9 +437,7 @@ impl TaskList {
                     continue;
                 }
                 UPDATED => codec::from_cbor(&e.payload).ok().map(Change::Updated),
-                ASSIGNED => codec::from_cbor(&e.payload)
-                    .ok()
-                    .map(|a| Change::Assigned(a, e.body.schema_version)),
+                ASSIGNED => codec::from_cbor(&e.payload).ok().map(Change::Assigned),
                 PATIENT_REGISTERED => codec::from_cbor(&e.payload).ok().map(Change::Patient),
                 _ => None,
             };
@@ -523,14 +516,8 @@ impl TaskList {
                         t.follow_up = u.follow_up;
                     }
                 }
-                // Version 1: the one unit, named before the work starts.
-                Change::Assigned(a, 1) => {
-                    if t.status == TaskStatus::Open && !a.unit.trim().is_empty() {
-                        t.units = vec![UnitPart::new(a.unit, at, by)];
-                    }
-                }
-                // A further unit on an open Auftrag, never twice.
-                Change::Assigned(a, _) => {
+                // A unit on an open Auftrag, never twice.
+                Change::Assigned(a) => {
                     if t.status.is_open()
                         && !a.unit.trim().is_empty()
                         && !t.units.iter().any(|p| p.unit == a.unit)
@@ -594,7 +581,7 @@ impl TaskList {
 enum Change {
     Updated(TaskUpdated),
     /// With the payload's schema version.
-    Assigned(TaskAssigned, u32),
+    Assigned(TaskAssigned),
     Patient(PatientRegistered),
 }
 
@@ -602,7 +589,7 @@ impl Change {
     fn task(&self) -> &str {
         match self {
             Self::Updated(u) => &u.task,
-            Self::Assigned(a, _) => &a.task,
+            Self::Assigned(a) => &a.task,
             Self::Patient(p) => &p.task,
         }
     }
@@ -748,7 +735,7 @@ mod tests {
         event(n, "ben", UPDATED, u.encode().unwrap())
     }
 
-    /// A step of one unit's part (schema 2), by one of its crew.
+    /// A step of one unit's part, by one of its crew.
     fn unit_step(n: u64, id: &str, unit: &str, status: TaskStatus) -> AppliedEvent {
         let u = TaskUpdated {
             task: id.into(),
@@ -756,9 +743,7 @@ mod tests {
             follow_up: None,
             unit: Some(unit.into()),
         };
-        let mut e = event(n, "anna", UPDATED, u.encode().unwrap());
-        e.body.schema_version = UPDATED_SCHEMA;
-        e
+        event(n, "anna", UPDATED, u.encode().unwrap())
     }
 
     // [utest->dsn~tasks~9]
@@ -855,7 +840,7 @@ mod tests {
         event(n, "ben", GIVEN, t.encode().unwrap())
     }
 
-    /// `tasks.assigned` of version 1: the one unit, named before it starts.
+    /// `tasks.assigned`: a unit on the Auftrag.
     fn assigned(n: u64, id: &str, unit: &str) -> AppliedEvent {
         let a = TaskAssigned {
             task: id.into(),
@@ -864,22 +849,15 @@ mod tests {
         event(n, "ben", ASSIGNED, a.encode().unwrap())
     }
 
-    /// `tasks.assigned` of version 2: a further unit.
-    fn added(n: u64, id: &str, unit: &str) -> AppliedEvent {
-        let mut e = assigned(n, id, unit);
-        e.body.schema_version = ASSIGNED_SCHEMA;
-        e
-    }
-
     // [utest->dsn~tasks~9]
     // [utest->dsn~reports~5]
     #[test]
     fn several_units_work_on_one_auftrag_and_the_last_one_done_ends_it() {
         let mut events = vec![
             report(1, "r1"),
-            added(2, "r1", "RTW 1"),
-            added(3, "r1", "RTW 2"),
-            added(4, "r1", "RTW 1"), // already on it: not twice
+            assigned(2, "r1", "RTW 1"),
+            assigned(3, "r1", "RTW 2"),
+            assigned(4, "r1", "RTW 1"), // already on it: not twice
             unit_step(5, "r1", "RTW 1", TaskStatus::InProgress),
         ];
         let list = TaskList::from_events(&events);
@@ -922,11 +900,11 @@ mod tests {
     fn cancelling_the_auftrag_ends_every_units_part() {
         let events = vec![
             report(1, "r1"),
-            added(2, "r1", "RTW 1"),
-            added(3, "r1", "RTW 2"),
+            assigned(2, "r1", "RTW 1"),
+            assigned(3, "r1", "RTW 2"),
             unit_step(4, "r1", "RTW 1", TaskStatus::InProgress),
             update(5, "r1", Some(TaskStatus::Cancelled), None),
-            added(6, "r1", "RTW 3"), // ended: no further unit
+            assigned(6, "r1", "RTW 3"), // ended: no further unit
         ];
         let list = TaskList::from_events(&events);
         let t = &list.tasks["r1"];
@@ -938,13 +916,11 @@ mod tests {
     // [utest->dsn~tasks~9]
     // [utest->dsn~reports~5]
     #[test]
-    fn version_1_names_the_one_unit_before_it_starts() {
+    fn the_whole_auftrags_step_is_its_one_units_too() {
         let mut events = vec![
             report(1, "r1"),
             assigned(2, "r1", "RTW 1"),
-            assigned(3, "r1", "RTW 2"), // changed before it started: counts
-            update(4, "r1", Some(TaskStatus::InProgress), None),
-            assigned(5, "r1", "RTW 3"), // started: ignored
+            update(3, "r1", Some(TaskStatus::InProgress), None),
         ];
         let list = TaskList::from_events(&events[..1]);
         assert_eq!(list.tasks["r1"].phase(), Phase::Received);
@@ -952,14 +928,14 @@ mod tests {
         events.reverse();
         let list = TaskList::from_events(&events);
         let t = &list.tasks["r1"];
-        assert_eq!(t.unit_names(), ["RTW 2"]);
+        assert_eq!(t.unit_names(), ["RTW 1"]);
         assert_eq!(t.phase(), Phase::InProgress);
         assert_eq!(
-            t.part("RTW 2").unwrap().status,
+            t.part("RTW 1").unwrap().status,
             TaskStatus::InProgress,
             "the whole Auftrag's step is its unit's too"
         );
-        assert_eq!(list.of_unit("RTW 2").len(), 1);
+        assert_eq!(list.of_unit("RTW 1").len(), 1);
     }
 
     // [utest->dsn~tasks~9]

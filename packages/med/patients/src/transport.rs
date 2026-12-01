@@ -201,14 +201,14 @@ pub struct TransportRequested {
     #[serde(default)]
     pub needs: Vec<String>,
     /// When the transport is planned for (Unix time in milliseconds); `None` is now
-    /// (TRANS-5, schema version 2).
+    /// (TRANS-5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub planned: Option<u64>,
 }
 
 /// Schema version of `transport.requested`: 2 since a request can be planned; version 1
 /// payloads decode unchanged.
-pub const REQUESTED_SCHEMA: u32 = 2;
+pub const REQUESTED_SCHEMA: u32 = 1;
 
 /// A request that doesn't fit the catalogue.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -310,17 +310,17 @@ pub struct TransportUpdated {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination: Option<String>,
     /// The hospital of the list (TRANS-2), if the destination is one; set together with
-    /// `destination` (schema version 2).
+    /// `destination`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hospital: Option<String>,
-    /// The unit status code that moved the transport on (ADR-0098, schema version 3).
+    /// The unit status code that moved the transport on (ADR-0098).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status_code: Option<String>,
 }
 
 /// Schema version of `transport.updated`: 3 since it names the unit status code that
 /// moved it (2 named the hospital); versions 1 and 2 decode unchanged.
-pub const UPDATED_SCHEMA: u32 = 3;
+pub const UPDATED_SCHEMA: u32 = 1;
 
 impl TransportUpdated {
     /// CBOR payload.

@@ -110,7 +110,7 @@ Tags: must, m1
 A network can vanish without closing the connection, e.g. when a tablet leaves the Wi-Fi:
 the WebSocket then looks open for minutes, and the device would show "connected" while
 nothing arrives. So the app watches the line itself. When it has heard nothing from the
-server for 10 s, it sends `ping`, which the server answers with `pong` (protocol 1.2).
+server for 10 s, it sends `ping`, which the server answers with `pong`.
 When it has heard nothing for 25 s, or a connection attempt hangs that long, it gives the
 connection up, shows "offline" and connects anew; late events of the abandoned connection
 are ignored. The outbox keeps every input meanwhile. Found by the field-near test.
@@ -504,9 +504,8 @@ Tags: must, m35, m55
 
 On every connection the hub sends a fresh 32-byte challenge. The device answers with its
 hello, which carries an Ed25519 signature with the device key over `ORDO hello v2`, a zero
-byte, the challenge, the device ID, the device's public X-Wing key and the user ID (sync
-protocol 1.4). The hub uses
-each challenge once, checks the signature against the device's registered key, and
+byte, the challenge, the device ID, the device's public X-Wing key and the user ID. The
+hub uses each challenge once, checks the signature against the device's registered key, and
 refuses the connection otherwise; a refused connection gets no data and no key.
 
 Covers:
@@ -584,7 +583,7 @@ Helpers without an account get access to one incident by a code
 ([ADR-0084](../adr/0084-one-guest-code-pairs-all-their-devices.md)). In *Vorbereitung – Personal*
 the incident command registers the helper with a role and no account; an end of duty is
 optional.
-The device asks the server for a guest (`createGuest`, sync protocol 1.3, with the
+The device asks the server for a guest (`createGuest`, with the
 helper's name and ID as tag); the server checks `assign_role`, makes the user ID
 `guest-<ULID>@<server>` and a code of 256 random bits, keeps its SHA-256 hash until the
 access ends ([ADR-0083](../adr/0083-guest-codes-last-as-long-as-the-access.md)), sets the
@@ -688,7 +687,7 @@ organisation's device list ([ADR-0061](../adr/0061-workspaces-by-phase-and-admin
 A device is used in an incident if its person has a role there (the roster): only they
 receive the incident's streams. The incident permission `block_devices` (Cedar, default
 role `commander`; `manage_devices` also allows it) lets a person ask for the list
-(`listIncidentDevices`, protocol 1.2) and block one of its devices (`blockDevice`). The
+(`listIncidentDevices`) and block one of its devices (`blockDevice`). The
 answer `incidentDevices` names the incident and lists each device with its person, its
 name, whether it is connected now, and the end of its login; without the permission the
 list is empty and a block is refused. Blocking is a revocation (*Device revocation*): the
@@ -1986,16 +1985,18 @@ commercial control-centre or hospital software, can talk to ORDO.
 ### 8.7.1 Design items
 
 #### Protocol versions
-`dsn~protocol-versions~1`
+`dsn~protocol-versions~2`
 
 `ordo-sync` defines the version type (`major.minor`, written as text) and the range the
 server supports for the sync protocol; the server defines the range of its HTTP API. Sync:
 the `challenge` carries `versions` (`min`, `max`); the device sends the newest version it
-speaks within that range in `hello` (`version`), or none, which counts as `1.0`; the hub
-refuses a version outside the range (`unsupportedVersion`), keeps the agreed version per
+speaks within that range in `hello` (`version`); the hub refuses a hello without a
+version or with one outside the range (`unsupportedVersion`), keeps the agreed version per
 session and confirms it in `welcome`. HTTP: a middleware reads `ORDO-API-Version` (absent:
 the oldest), answers `406` with the range for a version outside it, and sets the header on
-every response. `GET /.well-known/ordo` returns both ranges as JSON. The app asks for its
+every response. `GET /.well-known/ordo` returns both ranges as JSON. Both are 1.0 since
+the first release ([ADR-0119](../adr/0119-a-clean-start-for-the-first-pre-alpha.md)); a later
+minor version adds messages a session uses only where both sides agreed on it. The app asks for its
 version in both places and tells the person when the server does not support it. Tests
 cover the oldest version, a missing version and versions outside the range.
 

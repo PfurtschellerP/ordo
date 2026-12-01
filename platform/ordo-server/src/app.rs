@@ -602,7 +602,7 @@ impl App {
     }
 
     // [impl->dsn~map-region~2]
-    /// Answers `getMapRegion` and `cutMapRegion` (protocol 1.2): an incident's region and a
+    /// Answers `getMapRegion` and `cutMapRegion`: an incident's region and a
     /// new cut, for users with the incident permission `manage_map`; everyone else learns
     /// nothing (state `none`). Answers `mapTicket` with a ticket to read the region for
     /// those who may read the incident's shared compartment.
@@ -629,7 +629,7 @@ impl App {
             let may_read = hub.can_access(&user, &incident, &shared, false);
             (user, hub.session_version(session), may_cut, may_read)
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_MAP_REGION) {
+        if version.is_none() {
             return Ok(());
         }
         let answer = match (message, may_cut) {
@@ -660,7 +660,7 @@ impl App {
     }
 
     // [impl->dsn~handover-document~1]
-    /// Answers `documentTicket` (protocol 1.5, ADR-0089): a ticket for those who read the
+    /// Answers `documentTicket` (ADR-0089): a ticket for those who read the
     /// incident's clinical compartment.
     async fn document_ticket(
         &self,
@@ -674,7 +674,7 @@ impl App {
         let Some(user) = user else {
             return; // not authenticated: nothing
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_DOCUMENTS) {
+        if version.is_none() {
             return;
         }
         let allowed = crate::documents::may(self, &user, &request.incident).await;
@@ -694,7 +694,7 @@ impl App {
     }
 
     // [impl->dsn~address-search~1]
-    /// Answers `geocode` (protocol 1.2, ADR-0066) for those who may prepare or edit the
+    /// Answers `geocode` (ADR-0066) for those who may prepare or edit the
     /// incident's map (`manage_map` or `edit_units`). The search runs apart, so a request
     /// waiting for the geocoder's pace holds up nothing else of the connection. The query
     /// is not logged: it may name where people are.
@@ -709,7 +709,7 @@ impl App {
                 || hub.may_in_incident(&user, &request.incident, "edit_units");
             (may, hub.session_version(session))
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_GEOCODE) {
+        if version.is_none() {
             return;
         }
         let Some(sender) = self
@@ -756,7 +756,7 @@ impl App {
             let may = hub.may_manage_roles(&user);
             (user, hub.session_version(session), may)
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_MAP_REGION) {
+        if version.is_none() {
             return Ok(());
         }
         let mut changed = None;
@@ -821,7 +821,7 @@ impl App {
             let may = hub.may_manage_accounts(&user);
             (user, hub.session_version(session), may)
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_MAP_REGION) {
+        if version.is_none() {
             return Ok(());
         }
         let answer = match (&self.dex_api, may) {
@@ -883,7 +883,7 @@ impl App {
             let may = hub.may_manage_accounts(&user);
             (user, hub.session_version(session), may)
         };
-        if version.is_none_or(|v| v < ordo_sync::version::SYNC_MAP_REGION) {
+        if version.is_none() {
             return Ok(());
         }
         let answer = match (&self.dex_api, &self.login, may) {
@@ -1501,8 +1501,9 @@ pub(crate) fn now_ms() -> u64 {
 /// are cached for a year; everything else (app shell, service worker, manifest) is
 /// revalidated on every load, so updates arrive at once and offline starts come from the
 /// service worker rather than from a stale HTTP cache.
-// [impl->dsn~protocol-versions~1]
-/// Answers in the HTTP API version the request names (none: the oldest), and refuses a
+// [impl->dsn~protocol-versions~2]
+/// Answers in the HTTP API version the request names (none: the oldest, for a plain
+/// browser request such as a login redirect), and refuses a
 /// version outside the supported range with `406` and the range.
 async fn api_version(
     request: axum::extract::Request,
@@ -1533,7 +1534,7 @@ async fn api_version(
     response
 }
 
-// [impl->dsn~protocol-versions~1]
+// [impl->dsn~protocol-versions~2]
 /// `/.well-known/ordo`: the versions of each specification this server supports, and the
 /// server's own build (shown under *Administration – Info*).
 async fn well_known() -> axum::Json<serde_json::Value> {

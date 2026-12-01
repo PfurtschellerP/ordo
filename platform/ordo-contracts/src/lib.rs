@@ -22,19 +22,19 @@ pub enum TriageCategory {
     Deceased,
     // [impl->dsn~transport-priority~1]
     /// Unharmed but affected: registered for care, information and tracking, no medical
-    /// treatment needed (DE: "Betroffene"). Since schema version 2 of the patient events.
+    /// treatment needed (DE: "Betroffene").
     Uninjured,
 }
 
 /// `med.patientCounts.v1`: number of patients per triage category in one on-site care
-/// unit, and (schema version 2) which of its treatment places are taken and how many of its
+/// unit, and which of its treatment places are taken and how many of its
 /// patients have none. Published by the Med package into the shared `incident` compartment.
-/// A place ID names a place, never who lies on it. Since schema version 3 an empty `uhs`
-/// counts the patients with units' crews (ADR-0087), without naming the units.
+/// A place ID names a place, never who lies on it. An empty `uhs` counts the patients with
+/// units' crews (ADR-0087), without naming the units.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PatientCountsV1 {
     /// The on-site care unit (UHS, treatment area, collection point); empty for the
-    /// patients with units' crews (schema version 3).
+    /// patients with units' crews.
     pub uhs: String,
     /// Patients in category immediate.
     pub immediate: u32,
@@ -46,25 +46,24 @@ pub struct PatientCountsV1 {
     pub expectant: u32,
     /// Deceased.
     pub deceased: u32,
-    /// Unharmed but affected (added later; absent in older counts).
+    /// Unharmed but affected.
     #[serde(default)]
     pub uninjured: u32,
-    /// Patients discharged from the unit (added later; absent in older counts). The
-    /// categories count only the patients in the unit.
+    /// Patients discharged from the unit. The categories count only the patients in the
+    /// unit.
     #[serde(default)]
     pub discharged: u32,
-    /// IDs of the unit's taken treatment places, sorted (schema version 2).
+    /// IDs of the unit's taken treatment places, sorted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub taken_places: Vec<String>,
-    /// Patients in the unit without a treatment place (schema version 2).
+    /// Patients in the unit without a treatment place.
     #[serde(default)]
     pub without_place: u32,
 }
 
 impl PatientCountsV1 {
-    /// Payload schema version: 2 adds the taken places and the patients without one, 3 the
-    /// counts with an empty `uhs` for the patients with units' crews.
-    pub const SCHEMA_VERSION: u32 = 3;
+    /// Payload schema version: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+    pub const SCHEMA_VERSION: u32 = 1;
     /// Module that publishes the contract.
     pub const MODULE: &'static str = "med.patients";
     /// Event type of the contract.
@@ -128,9 +127,9 @@ mod tests {
         assert_eq!(counts.get(TriageCategory::Uninjured), 1);
         assert_eq!(counts.get(TriageCategory::Minor), 1);
 
-        // Counts published before `uninjured` existed.
+        // Counts without the optional fields.
         #[derive(Serialize)]
-        struct Old {
+        struct Bare {
             uhs: String,
             immediate: u32,
             urgent: u32,
@@ -139,7 +138,7 @@ mod tests {
             deceased: u32,
         }
         let mut bytes = Vec::new();
-        let old = Old {
+        let old = Bare {
             uhs: "UHS 1".into(),
             immediate: 1,
             urgent: 0,
@@ -153,7 +152,7 @@ mod tests {
         assert_eq!(
             (decoded.taken_places.len(), decoded.without_place),
             (0, 0),
-            "counts of version 1 name no places"
+            "counts without places name none"
         );
     }
 }

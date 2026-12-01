@@ -365,7 +365,7 @@ impl OrderStatus {
 }
 
 /// Schema version of `orders.updated` payloads: 2 added `performed_by`.
-pub const UPDATED_SCHEMA: u32 = 2;
+pub const UPDATED_SCHEMA: u32 = 1;
 
 /// Payload of `orders.updated` (ORDER-2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -802,7 +802,7 @@ mod tests {
             assert_eq!(step.performed_by, None);
             assert_eq!(step.performer(), "anna@ordo.example.org");
         }
-        // A version-1 payload (no field) still reads.
+        // Without the field, the reporting person carried it out.
         let old =
             ordo_core::codec::to_cbor(&serde_json::json!({ "order": "o1", "status": "done" }))
                 .unwrap();

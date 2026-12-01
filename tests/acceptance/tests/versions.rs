@@ -1,6 +1,6 @@
-//! Protocol versions (ADR-0052): the server announces its range, devices old and new keep
-//! working, and a version outside the range is refused clearly. Versions before 1.4 carried
-//! data keys in plain text and are no longer supported (ADR-0080).
+//! Protocol versions (ADR-0052): the server announces its range, a device agrees on the
+//! newest both speak, and a version outside the range, or none, is refused clearly. The
+//! first release speaks 1.0 (ADR-0119).
 
 use ordo_acceptance::World;
 use ordo_sync::message::{ClientMessage, Rejection, ServerMessage};
@@ -23,7 +23,7 @@ fn connect(
     world.hub.handle(session, hello, now).remove(0).message
 }
 
-// [itest->dsn~protocol-versions~1]
+// [itest->dsn~protocol-versions~2]
 #[test]
 fn the_oldest_version_works_and_others_or_none_are_refused() {
     let mut world = World::new();
@@ -46,16 +46,10 @@ fn the_oldest_version_works_and_others_or_none_are_refused() {
     let oldest = connect(&mut world, "ben", 802, |v| *v = Some(version::SYNC.min));
     assert!(matches!(&oldest, ServerMessage::Welcome(w) if w.version == Some(version::SYNC.min)));
 
-    // A device from before versions existed sends none: version 1.0, no longer supported.
+    // A hello must name its version.
     let none = connect(&mut world, "clara", 803, |v| *v = None);
     assert!(matches!(
         none,
-        ServerMessage::Refused(Rejection::UnsupportedVersion)
-    ));
-    // Nor is 1.3, the last version with plain-text key grants.
-    let plain = connect(&mut world, "clara", 806, |v| *v = Some(Version::new(1, 3)));
-    assert!(matches!(
-        plain,
         ServerMessage::Refused(Rejection::UnsupportedVersion)
     ));
 

@@ -711,7 +711,7 @@ Tags: should, m64
 On *Vorbereitung – Einsatz*, above the centre of a new map region, and on the map editor
 page, a search form (`role="search"`) takes an address. Only "Suchen" starts the search,
 never typing. The app sends `geocode` with the incident and the query over the sync
-connection (protocol 1.2); the server checks `manage_map` or `edit_units` in the
+connection; the server checks `manage_map` or `edit_units` in the
 incident (else `refused`) and asks its geocoder, a Nominatim-compatible API
 (`ORDO_GEOCODER`, default the OpenStreetMap Foundation's public Nominatim; `off`: answer
 `off`), with `format=jsonv2`, `limit=5` and, if set, `countrycodes`
@@ -795,7 +795,7 @@ Each incident has its own region ([ADR-0062](../adr/0062-map-region-per-incident
 The incident command (incident permission `manage_map`; DE default: role
 *Einsatzleitung*, and planners) opens *Vorbereitung – Einsatz*, enters a centre (the
 incident location, if it has one) and a radius of 1–50 km. The app sends `cutMapRegion`
-with the incident over the sync connection (protocol 1.2) and asks for `mapRegion` until
+with the incident over the sync connection and asks for `mapRegion` until
 the state is `ready` or `failed`, showing the progress. The server cuts the region with
 pmtiles-rs from the world map `ORDO_MAP_SOURCE` (a URL, read with range requests, or a
 file; default the Protomaps build of the day before). It takes every tile from the
@@ -984,7 +984,7 @@ keeps when an incident was closed (the clock of its `incidents.stateChanged`; re
 counts again from the next close). Every hour the server asks the hub for expired streams
 (`HubConfig::retention`, per compartment) and deletes them: the events, the data key and
 attachment records go from the database (crypto-shredding for backups), a row in
-`deleted_streams` (migration 0007) stays. The hub stores this before it ends every
+`deleted_streams` stays. The hub stores this before it ends every
 connection reading the stream with `refused: rolesChanged`; from then on it lists the
 stream as `denied`, so devices delete their copy and key, and rejects writes to it as
 `forbidden`, so an offline outbox cannot create it again
@@ -1550,8 +1550,8 @@ Tags: must, m68
 
 The server makes the document ([ADR-0089](../adr/0089-handover-document-from-typst-templates.md)).
 The app's *Übergabedokument* on the tab *Übergabe* asks for a ticket with `documentTicket`
-(sync protocol 1.5); the server gives one to people who read the incident's
-`med.clinical`, for one fetch within two minutes. `GET /documents/handover` (HTTP API 1.2)
+; the server gives one to people who read the incident's
+`med.clinical`, for one fetch within two minutes. `GET /documents/handover`
 checks the access again, decrypts the incident's clinical and shared events in the hub,
 logs that it did ([ADR-0014](../adr/0014-clinical-trust-model.md)) and hands them to the
 crate `ordo-med-handover`. It gathers the data (IDs, the profile's labels, what people
@@ -1820,12 +1820,12 @@ comment, else as they appear). A missing message is a compile error. At run time
 ([Profile page](#profile-page), [ADR-0100](../adr/0100-profile-page-and-language-per-person.md)),
 else the first of the browser's languages with texts, else German; the page's `lang`
 follows. The person's language is kept by the server with their display name
-(`setLanguage`, protocol 1.6); the device asks for it after every welcome
+(`setLanguage`); the device asks for it after every welcome
 (`getProfile`, answered by `profile`, also sent to the person's other connected devices
 when it changes) and keeps a copy (`ordo.language`) for starts without a connection.
 When the language told differs from the one shown, the page reloads, unless entries could
 not be stored, then it applies at the next start. A copy kept from before (the device's
-own choice, protocol 1.5) becomes the person's when the server knows none. Signing out
+own choice) becomes the person's when the server knows none. Signing out
 removes the copy, so the next person starts in the browser's language. The profile page
 names each language in itself (`language-name`). A message without
 variables is formatted once and kept, so it can be a `&'static str`; workspaces and views
@@ -1877,9 +1877,9 @@ Needs: impl, itest
 Tags: should, m75
 
 #### Local persistence
-`dsn~local-persistence~2`
+`dsn~local-persistence~3`
 
-The app saves the replica state (ordered events, outbox, data keys, and the permissions of the last welcome, so a reload without a connection shows the same views) after every change and loads it on start; hash chains are checked again when loading. New input goes into the outbox and is shown at once; the connection reconnects automatically every few seconds and then sends the outbox. Storage is encrypted (ADR-0041) and kept in the device database (design item "Device storage", chapter 8). The stored state names its format (`REPLICA_FORMAT`), which is read before anything else. A state written by a newer version, or one that cannot be read, stops the start with a message and is left untouched: the device never starts empty over stored data. An older format is upgraded when it is read. The device's pairing data (its user, device ID and key) names its format (`PAIRING_FORMAT`) in the same way; pairing data written by a newer version stops the start too, so it is neither taken for none nor overwritten by pairing again. Data kept only until it is used (attachments waiting for upload, a pairing waiting for its login) carries no format: a change in its form gets a new storage name.
+The app saves the replica state (ordered events, outbox, data keys, and the permissions of the last welcome, so a reload without a connection shows the same views) after every change and loads it on start; hash chains are checked again when loading. New input goes into the outbox and is shown at once; the connection reconnects automatically every few seconds and then sends the outbox. Storage is encrypted (ADR-0041) and kept in the device database (design item "Device storage", chapter 8). The stored state names its format (`REPLICA_FORMAT`), which is read before anything else. A state written by a newer version, or one that cannot be read, stops the start with a message and is left untouched: the device never starts empty over stored data. Formats count on from those written before the first release (replica 3, pairing 2): data of an earlier format is removed at the start, the device says so and pairs again ([ADR-0119](../adr/0119-a-clean-start-for-the-first-pre-alpha.md)); a later change of a format keeps a reader for the one before. The device's pairing data (its user, device ID and key) names its format (`PAIRING_FORMAT`) in the same way; pairing data written by a newer version stops the start too, so it is neither taken for none nor overwritten by pairing again. Data kept only until it is used (attachments waiting for upload, a pairing waiting for its login) carries no format: a change in its form gets a new storage name.
 
 Covers:
 

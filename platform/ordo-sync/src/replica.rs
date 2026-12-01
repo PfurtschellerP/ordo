@@ -34,9 +34,10 @@ fn is_final(reason: crate::message::Rejection) -> bool {
     )
 }
 
-/// The format of [`ReplicaState`] this version writes. Raise it when the stored form
-/// changes, and handle older formats in [`ReplicaState::decode`].
-pub const REPLICA_FORMAT: u32 = 2;
+/// The format of [`ReplicaState`] this version writes: 3 since the first release
+/// (ADR-0119); formats 0 to 2 were written before it and are not read. Raise it when the
+/// stored form changes, and handle older formats in [`ReplicaState::decode`].
+pub const REPLICA_FORMAT: u32 = 3;
 
 /// Everything a device stores locally, for saving and loading (e.g. browser storage).
 ///
@@ -85,7 +86,7 @@ pub enum StoredStateError {
 }
 
 impl ReplicaState {
-    // [impl->dsn~local-persistence~2]
+    // [impl->dsn~local-persistence~3]
     /// Decodes a stored state. The format is read first, so a state written by a newer
     /// version is recognised even if its form changed, and never mistaken for none.
     pub fn decode(bytes: &[u8]) -> Result<Self, StoredStateError> {
@@ -100,8 +101,12 @@ impl ReplicaState {
         if format > REPLICA_FORMAT {
             return Err(StoredStateError::Newer(format));
         }
-        // Formats 0 and 1 (before the first release) lack only the permissions of format 2,
-        // which the next welcome brings.
+        // A state of an earlier format was written before the first release: not read.
+        if format < REPLICA_FORMAT {
+            return Err(StoredStateError::Unreadable(format!(
+                "format {format}, from before the first release"
+            )));
+        }
         crate::message::decode(bytes).map_err(|e| StoredStateError::Unreadable(e.to_string()))
     }
 }
@@ -535,7 +540,7 @@ impl Replica {
         match message {
             ServerMessage::Challenge(challenge) => {
                 self.challenge = Some(challenge.nonce);
-                // [impl->dsn~protocol-versions~1]
+                // [impl->dsn~protocol-versions~2]
                 // The newest version both sides speak; without a shared one, ask for our
                 // newest, which the server refuses with `unsupportedVersion`.
                 self.asked = challenge
@@ -804,7 +809,7 @@ mod stored_state_tests {
         }
     }
 
-    // [utest->dsn~local-persistence~2]
+    // [utest->dsn~local-persistence~3]
     #[test]
     fn a_stored_state_names_its_format_and_newer_ones_are_never_taken_for_none() {
         let bytes = crate::message::encode(&state(REPLICA_FORMAT)).unwrap();
@@ -819,7 +824,7 @@ mod stored_state_tests {
             "the last welcome's permissions, for a reload without a connection"
         );
 
-        // Before the first release the field was missing: format 0, same form.
+        // Before the first release the field was missing: not read (ADR-0119).
         #[derive(serde::Serialize)]
         struct Unversioned {
             protected: Option<Vec<CompartmentId>>,
@@ -840,7 +845,10 @@ mod stored_state_tests {
             outbox: Vec::new(),
         })
         .unwrap();
-        assert_eq!(ReplicaState::decode(&old).unwrap().format, 0);
+        assert!(matches!(
+            ReplicaState::decode(&old),
+            Err(StoredStateError::Unreadable(_))
+        ));
 
         // A newer version's state, even of another form, is recognised as such.
         #[derive(serde::Serialize)]

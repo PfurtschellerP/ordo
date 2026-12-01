@@ -26,10 +26,8 @@ pub const COMPARTMENT: &str = "people";
 pub const REGISTERED: &str = "helpers.registered";
 /// Event type: fields of a helper changed.
 pub const UPDATED: &str = "helpers.updated";
-/// Schema version of both event types. Version 2 adds the diet, version 3 the address as
-/// street, postcode and town (HELP-1), version 4 the start of a pause (HELP-8); older
-/// versions decode without them.
-pub const SCHEMA: u32 = 4;
+/// Schema version of both event types: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const SCHEMA: u32 = 1;
 /// Longest text of a field, in characters.
 pub const TEXT_MAX: usize = 200;
 
@@ -47,13 +45,13 @@ pub struct Fields {
     /// postcode and town are not given.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
-    /// Street and house number (schema version 3).
+    /// Street and house number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub street: Option<String>,
-    /// Postcode (schema version 3), checked against the profile.
+    /// Postcode, checked against the profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub postcode: Option<String>,
-    /// Town (schema version 3).
+    /// Town.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub town: Option<String>,
     /// Phone number.
@@ -65,7 +63,7 @@ pub struct Fields {
     /// Qualification IDs from the profile (`units/catalogue.toml`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub qualifications: Option<Vec<String>>,
-    /// Diet, for catering on site, e.g. "vegetarisch" (schema version 2). Can say something
+    /// Diet, for catering on site, e.g. "vegetarisch". Can say something
     /// about health; it stays in `people` like everything else here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diet: Option<String>,
@@ -75,7 +73,7 @@ pub struct Fields {
     /// End of duty (ms since the Unix epoch).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duty_end: Option<u64>,
-    /// Start of a pause of the duty (ms since the Unix epoch; schema version 4, HELP-8).
+    /// Start of a pause of the duty (ms since the Unix epoch; HELP-8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paused: Option<u64>,
     /// The helper's ORDO account (HELP-2), as a user ID.

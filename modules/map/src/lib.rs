@@ -21,10 +21,8 @@ pub const COMPARTMENT: &str = "incident";
 pub const PLACED: &str = "map.objectPlaced";
 /// Event type: an object was taken off the map.
 pub const REMOVED: &str = "map.objectRemoved";
-/// Schema version of `map.objectPlaced`: 2 since an object may stand for a report (REP-4,
-/// ADR-0075), 3 since it may be a tactical symbol of its own (MAP-10), 4 since it may be the
-/// pin of an Auftrag (ADR-0081); older payloads decode unchanged.
-pub const PLACED_SCHEMA: u32 = 4;
+/// Schema version of `map.objectPlaced`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const PLACED_SCHEMA: u32 = 1;
 /// The ID of the incident location: there is one per incident.
 pub const INCIDENT_OBJECT: &str = "incident";
 
@@ -43,7 +41,7 @@ pub enum ObjectKind {
     /// Something drawn (MAP-4).
     Drawing,
     /// A tactical symbol of the profile placed on its own (`reference`: the symbol's ID;
-    /// MAP-10); several of one symbol each have an ID of their own. Since schema version 3.
+    /// MAP-10); several of one symbol each have an ID of their own.
     Symbol,
     /// The pin of an Auftrag (`reference`: the task's ID; REP-4, ADR-0081). Since schema
     /// version 4.

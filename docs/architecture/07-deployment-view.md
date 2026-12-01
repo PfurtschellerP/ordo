@@ -82,7 +82,9 @@ Tags: must, m2
 
 The database schema is versioned: numbered SQL migrations in
 `platform/ordo-server/migrations`, embedded in the binary and applied by sqlx at start, each
-once, with a checksum. A server refuses to start if a released migration was changed. A
+once, with a checksum. A server refuses to start if a released migration was changed. The
+schema of 0.1.0 is one migration; a database from before it is not adopted, and the server
+says so at start ([ADR-0119](../adr/0119-a-clean-start-for-the-first-pre-alpha.md)). A
 PostgreSQL mode will bring its own migrations.
 
 For every message the server lets the hub decide, stores all resulting changes (new events, new keys) in one SQLite transaction, and only then sends the resulting messages — while the hub is still locked, so every device receives deliveries in sequence order. If storing fails, nothing is sent and the server stops so that it is restarted; devices still have the events in their outbox and send them again.

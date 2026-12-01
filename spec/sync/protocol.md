@@ -113,7 +113,7 @@ MUST refuse it (`refused: forbidden`). On a revocation the server MUST:
 A device that receives `refused: revoked` MUST delete its device key and all local data
 of ORDO, and MUST NOT reconnect. Pairing it again creates a new device.
 
-From protocol 1.2, a device MAY send `listIncidentDevices` with an incident; the server
+A device MAY send `listIncidentDevices` with an incident; the server
 answers `incidentDevices` with the devices of everyone who has a role in that incident,
 each with `connected` set while it has an open connection. The list is empty unless the
 user has the incident permission `block_devices` there, or `manage_devices`.
@@ -151,7 +151,7 @@ then on, and reject every event written to it as `forbidden`. No new message is 
 device deletes the stream as for a withdrawn role. `listIncidents` returns the
 incidents in which the user has a role, or all of them for `manage_incidents`.
 
-`getMapRegion` (version 1.2) asks for the state of an incident's map region, which the
+`getMapRegion` asks for the state of an incident's map region, which the
 server offers at `/tiles/<incident ULID>.pmtiles`; `cutMapRegion` asks the server to cut a
 new one for the incident around a centre with a radius of 1 to 50 km from its world map.
 Both are answered with `mapRegion`, which names the incident. The server MUST cut only for
@@ -163,32 +163,31 @@ server answers `mapTicket`, with a ticket only for a user who may read the incid
 shared compartment. The device reads the region with HTTP range requests and
 `Authorization: Bearer <ticket>`; the server MUST refuse a request without a valid ticket
 for that incident (HTTP 403). A ticket is valid for 12 hours; a device asks for one on
-every connection. A session agreed on 1.0 or 1.1 gets no answer.
+every connection.
 
-`getOrganisationRoles` (version 1.2) asks for the organisation roles (`admin`, `planner`)
+`getOrganisationRoles` asks for the organisation roles (`admin`, `planner`)
 of all people; `setOrganisationRole` grants one, optionally until a time, or withdraws it.
 Both are answered with `organisationRoles`, the full list, where roles from the server's
 configuration are marked `fixed`. The server MUST change roles only for a user with the
 organisation permission `manage_roles`, MUST NOT change fixed roles or let a user withdraw
 their own `admin` role, and answers anyone else with an empty list. When a person's roles
 change or a grant runs out, the server ends that person's connections with
-`refused: rolesChanged`. A session agreed on 1.0 or 1.1 gets no answer.
+`refused: rolesChanged`.
 
-`ping` (version 1.2) asks the server to answer `pong` at once, on any connection after
+`ping` asks the server to answer `pong` at once, on any connection after
 the challenge. A device uses it to notice a network that vanished without closing the
 connection: having heard nothing for a while, it pings, and without an answer it gives the
-connection up and connects anew. A session agreed on 1.0 or 1.1 gets no answer.
+connection up and connects anew.
 
-`getAccounts` (version 1.2) asks for the local login accounts of the installation's
+`getAccounts` asks for the local login accounts of the installation's
 identity provider (Dex); `changeAccount` creates one with a first password, sets a new
 password or deletes one. Both are answered with `accounts`: `managed` false and no list for
 a user without the organisation permission `manage_accounts` or when the server has no
 connection to Dex's API, else the list and, after a change that was not made, the reason.
 The server MUST NOT store passwords. Deleting an account MUST end the person's logins
-([ADR-0060](../../docs/adr/0060-local-accounts-managed-in-ordo.md)). A session agreed on
-1.0 or 1.1 gets no answer.
+([ADR-0060](../../docs/adr/0060-local-accounts-managed-in-ordo.md)).
 
-`getLoginProviders` (version 1.2) asks for the upstream login providers of Dex;
+`getLoginProviders` asks for the upstream login providers of Dex;
 `testLoginProvider` starts a test login through a new or changed OpenID Connect provider,
 `saveLoginProvider` saves the provider of a passed test, `deleteLoginProvider` removes one.
 All are answered with `loginProviders`: `managed` false for a user without
@@ -197,10 +196,9 @@ running test and, after a change that was not made, the reason. The server MUST 
 provider only after a test login through it by the same user passed within 10 minutes, MUST
 NOT send client secrets to devices, and MUST log every saved or deleted provider with the
 user ([ADR-0063](../../docs/adr/0063-upstream-login-configured-in-ordo.md)). The test login
-runs in a browser at `GET /auth/test/<token>`; it pairs no device. A session agreed on 1.0
-or 1.1 gets no answer.
+runs in a browser at `GET /auth/test/<token>`; it pairs no device.
 
-`createGuest` (version 1.3) asks for access for a helper without an account
+`createGuest` asks for access for a helper without an account
 ([ADR-0077](../../docs/adr/0077-guest-access-by-one-time-qr-code.md)): for an incident, a
 new guest or (`guest`) a new code for one, the end of their access (`until`, ms since the
 Unix epoch: their end of duty), optionally the name they are shown by, and a `tag` of up to
@@ -217,10 +215,9 @@ The server MUST NOT log codes, and MUST map no login to a name that starts with 
 MUST set it as the end of the login of the guest's devices and cut their connections once
 it has passed (`refused: loginExpired`), for the same users as `createGuest`. Guests are not
 renewed. A device pairs with a code over HTTP (`POST /auth/guest` with `code`, `device`,
-`key`, optional `name`; HTTP API 1.1): the server MUST refuse an unknown, replaced or
+`key`, optional `name`): the server MUST refuse an unknown, replaced or
 expired code, or one of a guest whose access has ended, alike with `403`, answer `429` after 20 refused codes in a minute, and on success answer the guest's
-`user` and `incident`. A session agreed on 1.2 or older gets no answer to the guest
-messages.
+`user` and `incident`.
 
 `listPeople` asks for the people the server knows, to suggest them when granting a role:
 the users with a paired device or a role in any incident. The server answers `people`
@@ -236,7 +233,7 @@ the order ORDO, identity provider, Gravatar
 ([ADR-0047](../../docs/adr/0047-profile-pictures.md)), and MUST accept only JPEG, PNG or
 WebP images of at most 128 KiB.
 
-`getProfile` (version 1.6) asks for the user's own profile: the language they chose for
+`getProfile` asks for the user's own profile: the language they chose for
 ORDO's interface ([ADR-0100](../../docs/adr/0100-profile-page-and-language-per-person.md)).
 `setLanguage` sets it (a language tag such as `"fr"`) or, with `null`, clears it. The server
 answers both with `profile`, and after `setLanguage` also sends `profile` to the user's
@@ -258,16 +255,15 @@ hash differs from the name (HTTP 422), and use an upload ticket only once.
 
 A device asks for a patient's handover document
 ([ADR-0089](../../docs/adr/0089-handover-document-from-typst-templates.md)) with
-`documentTicket` (version 1.5), naming the incident, the triage tag number and its offset
+`documentTicket`, naming the incident, the triage tag number and its offset
 from UTC in minutes. The server answers `documentTicket`, with a ticket only for a user who
 may read the incident's `med.clinical` compartment. The device fetches the document with
-`GET /documents/handover` (HTTP API 1.2) and `Authorization: Bearer <ticket>`. The server
+`GET /documents/handover` and `Authorization: Bearer <ticket>`. The server
 MUST use a ticket once and within two minutes, check the user's access again when it is
 used, refuse a request without a valid ticket (HTTP 403), answer HTTP 404 for an unknown
 patient, and log that it decrypted clinical data for the document. The answer is
 `application/pdf`: PDF/A-3a and PDF/UA-1, with the data attached as an HL7 FHIR bundle
-(`application/fhir+json`, relationship `Data`). A session agreed on 1.4 or earlier gets no
-answer.
+(`application/fhir+json`, relationship `Data`).
 
 ## 10. Changes and open points
 
@@ -280,7 +276,7 @@ profile pictures (§8); attachments (§9).
 
 Open for draft 2:
 
-- Key rotation. (Key grants are sealed for the device since 1.4, ADR-0080.)
+- Key rotation. (Key grants are sealed for the device, ADR-0080.)
 - Verifying signatures of other devices' events on the device (key directory).
 - AsyncAPI description of the WebSocket channel.
 
@@ -292,8 +288,8 @@ may ignore (a new message, an optional field) raises `minor`; a change that brea
 clients raises `major`.
 
 - **Sync protocol:** the server names its range in `challenge` (`versions`: `min`, `max`).
-  The device SHOULD send the newest version both support in `hello` (`version`). A hello
-  without a version is version `1.0`. The server MUST refuse a version outside its range
+  The device MUST send the newest version both support in `hello` (`version`). The
+  server MUST refuse a hello without a version or with one outside its range
   (`unsupportedVersion`), MUST confirm the agreed version in `welcome`, and MUST NOT send
   messages or fields newer than that version on the connection.
 - **HTTP API** (login, attachments): a request names its version in the header
@@ -309,11 +305,5 @@ clients raises `major`.
 
 | Version | Sync protocol | HTTP API |
 |---|---|---|
-| 1.0 | Draft 1 (§2–§9), with `versions`, `version`, `unsupportedVersion` | `/auth/*`, `/blobs/*` as of 2026-11-10 |
-| 1.1 | `listVehicles` and `vehicles` (§7); removed again before the first release ([ADR-0074](../../docs/adr/0074-no-vehicles-file.md)) | unchanged |
-| 1.2 | `getMapRegion`, `cutMapRegion`, `mapRegion` and `mapTicket`; the login provider messages (§7); `listIncidentDevices`, `blockDevice`, `incidentDevices` and `connected` in `device-info` (§6); `geocode` and `geocoded` (ADR-0066) | `/tiles/<incident>.pmtiles` with a ticket; `/auth/test/<token>` |
-| 1.3 | `createGuest`, `setGuestAccess` and `guest` (§7, ADR-0077) | 1.1: `POST /auth/guest` |
-| 1.4 | `kem_key` in `hello`, proof `"ORDO hello v2"`; `keys` sealed for the device (§2, ADR-0080). The server's range starts at 1.4: 1.0–1.3 sent data keys in plain text and were dropped before the first release | unchanged |
-| 1.5 | `documentTicket` and its answer (§9a, ADR-0089) | 1.2: `GET /documents/handover` with a ticket |
-| 1.6 | `getProfile`, `setLanguage` and `profile` (§8, ADR-0100) | unchanged |
+| 1.0 | §2–§9a as of the first release, 0.1.0 ([ADR-0119](../../docs/adr/0119-a-clean-start-for-the-first-pre-alpha.md)) | `/auth/*`, `/blobs/*`, `/tiles/<incident>.pmtiles`, `/documents/handover` |
 

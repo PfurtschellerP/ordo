@@ -831,10 +831,7 @@ impl<P: AccessPolicy> Hub<P> {
             ClientMessage::Push(events) => self.push(session, events, now_ms),
             // [impl->dsn~connection-liveness~1]
             ClientMessage::Ping => {
-                if self
-                    .session_version(session)
-                    .is_some_and(|v| v >= crate::version::SYNC_LIVENESS)
-                {
+                if self.session_version(session).is_some() {
                     vec![Outgoing {
                         session,
                         message: ServerMessage::Pong,
@@ -898,12 +895,8 @@ impl<P: AccessPolicy> Hub<P> {
                 out
             }
             // [impl->dsn~incident-devices~1]
-            // Protocol 1.2; an older session never asks.
             ClientMessage::ListIncidentDevices(incident) => {
-                if self
-                    .session_version(session)
-                    .is_some_and(|v| v >= crate::version::SYNC_INCIDENT_DEVICES)
-                {
+                if self.session_version(session).is_some() {
                     vec![Outgoing {
                         session,
                         message: ServerMessage::IncidentDevices(
@@ -915,9 +908,7 @@ impl<P: AccessPolicy> Hub<P> {
                 }
             }
             ClientMessage::BlockDevice(block) => {
-                let allowed = self
-                    .session_version(session)
-                    .is_some_and(|v| v >= crate::version::SYNC_INCIDENT_DEVICES)
+                let allowed = self.session_version(session).is_some()
                     && self.used_in(&block.device, &block.incident)
                     && self.may_block_in(&user, &block.incident);
                 if !allowed {
@@ -954,12 +945,11 @@ impl<P: AccessPolicy> Hub<P> {
         let Some(challenge) = self.challenges.remove(&session) else {
             return refuse(Rejection::NotAuthenticated);
         };
-        // [impl->dsn~protocol-versions~1]
-        // No version is 1.0; one outside the range is refused (ADR-0052).
-        let version = hello.version.unwrap_or(crate::version::SYNC_UNNAMED);
-        if !SYNC_VERSIONS.contains(version) {
+        // [impl->dsn~protocol-versions~2]
+        // A hello names its version; none, or one outside the range, is refused (ADR-0052).
+        let Some(version) = hello.version.filter(|v| SYNC_VERSIONS.contains(*v)) else {
             return refuse(Rejection::UnsupportedVersion);
-        }
+        };
         // [impl->dsn~device-revocation~1]
         // A revoked device is told so (and deletes its data), whatever it proves.
         if self.revoked.contains(&hello.device) {

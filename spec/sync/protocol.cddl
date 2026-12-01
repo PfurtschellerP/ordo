@@ -1,4 +1,4 @@
-; ORDO sync protocol — draft 1, version 1.2
+; ORDO sync protocol — version 1.0 (ADR-0119)
 ;
 ; Messages between devices and the server, CBOR-encoded (RFC 8949). Enums use the
 ; externally tagged form { "name": content }. Event structures: event.cddl.
@@ -11,50 +11,50 @@ client-message = { "hello": hello }
                / "listDevices"                ; own devices, all with manage_devices
                / { "revokeDevice": device-id } ; own device, any with manage_devices
                / { "listIncidentDevices": incident-id } ; devices of the incident's
-                                              ; people, with block_devices there (1.2)
-               / { "blockDevice": device-block } ; revoke one of them (1.2)
+                                              ; people, with block_devices there
+               / { "blockDevice": device-block } ; revoke one of them
                / "listIncidents"              ; incidents with a role; all for planners
                / { "createGuest": guest-request } ; a helper without an account, with
-                                              ; assign_role in the incident (1.3)
-               / { "setGuestAccess": guest-access } ; end of a guest's access (1.3)
+                                              ; assign_role in the incident
+               / { "setGuestAccess": guest-access } ; end of a guest's access
                / "listPeople"                 ; people to suggest when granting roles
-               / { "getMapRegion": incident-id } ; state of the incident's map region (1.2)
-               / { "cutMapRegion": map-region-cut } ; with manage_map in the incident (1.2)
-               / { "mapTicket": incident-id } ; ticket to read the incident's map region (1.2)
+               / { "getMapRegion": incident-id } ; state of the incident's map region
+               / { "cutMapRegion": map-region-cut } ; with manage_map in the incident
+               / { "mapTicket": incident-id } ; ticket to read the incident's map region
                / { "geocode": geocode-request } ; address search, with manage_map or
-                                              ; edit_units in the incident (1.2)
+                                              ; edit_units in the incident
                / { "blobTicket": blob-request } ; attachments (ADR-0033)
                / { "documentTicket": document-request } ; handover document, with read
-                                              ; access to med.clinical (1.5, ADR-0089)
+                                              ; access to med.clinical (ADR-0089)
                / { "getAvatars": [* user-id] }
                / { "setAvatar": { ? "image": bstr .size (0..131072) } } ; none: remove
-               / { "setName": tstr / null }   ; own display name, null clears it (1.2)
-               / "getProfile"                 ; own profile: the language (1.6)
-               / { "setLanguage": tstr / null } ; own language, null clears it (1.6)
-               / "getOrganisationRoles"       ; with manage_roles (1.2)
-               / { "setOrganisationRole": organisation-role-change } ; with manage_roles (1.2)
-               / "getAccounts"                ; with manage_accounts (1.2)
-               / { "changeAccount": account-change } ; with manage_accounts (1.2)
-               / "getLoginProviders"          ; with manage_accounts (1.2)
-               / { "testLoginProvider": login-provider-draft } ; with manage_accounts (1.2)
-               / { "saveLoginProvider": tstr } ; a passed test's token (1.2)
-               / { "deleteLoginProvider": tstr } ; a provider's ID (1.2)
-               / "ping"                       ; is the line alive? (1.2)
+               / { "setName": tstr / null }   ; own display name, null clears it
+               / "getProfile"                 ; own profile: the language
+               / { "setLanguage": tstr / null } ; own language, null clears it
+               / "getOrganisationRoles"       ; with manage_roles
+               / { "setOrganisationRole": organisation-role-change } ; with manage_roles
+               / "getAccounts"                ; with manage_accounts
+               / { "changeAccount": account-change } ; with manage_accounts
+               / "getLoginProviders"          ; with manage_accounts
+               / { "testLoginProvider": login-provider-draft } ; with manage_accounts
+               / { "saveLoginProvider": tstr } ; a passed test's token
+               / { "deleteLoginProvider": tstr } ; a provider's ID
+               / "ping"                       ; is the line alive?
 
 hello = {
   "user": user-id,
   "device": device-id,
   "subscriptions": [* subscription],
-  ; The device's public X-Wing key (X25519 + ML-KEM-768); key grants are sealed for it (1.4)
+  ; The device's public X-Wing key (X25519 + ML-KEM-768); key grants are sealed for it
   "kem_key": bstr .size 1216,
   ; Ed25519 signature with the device key over
   ;   "ORDO hello v2" 0x00 || challenge nonce (32) || device-id (16) || kem_key (1216)
   ;   || UTF-8 user-id
   "proof": bstr .size 64,
-  ? "version": version,          ; protocol version spoken; none means "1.0" (§11)
+  "version": version,            ; protocol version spoken (§11)
 }
 
-; "major.minor", e.g. "1.4" (ADR-0052)
+; "major.minor", e.g. "1.0" (ADR-0052)
 version = tstr .regexp "[0-9]+\\.[0-9]+"
 version-range = { "min": version, "max": version }
 
@@ -73,26 +73,26 @@ server-message = { "challenge": challenge }
                / { "rejected": rejected }
                / { "devices": [* device-info] } ; answer to listDevices and revokeDevice
                / { "incidentDevices": incident-devices } ; answer to listIncidentDevices
-                                              ; and blockDevice (1.2)
+                                              ; and blockDevice
                / { "incidents": [* incident-summary] } ; answer to listIncidents
                / { "people": [* user-id] }    ; answer to listPeople; empty unless the
                                               ; user may grant roles somewhere
                / { "mapRegion": map-region }  ; answer to getMapRegion and cutMapRegion
-                                              ; (1.2); state "none" without manage_map
-               / { "mapTicket": map-ticket }  ; answer to mapTicket (1.2)
-               / { "geocoded": geocoded }     ; answer to geocode (1.2)
-               / { "guest": guest-pass }      ; answer to createGuest (1.3)
+                                              ; state "none" without manage_map
+               / { "mapTicket": map-ticket }  ; answer to mapTicket
+               / { "geocoded": geocoded }     ; answer to geocode
+               / { "guest": guest-pass }      ; answer to createGuest
                / { "avatars": [* avatar] }    ; answer to getAvatars and setAvatar
-               / { "profile": profile }       ; answer to getProfile and setLanguage (1.6)
+               / { "profile": profile }       ; answer to getProfile and setLanguage
                / { "organisationRoles": [* organisation-role] } ; answer to
                                               ; getOrganisationRoles and setOrganisationRole
-                                              ; (1.2); empty without manage_roles
-               / { "accounts": accounts }     ; answer to getAccounts and changeAccount (1.2)
+                                              ; empty without manage_roles
+               / { "accounts": accounts }     ; answer to getAccounts and changeAccount
                / { "loginProviders": login-providers } ; answer to the login provider
-                                              ; messages (1.2)
+                                              ; messages
                / { "blobTicket": blob-ticket } ; answer to blobTicket
-               / { "documentTicket": document-ticket } ; answer to documentTicket (1.5)
-               / "pong"                       ; answer to ping (1.2)
+               / { "documentTicket": document-ticket } ; answer to documentTicket
+               / "pong"                       ; answer to ping
 
 ; First message on every connection; the hello must sign the nonce.
 challenge = {
@@ -118,8 +118,8 @@ device-info = {
   "user": user-id,
   ? "paired": uint,                ; when it was paired (ms since 1970)
   ? "valid_until": uint,           ; end of its login (ms since 1970)
-  ? "name": tstr,                  ; as chosen at pairing, e.g. "Firefox auf Android" (1.2)
-  ? "connected": bool,             ; has an open connection now (1.2); absent: false
+  ? "name": tstr,                  ; as chosen at pairing, e.g. "Firefox auf Android"
+  ? "connected": bool,             ; has an open connection now ; absent: false
 }
 
 ; The devices used in an incident (ORG-12): those of everyone with a role there.
@@ -247,7 +247,7 @@ blob-ticket = {
 
 ; Profile picture, resolved by the server: uploaded in ORDO, else the identity provider's
 ; picture, else Gravatar (ADR-0047). JPEG, PNG or WebP.
-; The user's own profile (1.6, ADR-0100): never sent about anyone else.
+; The user's own profile (ADR-0100): never sent about anyone else.
 profile = {
   ? "language": tstr,              ; e.g. "fr"; absent: none chosen
 }
@@ -255,15 +255,15 @@ profile = {
 avatar = {
   "user": user-id,
   ? "image": bstr,
-  ? "name": tstr,                  ; display name (ORG-7, 1.2)
+  ? "name": tstr,                  ; display name (ORG-7)
 }
 
 incident-summary = {
   "incident": incident-id,
   "name": tstr,
   "state": "planned" / "active" / "closed",
-  ? "paused": bool,                ; a running incident paused (1.2), default false
-  ? "startsAt": uint,              ; planned start, ms since the Unix epoch (1.2)
+  ? "paused": bool,                ; a running incident paused , default false
+  ? "startsAt": uint,              ; planned start, ms since the Unix epoch
   "roles": [* tstr],               ; the person's roles in it
   "manage": bool,                  ; may grant roles and change the state
 }
@@ -273,7 +273,7 @@ stream-ref = {
   "compartment": compartment-id,
 }
 
-; A data key sealed for the device's X-Wing key from its hello (1.4, §2): never in plain
+; A data key sealed for the device's X-Wing key from its hello (§2): never in plain
 ; text. shared = X-Wing decapsulation of "encapsulated";
 ; key = BLAKE3-derive-key("ORDO 2026-11-17 key grant encryption key v1", shared);
 ; nonce = first 24 bytes of BLAKE3-derive-key("ORDO 2026-11-17 key grant nonce v1", shared);
@@ -317,7 +317,7 @@ map-ticket = {
   ? "ticket": tstr,
 }
 
-; A patient's handover document (ADR-0089, 1.5).
+; A patient's handover document (ADR-0089).
 document-request = {
   "incident": incident-id,
   "tag": tstr,                      ; the patient's triage tag number

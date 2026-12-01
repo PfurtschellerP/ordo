@@ -73,7 +73,7 @@ pub struct Details {
     #[serde(default, rename = "endsAt", skip_serializing_if = "Option::is_none")]
     pub ends_at: Option<u64>,
     /// Whether strengths are shown in the detailed notation, with leaders of formations and
-    /// special functions (UNIT-7; schema version 2).
+    /// special functions (UNIT-7).
     #[serde(
         default,
         rename = "strengthDetailed",
@@ -82,8 +82,8 @@ pub struct Details {
     pub strength_detailed: bool,
 }
 
-/// Payload schema of [`DETAILS_CHANGED`]: 2 adds `strengthDetailed`.
-pub const DETAILS_SCHEMA: u32 = 2;
+/// Payload schema of [`DETAILS_CHANGED`]: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const DETAILS_SCHEMA: u32 = 1;
 
 impl Details {
     /// Whether the details can be stored: a bounded description, an end not before the

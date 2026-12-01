@@ -53,7 +53,16 @@ impl Store {
             .max_connections(4)
             .connect_with(options)
             .await?;
-        MIGRATIONS.run(&pool).await?;
+        // A database from before the first release names migrations this version does not
+        // have (ADR-0119): say so, rather than sqlx's bare number.
+        MIGRATIONS.run(&pool).await.map_err(|e| match e {
+            sqlx::migrate::MigrateError::VersionMissing(_) => StoreError::Invalid(
+                "the database was created before ORDO 0.1.0 and is not read; start with an \
+                 empty data directory (ADR-0119)"
+                    .into(),
+            ),
+            e => e.into(),
+        })?;
         Ok(Self { pool })
     }
 
@@ -1022,47 +1031,36 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_schema_is_migrated_once_also_for_databases_from_before_the_first_release() {
+    async fn the_schema_is_migrated_once_and_a_database_from_before_0_1_0_is_refused() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("ordo.db");
-        // A database as the server made it before migrations: tables, then added columns.
-        {
-            let options = SqliteConnectOptions::new()
-                .filename(&path)
-                .create_if_missing(true);
-            let pool = SqlitePoolOptions::new()
-                .connect_with(options)
-                .await
-                .unwrap();
-            for statement in [
-                "CREATE TABLE events (incident TEXT NOT NULL, compartment TEXT NOT NULL, seq INTEGER NOT NULL, event BLOB NOT NULL, PRIMARY KEY (incident, compartment, seq)) STRICT",
-                "CREATE TABLE devices (device_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, public_key BLOB NOT NULL, paired_ms INTEGER NOT NULL) STRICT",
-                "ALTER TABLE devices ADD COLUMN valid_until INTEGER",
-                "ALTER TABLE devices ADD COLUMN revoked_ms INTEGER",
-                "INSERT INTO events VALUES ('i', 'incident', 1, x'00')",
-            ] {
-                sqlx::query(statement).execute(&pool).await.unwrap();
-            }
-            pool.close().await;
-        }
         for _ in 0..2 {
             let store = Store::open(&path).await.unwrap();
             let applied: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations")
                 .fetch_all(&store.pool)
                 .await
                 .unwrap();
-            assert_eq!(
-                applied,
-                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                "each migration, applied once"
-            );
-            let events: i64 = sqlx::query_scalar("SELECT count(*) FROM events")
-                .fetch_one(&store.pool)
-                .await
-                .unwrap();
-            assert_eq!(events, 1, "stored events stay");
+            assert_eq!(applied, [1], "the one migration, applied once");
             store.pool.close().await;
         }
+        // A database from before 0.1.0 names migrations this version does not have
+        // (ADR-0119): refused, with the reason.
+        let store = Store::open(&path).await.unwrap();
+        sqlx::query(
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (2, 'device names', 1, x'00', 0)",
+        )
+        .execute(&store.pool)
+        .await
+        .unwrap();
+        store.pool.close().await;
+        let refused = Store::open(&path).await.err().map(|e| e.to_string());
+        assert!(
+            refused
+                .as_deref()
+                .is_some_and(|e| e.contains("before ORDO 0.1.0")),
+            "{refused:?}"
+        );
     }
 
     // [utest->dsn~organisation-roles~1]

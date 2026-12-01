@@ -89,7 +89,7 @@ fn a_device_key_swapped_in_the_hello_is_refused() {
         [o] if o.message == ServerMessage::Refused(Rejection::NotAuthenticated)
     ));
 
-    // Or none at all, as a device before protocol 1.4 would send.
+    // Or none at all.
     let mut hello = world.hello("anna", 902);
     let ClientMessage::Hello(h) = &mut hello else {
         panic!("a hello");

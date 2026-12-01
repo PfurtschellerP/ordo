@@ -544,7 +544,7 @@ async fn sync_over_websocket_survives_a_restart() {
     );
     assert!(metrics.contains("ordo_sessions 2"), "{metrics}");
 
-    // [itest->dsn~protocol-versions~1]
+    // [itest->dsn~protocol-versions~2]
     // API versions (ADR-0052): announced, and negotiated per request.
     let http = reqwest::Client::new();
     let url = |path: &str| format!("http://{addr}{path}");
@@ -559,9 +559,9 @@ async fn sync_over_websocket_survives_a_restart() {
             .unwrap(),
     )
     .unwrap();
-    assert_eq!(announced["sync"]["min"], "1.4");
-    assert_eq!(announced["sync"]["max"], "1.6");
-    assert_eq!(announced["http"]["max"], "1.2");
+    assert_eq!(announced["sync"]["min"], "1.0");
+    assert_eq!(announced["sync"]["max"], "1.0");
+    assert_eq!(announced["http"]["max"], "1.0");
     assert_eq!(announced["build"]["version"], env!("CARGO_PKG_VERSION"));
     let version_of = |r: &reqwest::Response| {
         r.headers()
