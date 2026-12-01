@@ -5,7 +5,7 @@
 
 use leptos::prelude::*;
 use ordo_contracts::TriageCategory::{self, Expectant, Immediate, Minor, Uninjured, Urgent};
-use ordo_med_patients::{self as med, UhsCreated};
+use ordo_med_patients::{self as med, AidStationCreated};
 
 use crate::core::{self, Handle};
 use crate::med::text;
@@ -13,17 +13,17 @@ use crate::med::triage::CATEGORIES;
 use crate::shell::views::follow_route;
 
 /// The on-site care units of the incident (from the shared compartment).
-pub(crate) fn uhs_list(core: Handle) -> Vec<UhsCreated> {
+pub(crate) fn aid_station_list(core: Handle) -> Vec<AidStationCreated> {
     core.with_value(|c| {
-        let events = c.events(med::UHS_COMPARTMENT);
-        med::uhs_list(&events)
+        let events = c.events(med::AID_STATION_COMPARTMENT);
+        med::aid_station_list(&events)
     })
 }
 
 /// What someone types into the UHS dialog: one draft for the list's one dialog, filled
 /// with the UHS's values when the dialog opens, and kept while the list updates.
 #[derive(Clone, Copy)]
-struct UhsDraft {
+struct AidStationDraft {
     name: RwSignal<String>,
     capacity: RwSignal<String>,
     person: RwSignal<String>,
@@ -44,7 +44,7 @@ struct UhsDraft {
 /// deceased, who take no treatment place.
 const CAPACITY_CATEGORIES: [TriageCategory; 5] = [Immediate, Urgent, Minor, Expectant, Uninjured];
 
-impl UhsDraft {
+impl AidStationDraft {
     fn new() -> Self {
         Self {
             name: RwSignal::new(String::new()),
@@ -60,7 +60,7 @@ impl UhsDraft {
     }
 
     /// Fills the draft with the current values of a UHS.
-    fn fill(&self, name: &str, capacity: u32, details: &med::UhsDetails) {
+    fn fill(&self, name: &str, capacity: u32, details: &med::AidStationDetails) {
         self.name.set(name.to_owned());
         self.capacity.set(capacity.to_string());
         self.person.set(String::new());
@@ -100,22 +100,22 @@ fn staff_member(core: Handle, entry: &str) -> crate::shared::units::Who {
 /// Name, capacity, place on the situation map and assigned staff of one UHS (UHS-1), in
 /// the list's edit dialog.
 #[component]
-fn UhsDetailsPanel(
+fn AidStationDetailsPanel(
     core: Handle,
     revision: RwSignal<u64>,
     id: String,
     name: String,
     /// Its capacity now: a change sets its places again (ADR-0086).
     capacity: u32,
-    details: med::UhsDetails,
-    draft: UhsDraft,
+    details: med::AidStationDetails,
+    draft: AidStationDraft,
     /// Patients in it now, from the counts: a UHS with patients is not closed (UHS-17).
     #[prop(into)]
     patients: Signal<u32>,
     /// Closes the dialog.
     on_done: Callback<()>,
 ) -> impl IntoView {
-    let UhsDraft {
+    let AidStationDraft {
         name: new_name,
         capacity: cap,
         person,
@@ -156,7 +156,7 @@ fn UhsDetailsPanel(
             let capacity = match cap.get_untracked().trim().parse::<u32>() {
                 Ok(n) if n > 0 => n,
                 _ => {
-                    error.set(Some(text::uhs_capacity_number().to_owned()));
+                    error.set(Some(text::aid_station_capacity_number().to_owned()));
                     return false;
                 }
             };
@@ -172,19 +172,19 @@ fn UhsDetailsPanel(
                         by_category.insert(category, n);
                     }
                     Err(_) => {
-                        error.set(Some(text::uhs_capacity_number().to_owned()));
+                        error.set(Some(text::aid_station_capacity_number().to_owned()));
                         return false;
                     }
                 }
             }
             let kept = by_category.values().sum::<u32>();
             if kept > capacity {
-                error.set(Some(text::uhs_places_exceed(kept, capacity)));
+                error.set(Some(text::aid_station_places_exceed(kept, capacity)));
                 return false;
             }
             let chosen = new_name.get_untracked().trim().to_owned();
             if chosen.is_empty() {
-                error.set(Some(text::uhs_name_needed().to_owned()));
+                error.set(Some(text::aid_station_name_needed().to_owned()));
                 return false;
             }
             // [impl->dsn~uhs-as-unit~1]
@@ -206,7 +206,7 @@ fn UhsDetailsPanel(
                 service.get_untracked(),
                 reported,
             );
-            let update = med::UhsUpdated {
+            let update = med::AidStationUpdated {
                 id: id.clone(),
                 // Only a changed name is sent: the log then shows the renaming.
                 name: (chosen != current_name).then_some(chosen),
@@ -226,7 +226,7 @@ fn UhsDetailsPanel(
                 special: (special != details.special).then(|| special.clone()),
                 capacities: (by_category != details.capacities).then(|| by_category.clone()),
             };
-            if let Err(e) = core::update_uhs(core, revision, &update) {
+            if let Err(e) = core::update_aid_station(core, revision, &update) {
                 error.set(Some(e));
                 return false;
             }
@@ -274,18 +274,18 @@ fn UhsDetailsPanel(
             // Moved here while on the list already: kept once.
             list.retain(|s| !ordo_units::same_person(s, &who));
             list.push(who);
-            let update = med::UhsUpdated {
+            let update = med::AidStationUpdated {
                 id: id.clone(),
                 staff: Some(list),
                 ..Default::default()
             };
-            if core::update_uhs(core, revision, &update).is_ok() {
+            if core::update_aid_station(core, revision, &update).is_ok() {
                 person.set(String::new());
                 elsewhere.set(Vec::new());
             }
         })
     };
-    let here = med::uhs_post(&id, &name);
+    let here = med::aid_station_post(&id, &name);
     // [impl->dsn~double-booking~1]
     // Someone on a crew or another UHS is moved here, not counted twice (UNIT-8).
     // Adds the person typed; false while it waits for the question whether to move them.
@@ -333,19 +333,19 @@ fn UhsDetailsPanel(
             let remove = Callback::new(move |()| {
                 let mut list = staff.clone();
                 list.remove(i);
-                let update = med::UhsUpdated {
+                let update = med::AidStationUpdated {
                     id: id.clone(),
                     staff: Some(list),
                     ..Default::default()
                 };
-                if core::update_uhs(core, revision, &update).is_ok() {
-                    let back = med::UhsUpdated {
+                if core::update_aid_station(core, revision, &update).is_ok() {
+                    let back = med::AidStationUpdated {
                         id: id.clone(),
                         staff: Some(staff.clone()),
                         ..Default::default()
                     };
                     crate::shell::ui::offer_undo(text::removed(&shown), move || {
-                        let _ = core::update_uhs(core, revision, &back);
+                        let _ = core::update_aid_station(core, revision, &back);
                     });
                 }
             });
@@ -364,41 +364,41 @@ fn UhsDetailsPanel(
             }
         })
         .collect_view();
-    let part = |key: &str| format!("uhs-part-{key}-{slug}");
+    let part = |key: &str| format!("aid-station-part-{key}-{slug}");
     view! {
         <div class="edit-dialog__columns">
             <section class="edit-dialog__part" aria-labelledby=part("data")>
-                <h3 id=part("data")>{text::uhs_data()}</h3>
+                <h3 id=part("data")>{text::aid_station_data()}</h3>
                     <form class="form" novalidate on:submit=submit on:input=edited_now on:change=edited_now>
                         <div class="field">
-                            <label for=format!("uhs-name-{slug}")>{text::uhs_name()}</label>
-                            <input id=format!("uhs-name-{slug}") type="text" autocomplete="off" bind:value=new_name />
+                            <label for=format!("aid-station-name-{slug}")>{text::aid_station_name()}</label>
+                            <input id=format!("aid-station-name-{slug}") type="text" autocomplete="off" bind:value=new_name />
                         </div>
                         <div class="field field--small">
-                            <label for=format!("uhs-capacity-{slug}")>{text::uhs_capacity()}</label>
-                            <input id=format!("uhs-capacity-{slug}") type="text" inputmode="numeric" autocomplete="off" bind:value=cap />
+                            <label for=format!("aid-station-capacity-{slug}")>{text::aid_station_capacity()}</label>
+                            <input id=format!("aid-station-capacity-{slug}") type="text" inputmode="numeric" autocomplete="off" bind:value=cap />
                         </div>
                         <div class="field">
-                            <label for=format!("uhs-organisation-{slug}")>{text::unit_organisation()}</label>
-                            <input id=format!("uhs-organisation-{slug}") type="text" autocomplete="off" bind:value=organisation />
+                            <label for=format!("aid-station-organisation-{slug}")>{text::unit_organisation()}</label>
+                            <input id=format!("aid-station-organisation-{slug}") type="text" autocomplete="off" bind:value=organisation />
                         </div>
                         <div class="field">
-                            <label for=format!("uhs-service-{slug}")>{text::unit_service()}</label>
-                            <select id=format!("uhs-service-{slug}") prop:value=move || service.get() on:change=move |ev| service.set(event_target_value(&ev))>
+                            <label for=format!("aid-station-service-{slug}")>{text::unit_service()}</label>
+                            <select id=format!("aid-station-service-{slug}") prop:value=move || service.get() on:change=move |ev| service.set(event_target_value(&ev))>
                                 <option value="">{text::no_service()}</option>
                                 {crate::shared::units::CATALOGUE.services.iter().map(|s| view! { <option value=s.id.clone()>{s.label.clone()}</option> }).collect_view()}
                             </select>
                         </div>
-                        <crate::shared::units::StrengthFields draft=strength prefix=format!("uhs-{slug}") title=text::uhs_strength()
+                        <crate::shared::units::StrengthFields draft=strength prefix=format!("aid-station-{slug}") title=text::aid_station_strength()
                             detailed=Signal::derive(move || { revision.track(); crate::shared::units::detailed(core) }) />
-                        <p id=format!("uhs-strength-hint-{slug}") class="hint">{text::uhs_strength_hint()}</p>
-                        <fieldset class="choices strength-input" aria-describedby=format!("uhs-capacities-hint-{slug}")>
-                            <legend>{text::uhs_capacities_legend()}</legend>
+                        <p id=format!("aid-station-strength-hint-{slug}") class="hint">{text::aid_station_strength_hint()}</p>
+                        <fieldset class="choices strength-input" aria-describedby=format!("aid-station-capacities-hint-{slug}")>
+                            <legend>{text::aid_station_capacities_legend()}</legend>
                             {CAPACITY_CATEGORIES
                                 .into_iter()
                                 .zip(capacities)
                                 .map(|(category, value)| {
-                                    let id = format!("uhs-capacity-{}-{slug}", core::slug(text::label(category)));
+                                    let id = format!("aid-station-capacity-{}-{slug}", core::slug(text::label(category)));
                                     // Only a field with places marks the excess.
                                     let invalid = move || exceeded.get() && !value.with(|v| v.trim().is_empty() || v.trim() == "0");
                                     view! {
@@ -412,41 +412,41 @@ fn UhsDetailsPanel(
                                 })
                                 .collect_view()}
                         </fieldset>
-                        <p id=format!("uhs-capacities-hint-{slug}") class="hint">
-                            {text::uhs_capacities_hint()} " "
-                            {move || split.get().map(|(kept, total)| text::uhs_places_split(kept, total))}
+                        <p id=format!("aid-station-capacities-hint-{slug}") class="hint">
+                            {text::aid_station_capacities_hint()} " "
+                            {move || split.get().map(|(kept, total)| text::aid_station_places_split(kept, total))}
                         </p>
                         <div class="actions">
-                            <button type="submit" class="button">{text::uhs_save()}</button>
+                            <button type="submit" class="button">{text::aid_station_save()}</button>
                             <p role="status" class="hint">{move || saved.get().then_some(text::saved())}</p>
                         </div>
                     </form>
                 <p role="alert" class="error">{move || error.get()}</p>
             </section>
             <section class="edit-dialog__part" aria-labelledby=part("place")>
-                <h3 id=part("place")>{text::uhs_on_map()}</h3>
-                <UhsOnMap core revision id=id.clone() name=name.clone() written=details.location.clone() />
+                <h3 id=part("place")>{text::aid_station_on_map()}</h3>
+                <AidStationOnMap core revision id=id.clone() name=name.clone() written=details.location.clone() />
             </section>
             <section class="edit-dialog__part" aria-labelledby=part("staff")>
-                <h3 id=part("staff")>{text::uhs_staff()}</h3>
+                <h3 id=part("staff")>{text::aid_station_staff()}</h3>
                 {if staff.is_empty() {
-                    view! { <p class="hint">{text::uhs_staff_none()}</p> }.into_any()
+                    view! { <p class="hint">{text::aid_station_staff_none()}</p> }.into_any()
                 } else {
                     view! { <ul class="crew-list">{members}</ul> }.into_any()
                 }}
                 <form class="form form--inline" novalidate on:submit=add>
                     <div class="field">
-                        <label for=format!("uhs-staff-{slug}")>{text::crew_member()}</label>
-                        <input id=format!("uhs-staff-{slug}") type="text" autocomplete="off"
-                            list=format!("uhs-staff-{slug}-people") bind:value=person />
-                        <crate::shell::ui::Suggestions id=format!("uhs-staff-{slug}-people") values=people core />
+                        <label for=format!("aid-station-staff-{slug}")>{text::crew_member()}</label>
+                        <input id=format!("aid-station-staff-{slug}") type="text" autocomplete="off"
+                            list=format!("aid-station-staff-{slug}-people") bind:value=person />
+                        <crate::shell::ui::Suggestions id=format!("aid-station-staff-{slug}-people") values=people core />
                     </div>
-                    <button type="submit" class="button button--small">{text::uhs_staff_add()}</button>
+                    <button type="submit" class="button button--small">{text::aid_station_staff_add()}</button>
                 </form>
                 <crate::shared::units::AssignedElsewhere person elsewhere here=here.label.clone() on_move />
             </section>
         </div>
-        <CloseUhs core revision id=id.clone() name=name.clone() patients on_done />
+        <CloseAidStation core revision id=id.clone() name=name.clone() patients on_done />
     }
 }
 
@@ -454,7 +454,7 @@ fn UhsDetailsPanel(
 /// Closes a UHS that holds no patients (UHS-17), after asking once more. With patients in
 /// it, the button is off and says why.
 #[component]
-fn CloseUhs(
+fn CloseAidStation(
     core: Handle,
     revision: RwSignal<u64>,
     id: String,
@@ -466,10 +466,10 @@ fn CloseUhs(
     let asking = RwSignal::new(false);
     let error = RwSignal::new(None::<String>);
     let slug = core::slug(&id);
-    let hint = format!("uhs-close-hint-{slug}");
+    let hint = format!("aid-station-close-hint-{slug}");
     let confirm = {
         let id = id.clone();
-        move |_| match core::close_uhs(core, revision, &id) {
+        move |_| match core::close_aid_station(core, revision, &id) {
             Ok(()) => {
                 asking.set(false);
                 on_done.run(());
@@ -479,21 +479,21 @@ fn CloseUhs(
     };
     view! {
         <div class="danger-zone">
-            <h3>{text::uhs_close_title()}</h3>
+            <h3>{text::aid_station_close_title()}</h3>
             <p id=hint.clone() class="hint">{move || match patients.get() {
-                0 => text::uhs_close_hint().to_owned(),
-                n => text::uhs_close_blocked(n),
+                0 => text::aid_station_close_hint().to_owned(),
+                n => text::aid_station_close_blocked(n),
             }}</p>
             <Show when=move || !asking.get()>
                 <button type="button" class="button button--small button--danger" disabled={move || patients.get() > 0}
                     aria-describedby=hint.clone() on:click=move |_| asking.set(true)>
-                    {text::uhs_close()}
+                    {text::aid_station_close()}
                 </button>
             </Show>
             <Show when=move || asking.get()>
-                <p role="alert">{text::uhs_close_question(&name)}</p>
+                <p role="alert">{text::aid_station_close_question(&name)}</p>
                 <div class="actions">
-                    <button type="button" class="button button--small button--danger" on:click=confirm.clone()>{text::uhs_close_confirm()}</button>
+                    <button type="button" class="button button--small button--danger" on:click=confirm.clone()>{text::aid_station_close_confirm()}</button>
                     <button type="button" class="button button--small button--quiet" on:click=move |_| asking.set(false)>{text::cancel()}</button>
                 </div>
             </Show>
@@ -506,14 +506,14 @@ fn CloseUhs(
 /// Where a UHS is: its place on the situation map, and a location text written before
 /// (kept, events are never changed). The incident command sets the place on the map.
 #[component]
-fn UhsOnMap(
+fn AidStationOnMap(
     core: Handle,
     revision: RwSignal<u64>,
     id: String,
     name: String,
     written: Option<String>,
 ) -> impl IntoView {
-    let object = ordo_map::ObjectKind::Uhs.object_id(&id);
+    let object = ordo_map::ObjectKind::AidStation.object_id(&id);
     let at = Memo::new(move |_| {
         revision.track();
         core.with_value(|c| {
@@ -530,30 +530,30 @@ fn UhsOnMap(
         })
     });
     let place = crate::shared::situation::editor_route(Some(
-        &crate::shared::situation::place_record(ordo_map::ObjectKind::Uhs, &id),
+        &crate::shared::situation::place_record(ordo_map::ObjectKind::AidStation, &id),
     ));
     let name = StoredValue::new(name);
     let visible = move || {
         if at.get().is_some() {
-            text::uhs_move_on_map()
+            text::aid_station_move_on_map()
         } else {
-            text::uhs_place_on_map()
+            text::aid_station_place_on_map()
         }
     };
     view! {
-        <p class="uhs-on-map">
-            {text::uhs_on_map()} ": "
-            <span class="uhs-on-map__at">{move || at.get().map_or_else(
-                || text::uhs_not_on_map().to_owned(),
+        <p class="aid-station-on-map">
+            {text::aid_station_on_map()} ": "
+            <span class="aid-station-on-map__at">{move || at.get().map_or_else(
+                || text::aid_station_not_on_map().to_owned(),
                 |[lon, lat]| format!("{lat:.5}, {lon:.5}"),
             )}</span>
         </p>
         {written.filter(|w| !w.is_empty()).map(|w| view! {
-            <p class="hint">{text::uhs_location()} ": " {w}</p>
+            <p class="hint">{text::aid_station_location()} ": " {w}</p>
         })}
         <Show when=move || may_place.get()>
             <a class="button button--small" href=place.to_path() on:click=follow_route(place.clone())
-                aria-label=move || name.with_value(|n| text::uhs_place_label(visible(), n))>
+                aria-label=move || name.with_value(|n| text::aid_station_place_label(visible(), n))>
                 {visible}
             </a>
         </Show>
@@ -561,13 +561,13 @@ fn UhsOnMap(
 }
 
 /// How many UHS there are (ADR-0105).
-pub(crate) fn uhs_count(core: Handle) -> usize {
-    core.with_value(|c| med::uhs_list(&c.events(med::UHS_COMPARTMENT)).len())
+pub(crate) fn aid_station_count(core: Handle) -> usize {
+    core.with_value(|c| med::aid_station_list(&c.events(med::AID_STATION_COMPARTMENT)).len())
 }
 
 /// The form that sets up a UHS, in the list's "+" dialog (ADR-0105).
-pub(crate) fn uhs_create(core: Handle, revision: RwSignal<u64>) -> AnyView {
-    view! { <NewUhsForm core revision /> }.into_any()
+pub(crate) fn aid_station_create(core: Handle, revision: RwSignal<u64>) -> AnyView {
+    view! { <NewAidStationForm core revision /> }.into_any()
 }
 
 // [impl->dsn~uhs-resources~3]
@@ -576,7 +576,7 @@ pub(crate) fn uhs_create(core: Handle, revision: RwSignal<u64>) -> AnyView {
 /// The UHS in the list of Einsatzmittel (UHS-1, UHS-11, ADR-0086, ADR-0105): each as an item
 /// of the same shape as a unit, with its staff, and its details (location, capacity, places,
 /// staff) in the list's dialog. The only place where a UHS is set up or changed.
-pub(crate) fn uhs_items(
+pub(crate) fn aid_station_items(
     core: Handle,
     revision: RwSignal<u64>,
     editable: Memo<bool>,
@@ -585,10 +585,10 @@ pub(crate) fn uhs_items(
     let rows = Memo::new(move |_| {
         revision.track();
         core.with_value(|c| {
-            let events = c.events(med::UHS_COMPARTMENT);
-            let details = med::uhs_details(&events);
+            let events = c.events(med::AID_STATION_COMPARTMENT);
+            let details = med::aid_station_details(&events);
             let counts = med::latest_counts(&events);
-            med::uhs_list(&events)
+            med::aid_station_list(&events)
                 .into_iter()
                 .map(|u| {
                     let d = details.get(&u.id).cloned().unwrap_or_default();
@@ -603,7 +603,7 @@ pub(crate) fn uhs_items(
     // [impl->dsn~edit-dialog~4]
     // One dialog for the list: the UHS being edited, as the dialog shows it, changes only
     // when that UHS changes; the list may update under it.
-    let draft = UhsDraft::new();
+    let draft = AidStationDraft::new();
     let editing = RwSignal::new(None::<String>);
     let back = RwSignal::new(String::new());
     let edited = Memo::new(move |_| {
@@ -630,17 +630,17 @@ pub(crate) fn uhs_items(
             let editable = editable.get();
             rows.into_iter()
                 .map(|(id, name, capacity, details, _)| {
-                    let staff = text::uhs_staff_count(details.staff.len());
-                    let button = format!("uhs-details-{}-button", core::slug(&id));
+                    let staff = text::aid_station_staff_count(details.staff.len());
+                    let button = format!("aid-station-details-{}-button", core::slug(&id));
                     view! {
-                        <li class="unit-card uhs-card" data-uhs=id.clone() data-kind="uhs" hidden=move || !shown.get()>
+                        <li class="unit-card aid-station-card" data-aid-station=id.clone() data-kind="aid_station" hidden=move || !shown.get()>
                             <div class="card-head">
-                                <h3 class="uhs-card__name"><crate::shell::ui::Icon name="tent" />{name.clone()}</h3>
+                                <h3 class="aid-station-card__name"><crate::shell::ui::Icon name="tent" />{name.clone()}</h3>
                                 {editable.then({
                                     let id = id.clone();
                                     move || view! {
-                                    <crate::shell::ui::EditButton id=button.clone() icon="pencil" word=text::uhs_details() icon_only=true
-                                        label=text::uhs_details_label(&name)
+                                    <crate::shell::ui::EditButton id=button.clone() icon="pencil" word=text::aid_station_details() icon_only=true
+                                        label=text::aid_station_details_label(&name)
                                         on_click=Callback::new(move |()| {
                                             draft.fill(&name, capacity, &details);
                                             back.set(button.clone());
@@ -648,8 +648,8 @@ pub(crate) fn uhs_items(
                                         }) />
                                 }})}
                             </div>
-                            <p class="unit-card__details">{text::uhs_kind()} " · " {text::uhs_places(capacity)}</p>
-                            <p class="uhs-card__staff">{staff}</p>
+                            <p class="unit-card__details">{text::aid_station_kind()} " · " {text::aid_station_places(capacity)}</p>
+                            <p class="aid-station-card__staff">{staff}</p>
                         </li>
                     }
                 })
@@ -658,12 +658,12 @@ pub(crate) fn uhs_items(
     }
     .into_any();
     let dialogs = view! {
-        <crate::shell::ui::EditDialog id="uhs-details" open=Signal::derive(move || edited.with(Option::is_some))
+        <crate::shell::ui::EditDialog id="aid-station-details" open=Signal::derive(move || edited.with(Option::is_some))
             on_close=close back
-            title=Signal::derive(move || edited.with(|e| e.as_ref().map(|e| text::uhs_edit_title(&e.1)).unwrap_or_default()))>
+            title=Signal::derive(move || edited.with(|e| e.as_ref().map(|e| text::aid_station_edit_title(&e.1)).unwrap_or_default()))>
             {move || edited.get().map(|(id, name, capacity, details)| {
                 crate::shell::views::keep_focus();
-                view! { <UhsDetailsPanel core revision id name capacity details draft patients=held on_done=close /> }
+                view! { <AidStationDetailsPanel core revision id name capacity details draft patients=held on_done=close /> }
             })}
         </crate::shell::ui::EditDialog>
     }
@@ -673,7 +673,7 @@ pub(crate) fn uhs_items(
 
 /// Sets up a UHS with its name and capacity, which also gives it its places (UHS-1, UHS-7).
 #[component]
-fn NewUhsForm(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
+fn NewAidStationForm(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     let created = use_context::<crate::shell::ui::CreateOpen>();
     let name = RwSignal::new(String::new());
     let capacity = RwSignal::new("10".to_owned());
@@ -686,7 +686,7 @@ fn NewUhsForm(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         );
         match cap {
             Ok(cap) if !n.is_empty() && cap > 0 => {
-                match core::create_uhs(core, revision, &n, cap) {
+                match core::create_aid_station(core, revision, &n, cap) {
                     Ok(()) => {
                         name.set(String::new());
                         error.set(None);
@@ -695,20 +695,20 @@ fn NewUhsForm(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     Err(e) => error.set(Some(e)),
                 }
             }
-            _ => error.set(Some(format!("{}: > 0", text::uhs_capacity()))),
+            _ => error.set(Some(format!("{}: > 0", text::aid_station_capacity()))),
         }
     };
     view! {
-        <form on:submit=submit class="form form--inline new-uhs">
+        <form on:submit=submit class="form form--inline new-aid-station">
             <div class="field">
-                <label for="uhs-name">{text::uhs_name()}</label>
-                <input id="uhs-name" type="text" required bind:value=name />
+                <label for="aid-station-name">{text::aid_station_name()}</label>
+                <input id="aid-station-name" type="text" required bind:value=name />
             </div>
             <div class="field field--small">
-                <label for="uhs-capacity">{text::uhs_capacity()}</label>
-                <input id="uhs-capacity" type="text" inputmode="numeric" pattern="[0-9]+" required bind:value=capacity />
+                <label for="aid-station-capacity">{text::aid_station_capacity()}</label>
+                <input id="aid-station-capacity" type="text" inputmode="numeric" pattern="[0-9]+" required bind:value=capacity />
             </div>
-            <button type="submit" class="button">{text::uhs_submit()}</button>
+            <button type="submit" class="button">{text::aid_station_submit()}</button>
         </form>
         <p role="alert" class="error">{move || error.get()}</p>
     }

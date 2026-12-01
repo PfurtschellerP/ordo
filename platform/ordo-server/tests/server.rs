@@ -38,12 +38,12 @@ const PEOPLE: [(&str, u8, &[&str]); 5] = [
     ("dora", 5, &["planner"]),
 ];
 
-/// Puts `people` on the staff list of `uhs`, as the incident command (Ben) does: where they
+/// Puts `people` on the staff list of `aid_station`, as the incident command (Ben) does: where they
 /// work gives medics the clinical data (ADR-0101).
-async fn put_on_staff(addr: std::net::SocketAddr, uhs: &str, people: &[&str]) {
+async fn put_on_staff(addr: std::net::SocketAddr, aid_station: &str, people: &[&str]) {
     let mut ben = Client::connect(addr, replica("ben")).await;
-    let staff = patients::UhsUpdated {
-        id: uhs.into(),
+    let staff = patients::AidStationUpdated {
+        id: aid_station.into(),
         staff: Some(people.iter().map(|p| format!("{p}@{SERVER}")).collect()),
         ..Default::default()
     }
@@ -52,9 +52,9 @@ async fn put_on_staff(addr: std::net::SocketAddr, uhs: &str, people: &[&str]) {
     ben.replica
         .record(
             &incident(),
-            patients::UHS_COMPARTMENT,
-            patients::UHS_MODULE,
-            patients::UHS_UPDATED,
+            patients::AID_STATION_COMPARTMENT,
+            patients::AID_STATION_MODULE,
+            patients::AID_STATION_UPDATED,
             1,
             &staff,
             now(),
@@ -343,7 +343,7 @@ impl Client {
             task: None,
             tag: tag.into(),
             category,
-            uhs: "UHS 1".into(),
+            aid_station: "UHS 1".into(),
             algorithm: None,
         }
         .encode()
@@ -660,7 +660,7 @@ async fn sync_over_websocket_survives_a_restart() {
 
 // [itest->dsn~uhs-staff~3]
 #[tokio::test(flavor = "multi_thread")]
-async fn only_a_uhs_staff_registers_its_patients() {
+async fn only_an_aid_station_staff_registers_its_patients() {
     let dir = tempfile::tempdir().unwrap();
     write_setup(dir.path(), [7; 32]);
     let running = start_server(dir.path()).await.unwrap();
@@ -681,7 +681,7 @@ async fn only_a_uhs_staff_registers_its_patients() {
     // A medic no longer sets up a UHS's staff (ADR-0086): the incident command does.
     let mut anna = Client::connect(addr, replica("anna")).await;
     let mut ben = Client::connect(addr, replica("ben")).await;
-    let staff = patients::UhsUpdated {
+    let staff = patients::AidStationUpdated {
         id: "UHS 1".into(),
         name: None,
         location: None,
@@ -696,9 +696,9 @@ async fn only_a_uhs_staff_registers_its_patients() {
             .replica
             .record(
                 &incident(),
-                patients::UHS_COMPARTMENT,
-                patients::UHS_MODULE,
-                patients::UHS_UPDATED,
+                patients::AID_STATION_COMPARTMENT,
+                patients::AID_STATION_MODULE,
+                patients::AID_STATION_UPDATED,
                 1,
                 &staff,
                 now(),

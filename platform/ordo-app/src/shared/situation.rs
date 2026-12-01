@@ -99,7 +99,7 @@ pub fn position_sign(kind: &str) -> Option<String> {
 fn symbols_of(core: Handle, map: &SituationMap) -> BTreeMap<String, Symbol> {
     let units = core
         .with_value(|c| ordo_units::UnitRegister::from_events(&c.events(ordo_units::COMPARTMENT)));
-    let uhs = crate::med::uhs::uhs_list(core);
+    let aid_station = crate::med::aid_station::aid_station_list(core);
     let structure = crate::shared::command::structure(core);
     let tasks = crate::shared::tasks::task_list(core);
     map.objects
@@ -112,11 +112,11 @@ fn symbols_of(core: Handle, map: &SituationMap) -> BTreeMap<String, Symbol> {
                     .units
                     .get(reference)
                     .and_then(|u| SYMBOLS.for_unit(&u.unit_type, u.service.as_deref())),
-                ObjectKind::Uhs => uhs
+                ObjectKind::AidStation => aid_station
                     .iter()
                     .find(|u| u.id == reference)
                     .and_then(|u| serde_json::to_value(u.kind).ok())
-                    .and_then(|kind| kind.as_str().and_then(|k| SYMBOLS.for_uhs(k))),
+                    .and_then(|kind| kind.as_str().and_then(|k| SYMBOLS.for_aid_station(k))),
                 ObjectKind::Position => structure
                     .positions
                     .get(reference)
@@ -620,9 +620,9 @@ pub fn SituationView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         // not on the map (feedback of 2026-11-19); a click or a tap opens any object's.
         let force = move |id: &str| {
             s.map.with(|m| {
-                m.objects
-                    .get(id)
-                    .is_some_and(|o| matches!(o.placed.kind, ObjectKind::Unit | ObjectKind::Uhs))
+                m.objects.get(id).is_some_and(|o| {
+                    matches!(o.placed.kind, ObjectKind::Unit | ObjectKind::AidStation)
+                })
             })
         };
         let on_hover = wasm_bindgen::closure::Closure::<dyn FnMut(JsValue)>::new(
@@ -998,7 +998,7 @@ pub fn place_record(kind: ObjectKind, reference: &str) -> String {
 /// What to place, from a record made by [`place_record`].
 pub fn preset(record: &str) -> Option<(String, String)> {
     let (kind, reference) = record.strip_prefix(PLACE)?.split_once(':')?;
-    (["unit", "uhs", "position", "task"].contains(&kind) && !reference.is_empty())
+    (["unit", "aid_station", "position", "task"].contains(&kind) && !reference.is_empty())
         .then(|| (kind.to_owned(), reference.to_owned()))
 }
 
@@ -1006,7 +1006,7 @@ pub fn preset(record: &str) -> Option<(String, String)> {
 fn place_kind(kind: ObjectKind) -> &'static str {
     match kind {
         ObjectKind::Unit => "unit",
-        ObjectKind::Uhs => "uhs",
+        ObjectKind::AidStation => "aid_station",
         ObjectKind::Position => "position",
         ObjectKind::Task => "task",
         ObjectKind::Symbol => "symbol",
@@ -1508,7 +1508,7 @@ pub fn MapEditor(
                         kind.set(event_target_value(&ev));
                         reference.set(String::new());
                     }>
-                        {[("incident", text::incident_location()), ("unit", text::tab_resources()), ("uhs", text::uhs_title()), ("position", text::position()), ("task", text::task_text()), ("symbol", text::map_kind_symbol())]
+                        {[("incident", text::incident_location()), ("unit", text::tab_resources()), ("aid_station", text::aid_station_title()), ("position", text::position()), ("task", text::task_text()), ("symbol", text::map_kind_symbol())]
                             .into_iter()
                             .map(|(id, name)| view! { <option value=id selected=move || kind.get() == id>{name}</option> })
                             .collect_view()}
@@ -1637,7 +1637,7 @@ pub fn MapEditor(
 fn object_kind(choice: &str) -> ObjectKind {
     match choice {
         "unit" => ObjectKind::Unit,
-        "uhs" => ObjectKind::Uhs,
+        "aid_station" => ObjectKind::AidStation,
         "position" => ObjectKind::Position,
         "task" => ObjectKind::Task,
         "symbol" => ObjectKind::Symbol,
@@ -1654,7 +1654,7 @@ fn place_choices(core: Handle, kind: ObjectKind) -> Vec<(String, String)> {
                 .map(|u| (u.unit.clone(), u.unit.clone()))
                 .collect()
         }),
-        ObjectKind::Uhs => crate::med::uhs::uhs_list(core)
+        ObjectKind::AidStation => crate::med::aid_station::aid_station_list(core)
             .into_iter()
             .map(|u| (u.id, u.name))
             .collect(),

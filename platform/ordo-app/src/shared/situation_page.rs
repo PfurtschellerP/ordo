@@ -132,7 +132,7 @@ struct UnitEntry {
 
 /// One UHS as the list shows it.
 #[derive(Clone, Debug, PartialEq)]
-struct UhsEntry {
+struct AidStationEntry {
     id: String,
     name: String,
     places: String,
@@ -140,7 +140,7 @@ struct UhsEntry {
     placed: bool,
 }
 
-fn entries(core: Handle) -> (Vec<UnitEntry>, Vec<UhsEntry>) {
+fn entries(core: Handle) -> (Vec<UnitEntry>, Vec<AidStationEntry>) {
     let placed = crate::shared::situation::placed_objects(core);
     let tasks = crate::shared::tasks::task_list(core);
     let transports = crate::med::transports::unit_transports(core);
@@ -169,22 +169,22 @@ fn entries(core: Handle) -> (Vec<UnitEntry>, Vec<UhsEntry>) {
         })
         .collect();
     units.sort_by(|a, b| a.unit.unit.cmp(&b.unit.unit));
-    let uhs = crate::med::places::uhs_glance(core)
+    let aid_station = crate::med::places::aid_station_glance(core)
         .into_iter()
-        .map(|(id, name, places, staff)| UhsEntry {
-            placed: placed.contains(&ordo_map::ObjectKind::Uhs.object_id(&id)),
+        .map(|(id, name, places, staff)| AidStationEntry {
+            placed: placed.contains(&ordo_map::ObjectKind::AidStation.object_id(&id)),
             id,
             name,
             places,
             staff,
         })
         .collect();
-    (units, uhs)
+    (units, aid_station)
 }
 
 /// The type filter's choice for all units, and for the UHS.
 const ALL: &str = "all";
-const UHS: &str = "uhs";
+const UHS: &str = "aid_station";
 
 /// Whether a unit passes the filters.
 fn shown(e: &UnitEntry, kind: &str, only_available: bool) -> bool {
@@ -207,7 +207,7 @@ pub fn UnitsAtGlance(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     // The unit whose details are open.
     let open = RwSignal::new(None::<String>);
     let filters = move || {
-        let (units, uhs) = list.get();
+        let (units, aid_station) = list.get();
         let counts = UnitCounts::of(units.iter().map(|e| &e.unit));
         let mut options = vec![(
             ALL.to_owned(),
@@ -219,23 +219,23 @@ pub fn UnitsAtGlance(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 .iter()
                 .map(|(t, _, all)| (format!("t:{t}"), format!("{t} {all}"))),
         );
-        if !uhs.is_empty() {
-            options.push((UHS.to_owned(), format!("UHS {}", uhs.len())));
+        if !aid_station.is_empty() {
+            options.push((UHS.to_owned(), format!("UHS {}", aid_station.len())));
         }
-        view! { <RadioChips legend=text::units_filter() name="lage-units-type" options value=kind /> }
+        view! { <RadioChips legend=text::units_filter() name="situation-units-type" options value=kind /> }
     };
     view! {
-        <section class="card lage-units" aria-labelledby="lage-units-title">
-            <h2 id="lage-units-title">{text::units_title()}</h2>
-            <div class="lage-units__filters">
+        <section class="card situation-units" aria-labelledby="situation-units-title">
+            <h2 id="situation-units-title">{text::units_title()}</h2>
+            <div class="situation-units__filters">
                 {filters}
                 <label class="choice">
-                    <input id="lage-units-available" type="checkbox" bind:checked=only_available />
+                    <input id="situation-units-available" type="checkbox" bind:checked=only_available />
                     {text::units_only_available()}
                 </label>
             </div>
             {move || {
-                let (units, uhs) = list.get();
+                let (units, aid_station) = list.get();
                 let kind = kind.get();
                 let only = only_available.get();
                 let editable = editable.get();
@@ -253,15 +253,15 @@ pub fn UnitsAtGlance(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     })
                     .collect();
                 groups.retain(|(_, m): &(_, Vec<UnitEntry>)| !m.is_empty());
-                let uhs: Vec<UhsEntry> = if (kind == ALL || kind == UHS) && !only { uhs } else { Vec::new() };
-                if groups.is_empty() && uhs.is_empty() {
+                let aid_station: Vec<AidStationEntry> = if (kind == ALL || kind == UHS) && !only { aid_station } else { Vec::new() };
+                if groups.is_empty() && aid_station.is_empty() {
                     return view! { <p class="hint">{text::units_glance_empty()}</p> }.into_any();
                 }
                 view! {
                     {groups.into_iter().map(|(group, members)| view! {
                         <UnitGroup core revision group members editable open />
                     }).collect_view()}
-                    {(!uhs.is_empty()).then(|| view! { <UhsGroup list=uhs /> })}
+                    {(!aid_station.is_empty()).then(|| view! { <AidStationGroup list=aid_station /> })}
                 }
                 .into_any()
             }}
@@ -279,7 +279,7 @@ fn UnitGroup(
     editable: bool,
     open: RwSignal<Option<String>>,
 ) -> impl IntoView {
-    let title = format!("lage-group-{}", group_key(group));
+    let title = format!("situation-group-{}", group_key(group));
     view! {
         <section class="unit-group" aria-labelledby=title.clone() data-group=group_key(group)>
             <h3 id=title.clone() class="unit-group__title">
@@ -426,25 +426,25 @@ fn UnitItem(
 
 /// The UHS, which count as units (UHS-12): free places, staff, the way to the map.
 #[component]
-fn UhsGroup(list: Vec<UhsEntry>) -> impl IntoView {
+fn AidStationGroup(list: Vec<AidStationEntry>) -> impl IntoView {
     view! {
-        <section class="unit-group" aria-labelledby="lage-group-uhs" data-group="uhs">
-            <h3 id="lage-group-uhs" class="unit-group__title">
-                <span class="status-group"><Icon name="tent" /><span class="status-group__word">{text::uhs_title()}</span></span>
+        <section class="unit-group" aria-labelledby="situation-group-aid-station" data-group="aid_station">
+            <h3 id="situation-group-aid-station" class="unit-group__title">
+                <span class="status-group"><Icon name="tent" /><span class="status-group__word">{text::aid_station_title()}</span></span>
                 " " <span class="unit-group__n">{list.len()}</span>
             </h3>
             <ul class="unit-glance" data-keys="list">
                 {list.into_iter().map(|u| view! {
-                    <li class="unit-glance__item" data-uhs=u.id.clone()>
+                    <li class="unit-glance__item" data-aid-station=u.id.clone()>
                         <div class="unit-glance__row">
                             <span class="unit-glance__name"><strong>{u.name.clone()}</strong></span>
                             <div class="unit-glance__actions">
                                 {u.placed.then(|| view! {
-                                    <crate::shared::situation::ShowOnMap object=ordo_map::ObjectKind::Uhs.object_id(&u.id) name=u.name.clone() />
+                                    <crate::shared::situation::ShowOnMap object=ordo_map::ObjectKind::AidStation.object_id(&u.id) name=u.name.clone() />
                                 })}
                             </div>
                         </div>
-                        <p class="unit-glance__status">{u.places} " · " {crate::med::text::uhs_staff_count(u.staff)}</p>
+                        <p class="unit-glance__status">{u.places} " · " {crate::med::text::aid_station_staff_count(u.staff)}</p>
                     </li>
                 }).collect_view()}
             </ul>

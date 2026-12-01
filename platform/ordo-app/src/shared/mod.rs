@@ -7,12 +7,12 @@ pub(crate) mod crew;
 pub(crate) mod gallery;
 pub(crate) mod helpers;
 pub(crate) mod incidents;
-pub(crate) mod lage;
 pub(crate) mod log;
 pub(crate) mod map_region;
 pub(crate) mod object_card;
 pub(crate) mod reports;
 pub(crate) mod situation;
+pub(crate) mod situation_page;
 pub(crate) mod summary;
 pub(crate) mod tasks;
 pub(crate) mod text;
@@ -181,7 +181,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
                 columns: crate::shell::ui::TabsMode::BesideFrom84,
                 ..nav::view(
                     "map",
-                    crate::shared::text::lage,
+                    crate::shared::text::situation,
                     "situation map units treatment places",
                     "map",
                 )
@@ -295,7 +295,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
                 ),
                 (
                     20,
-                    view! { <lage::UnitsAtGlance core revision /> }.into_any(),
+                    view! { <situation_page::UnitsAtGlance core revision /> }.into_any(),
                 ),
             ]
         }
@@ -315,9 +315,9 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
             view! { <helpers::HelpersView core revision /> }.into_any(),
         )],
         // [impl->dsn~command-and-space~3]
-        // Führung & Raum (ADR-0095, ADR-0097), also for old links to the command structure;
-        // opened to place one object with `place:<kind>:<ID>`, on the map's part.
-        ("command.prepare", "map" | "structure") => situation::preparation_sections(
+        // Struktur (ADR-0095, ADR-0097); opened to place one object with
+        // `place:<kind>:<ID>`, on the map's part.
+        ("command.prepare", "map") => situation::preparation_sections(
             core,
             revision,
             record.get_untracked().and_then(|r| situation::preset(&r)),

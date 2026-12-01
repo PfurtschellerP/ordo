@@ -32,7 +32,7 @@ when {
    context.roles.contains("physician") ||
    context.roles.contains("paramedic")) &&
   (context.module != "units" || context.event_type == "units.statusChanged") &&
-  context.module != "med.uhs" &&
+  context.module != "med.stations" &&
   (context.module != "tasks" ||
    context.event_type == "tasks.updated" ||
    context.event_type == "tasks.patientRegistered") &&
@@ -91,10 +91,10 @@ when { context.roles.contains("physician") };
 
 // Physicians work at every UHS, whatever its staff list (ADR-0056); everyone else writes the
 // patients of a UHS with a staff list only when on it.
-@id("med.all-uhs")
+@id("med.all-aid-stations")
 permit (
   principal,
-  action == Action::"all_uhs",
+  action == Action::"all_aid_stations",
   resource == Compartment::"incident"
 )
 when { context.roles.contains("physician") };

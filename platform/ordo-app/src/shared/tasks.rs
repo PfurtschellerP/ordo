@@ -611,13 +611,13 @@ fn AssignDialog(
             on_close=close title=Signal::derive(title) back=Signal::derive(|| "tasks-title".to_owned())>
             {move || asked.get().map(|ask| {
                 let on_it: Vec<String> = ask.task.units.iter().map(|p| p.unit.clone()).collect();
-                let mut units: Vec<ordo_units::Unit> = crate::shared::lage::present(core)
+                let mut units: Vec<ordo_units::Unit> = crate::shared::situation_page::present(core)
                     .into_iter()
                     .filter(|u| !on_it.contains(&u.unit))
                     .collect();
                 // The available first, then the others, those without a status last.
                 units.sort_by_key(|u| {
-                    let group = crate::shared::lage::group_of(u);
+                    let group = crate::shared::situation_page::group_of(u);
                     (group.map_or(9, |g| g as u8), u.unit.clone())
                 });
                 if units.is_empty() {
@@ -629,7 +629,7 @@ fn AssignDialog(
                         {units.into_iter().map(|u| {
                             let status = crate::shared::units::status_shown(&u);
                             let unit = u.unit.clone();
-                            let group = crate::shared::lage::group_of(&u);
+                            let group = crate::shared::situation_page::group_of(&u);
                             view! {
                                 <li>
                                     // Named by what it shows; the dialog's title names the Auftrag.
@@ -639,7 +639,7 @@ fn AssignDialog(
                                                 asked.set(None);
                                             }
                                         }>
-                                        <crate::shared::lage::GroupLabel group />
+                                        <crate::shared::situation_page::GroupLabel group />
                                         <strong>{u.unit.clone()}</strong>
                                         <span class="assign-list__status">{status}</span>
                                     </button>

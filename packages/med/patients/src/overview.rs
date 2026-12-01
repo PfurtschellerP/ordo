@@ -100,18 +100,18 @@ pub fn occupancies(incident: &[AppliedEvent]) -> BTreeMap<String, Occupancy> {
     places(incident)
         .into_iter()
         .filter(|(_, list)| !list.is_empty())
-        .map(|(uhs, list)| {
-            let c = counts.get(&uhs);
+        .map(|(aid_station, list)| {
+            let c = counts.get(&aid_station);
             let taken = c.map_or_else(BTreeSet::new, |c| c.taken_places.iter().cloned().collect());
             let occupancy = occupancy(&list, &taken, c.map_or(0, |c| c.without_place));
-            (uhs, occupancy)
+            (aid_station, occupancy)
         })
         .collect()
 }
 
 /// The numbers of one on-site care unit.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct UhsSummary {
+pub struct AidStationSummary {
     /// Patients in the unit per triage category, and how many were discharged.
     pub counts: PatientCountsV1,
     /// Treatment places: free and in all (none if the unit has no places).
@@ -135,17 +135,17 @@ pub struct UhsSummary {
 pub fn summaries(
     clinical: &[AppliedEvent],
     incident: &[AppliedEvent],
-) -> BTreeMap<String, UhsSummary> {
+) -> BTreeMap<String, AidStationSummary> {
     let register = PatientRegister::from_events(clinical);
-    let mut out: BTreeMap<String, UhsSummary> = BTreeMap::new();
-    for (uhs, counts) in register.counts() {
-        out.entry(uhs).or_default().counts = counts;
+    let mut out: BTreeMap<String, AidStationSummary> = BTreeMap::new();
+    for (aid_station, counts) in register.counts() {
+        out.entry(aid_station).or_default().counts = counts;
     }
-    for (uhs, list) in places(incident) {
+    for (aid_station, list) in places(incident) {
         if list.is_empty() {
             continue;
         }
-        let entry = out.entry(uhs).or_default();
+        let entry = out.entry(aid_station).or_default();
         let taken: BTreeSet<String> = entry.counts.taken_places.iter().cloned().collect();
         let o = occupancy(&list, &taken, entry.counts.without_place);
         entry.places = Some((o.free(), o.total()));
@@ -154,7 +154,7 @@ pub fn summaries(
     let book = OrderBook::from_events(clinical);
     for order in book.open() {
         if let Some(p) = register.patient(&order.given.tag) {
-            out.entry(p.uhs.clone()).or_default().open_orders += 1;
+            out.entry(p.aid_station.clone()).or_default().open_orders += 1;
         }
     }
     // [impl->dsn~recorded-orders~1]
@@ -164,7 +164,9 @@ pub fn summaries(
         .filter(|o| o.unconfirmed() && o.status != crate::orders::OrderStatus::Withdrawn)
     {
         if let Some(p) = register.patient(&order.given.tag) {
-            out.entry(p.uhs.clone()).or_default().unconfirmed_orders += 1;
+            out.entry(p.aid_station.clone())
+                .or_default()
+                .unconfirmed_orders += 1;
         }
     }
     for t in TransportBoard::from_events(incident)
@@ -172,15 +174,15 @@ pub fn summaries(
         .values()
         .filter(|t| t.status.is_open())
     {
-        let entry = out.entry(t.request.uhs.clone()).or_default();
+        let entry = out.entry(t.request.aid_station.clone()).or_default();
         if t.request.planned.is_some() {
             entry.transports_planned += 1;
         } else {
             entry.transports_open += 1;
         }
     }
-    for (uhs, s) in &mut out {
-        s.counts.uhs.clone_from(uhs);
+    for (aid_station, s) in &mut out {
+        s.counts.aid_station.clone_from(aid_station);
     }
     out
 }
@@ -188,8 +190,8 @@ pub fn summaries(
 // [impl->dsn~uhs-overview~3]
 /// All units added up: the whole incident for the medical lead (MANV). Places count only
 /// where units have them.
-pub fn total<'a>(summaries: impl IntoIterator<Item = &'a UhsSummary>) -> UhsSummary {
-    let mut t = UhsSummary::default();
+pub fn total<'a>(summaries: impl IntoIterator<Item = &'a AidStationSummary>) -> AidStationSummary {
+    let mut t = AidStationSummary::default();
     for s in summaries {
         t.counts.merge(&s.counts);
         if let Some((free, all)) = s.places {
@@ -213,8 +215,8 @@ mod tests {
     use crate::orders::{self, OrderGiven, OrderStatus, OrderUpdated, Ordered};
     use crate::transport::{self, TransportRequested};
     use crate::{
-        COMPARTMENT, Discharged, MODULE, Outcome, PLACE_ASSIGNED, Place, PlaceAssigned, PlacesSet,
-        REGISTERED, Registered, UHS_COMPARTMENT, UHS_MODULE, UHS_PLACES,
+        AID_STATION_COMPARTMENT, AID_STATION_MODULE, AID_STATION_PLACES, COMPARTMENT, Discharged,
+        MODULE, Outcome, PLACE_ASSIGNED, Place, PlaceAssigned, PlacesSet, REGISTERED, Registered,
     };
     use ordo_contracts::TriageCategory;
 
@@ -223,16 +225,23 @@ mod tests {
     }
 
     fn shared(n: u64, module: &str, event_type: &str, payload: Vec<u8>) -> AppliedEvent {
-        crate::testing::event(n, "anna", module, UHS_COMPARTMENT, event_type, payload)
+        crate::testing::event(
+            n,
+            "anna",
+            module,
+            AID_STATION_COMPARTMENT,
+            event_type,
+            payload,
+        )
     }
 
-    fn patient(n: u64, tag: &str, uhs: &str, category: TriageCategory) -> AppliedEvent {
+    fn patient(n: u64, tag: &str, aid_station: &str, category: TriageCategory) -> AppliedEvent {
         let r = Registered {
             unit: None,
             task: None,
             tag: tag.into(),
             category,
-            uhs: uhs.into(),
+            aid_station: aid_station.into(),
             algorithm: None,
         };
         clinical(n, MODULE, REGISTERED, r.encode().unwrap())
@@ -250,10 +259,10 @@ mod tests {
         clinical(n, orders::MODULE, orders::GIVEN, o.encode().unwrap())
     }
 
-    fn transport(n: u64, id: &str, uhs: &str, planned: Option<u64>) -> AppliedEvent {
+    fn transport(n: u64, id: &str, aid_station: &str, planned: Option<u64>) -> AppliedEvent {
         let r = TransportRequested {
             request: id.into(),
-            uhs: uhs.into(),
+            aid_station: aid_station.into(),
             transport_type: "rtw".into(),
             priority: "normal".into(),
             needs: Vec::new(),
@@ -309,7 +318,7 @@ mod tests {
     #[test]
     fn one_summary_per_unit_with_load_places_orders_and_transports() {
         let places = PlacesSet {
-            uhs: "nord".into(),
+            aid_station: "nord".into(),
             places: (1..=3)
                 .map(|i| Place {
                     id: format!("p{i}"),
@@ -345,7 +354,12 @@ mod tests {
             order(10, "o3", "D"),
         ];
         let incident_events = vec![
-            shared(11, UHS_MODULE, UHS_PLACES, places.encode().unwrap()),
+            shared(
+                11,
+                AID_STATION_MODULE,
+                AID_STATION_PLACES,
+                places.encode().unwrap(),
+            ),
             transport(12, "t1", "nord", None),
             transport(13, "t2", "nord", Some(99_000)),
             transport(14, "t3", "eingang", None),
@@ -361,7 +375,7 @@ mod tests {
             (1, 1, 1),
             "patients in the unit by category; the discharged apart"
         );
-        assert_eq!(nord.counts.uhs, "nord");
+        assert_eq!(nord.counts.aid_station, "nord");
         assert_eq!(nord.places, Some((2, 3)), "one of three places taken");
         assert_eq!(nord.open_orders, 1, "a done order is not open");
         assert_eq!((nord.transports_open, nord.transports_planned), (1, 1));
@@ -404,7 +418,7 @@ mod tests {
             category,
         };
         let set = PlacesSet {
-            uhs: "nord".into(),
+            aid_station: "nord".into(),
             places: vec![
                 place("any-1", None),
                 place("urgent-1", Some(TriageCategory::Urgent)),
@@ -431,12 +445,17 @@ mod tests {
         let nord = &counts["nord"];
         assert_eq!(nord.taken_places, ["immediate-1", "urgent-1"]);
         assert_eq!(nord.without_place, 1);
-        let mut incident_events = vec![shared(6, UHS_MODULE, UHS_PLACES, set.encode().unwrap())];
+        let mut incident_events = vec![shared(
+            6,
+            AID_STATION_MODULE,
+            AID_STATION_PLACES,
+            set.encode().unwrap(),
+        )];
         incident_events.push(crate::testing::event(
             7,
             "server",
             PatientCountsV1::MODULE,
-            UHS_COMPARTMENT,
+            AID_STATION_COMPARTMENT,
             PatientCountsV1::EVENT_TYPE,
             ordo_core::codec::to_cbor(nord).unwrap(),
         ));

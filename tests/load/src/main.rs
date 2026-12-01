@@ -41,7 +41,7 @@ type Socket =
 struct Size {
     units: usize,
     sectors: usize,
-    uhs: usize,
+    aid_station: usize,
     patients: usize,
     events: usize,
 }
@@ -63,7 +63,7 @@ fn options() -> Result<Options, Error> {
         size: Size {
             units: 100,
             sectors: 50,
-            uhs: 5,
+            aid_station: 5,
             patients: 500,
             events: 10_000,
         },
@@ -78,16 +78,16 @@ fn options() -> Result<Options, Error> {
             "--profile" => o.profile = value()?.into(),
             "--units" => o.size.units = value()?.parse()?,
             "--sectors" => o.size.sectors = value()?.parse()?,
-            "--uhs" => o.size.uhs = value()?.parse()?,
+            "--aid-station" => o.size.aid_station = value()?.parse()?,
             "--patients" => o.size.patients = value()?.parse()?,
             "--events" => o.size.events = value()?.parse()?,
             _ => return Err(format!("unknown argument {flag}").into()),
         }
     }
     if o.server.is_empty() || o.incident.is_empty() {
-        return Err("usage: ordo-load --server URL --incident NAME [--profile DIR] [--name DEVICE] [--units N] [--sectors N] [--uhs N] [--patients N] [--events N]".into());
+        return Err("usage: ordo-load --server URL --incident NAME [--profile DIR] [--name DEVICE] [--units N] [--sectors N] [--aid-station N] [--patients N] [--events N]".into());
     }
-    if o.size.units == 0 || o.size.sectors == 0 || o.size.uhs == 0 || o.size.patients == 0 {
+    if o.size.units == 0 || o.size.sectors == 0 || o.size.aid_station == 0 || o.size.patients == 0 {
         return Err("units, sectors, UHS and patients must be at least 1".into());
     }
     Ok(o)
@@ -354,24 +354,24 @@ async fn fill(w: &mut Writer, o: &Options) -> Result<(), Error> {
     }
 
     // The UHS.
-    let mut uhs = Vec::new();
-    let capacity = u32::try_from(size.patients.div_ceil(size.uhs) + 20)?;
-    for i in 1..=size.uhs {
-        let id = format!("uhs-{}", new_ulid());
+    let mut aid_station = Vec::new();
+    let capacity = u32::try_from(size.patients.div_ceil(size.aid_station) + 20)?;
+    for i in 1..=size.aid_station {
+        let id = format!("aid-station-{}", new_ulid());
         w.record(
-            med::UHS_COMPARTMENT,
-            med::UHS_MODULE,
-            med::UHS_CREATED,
+            med::AID_STATION_COMPARTMENT,
+            med::AID_STATION_MODULE,
+            med::AID_STATION_CREATED,
             1,
-            &med::UhsCreated {
+            &med::AidStationCreated {
                 id: id.clone(),
                 name: format!("UHS {i}"),
-                kind: med::UhsKind::Uhs,
+                kind: med::AidStationKind::AidStation,
                 capacity,
             },
         )
         .await?;
-        uhs.push(id);
+        aid_station.push(id);
     }
 
     // Units, each put under a sector.
@@ -401,7 +401,7 @@ async fn fill(w: &mut Writer, o: &Options) -> Result<(), Error> {
             1,
             &ordo_command::Assigned {
                 unit: Some(unit.clone()),
-                uhs: None,
+                aid_station: None,
                 position: Some(sectors[i % sectors.len()].clone()),
             },
         )
@@ -427,7 +427,7 @@ async fn fill(w: &mut Writer, o: &Options) -> Result<(), Error> {
                 task: None,
                 tag: tag.clone(),
                 category: categories[i % categories.len()],
-                uhs: uhs[i % uhs.len()].clone(),
+                aid_station: aid_station[i % aid_station.len()].clone(),
                 algorithm: None,
             },
         )

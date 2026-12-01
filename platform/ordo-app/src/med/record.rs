@@ -177,8 +177,8 @@ pub(crate) fn RecordHeader(
             let patient = register.with(|r| r.patient(&tag).cloned())?;
             let place = patient.place.as_ref().and_then(|id| {
                 core.with_value(|c| {
-                    med::places(&c.events(med::UHS_COMPARTMENT))
-                        .remove(&patient.uhs)
+                    med::places(&c.events(med::AID_STATION_COMPARTMENT))
+                        .remove(&patient.aid_station)
                         .and_then(|list| list.into_iter().find(|p| &p.id == id))
                         .map(|p| p.label)
                 })
@@ -237,7 +237,7 @@ pub(crate) fn RecordHeader(
     };
     let title = text::patient_title(&tag);
     view! {
-        {move || state.get().map(|(category, uhs, place, triaged, since, transport, discharged, again)| view! {
+        {move || state.get().map(|(category, aid_station, place, triaged, since, transport, discharged, again)| view! {
             <div class="record__id">
                 <h2 id="record-title" tabindex="-1" class="record__title">{title.clone()}</h2>
                 <TriageBadge category />
@@ -263,7 +263,7 @@ pub(crate) fn RecordHeader(
             <dl class="record__where">
                 <div>
                     <dt>{text::record_at()}</dt>
-                    <dd>{uhs}{place.map(|p| view! { " · " {p} })}</dd>
+                    <dd>{aid_station}{place.map(|p| view! { " · " {p} })}</dd>
                 </div>
                 {triaged.map(|at| view! {
                     <div class="record__when"><dt>{text::record_triaged()}</dt><dd><crate::shell::ui::Moment at /> " " <Ago at /></dd></div>

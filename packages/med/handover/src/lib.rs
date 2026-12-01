@@ -217,7 +217,9 @@ mod tests {
     use ordo_core::event::{Author, EventBody, Payload};
     use ordo_core::{DeviceId, EventId, Hlc, IncidentId, ServerName, Ulid, UserId};
     use ordo_med_patients::record::{self, EntryRecorded, Value};
-    use ordo_med_patients::{self as med, HandedOver, Registered, UhsCreated, UhsKind};
+    use ordo_med_patients::{
+        self as med, AidStationCreated, AidStationKind, HandedOver, Registered,
+    };
     use ordo_sync::AppliedEvent;
 
     use super::*;
@@ -285,17 +287,17 @@ mod tests {
     // [utest->dsn~handover-document~1]
     #[test]
     fn a_patient_handed_outside_gets_a_pdf_a_with_the_fhir_bundle() {
-        let uhs = UhsCreated {
+        let aid_station = AidStationCreated {
             id: "eingang".into(),
             name: "UHS Eingang".into(),
-            kind: UhsKind::Uhs,
+            kind: AidStationKind::AidStation,
             capacity: 5,
         };
         let registered = Registered {
             unit: None,
             task: None,
             tag: "DE-0045".into(),
-            uhs: "eingang".into(),
+            aid_station: "eingang".into(),
             category: ordo_contracts::TriageCategory::Urgent,
             algorithm: None,
         };
@@ -310,10 +312,10 @@ mod tests {
         let incident = vec![event(
             1,
             "ben",
-            med::UHS_MODULE,
-            med::UHS_COMPARTMENT,
-            med::UHS_CREATED,
-            uhs.encode().unwrap(),
+            med::AID_STATION_MODULE,
+            med::AID_STATION_COMPARTMENT,
+            med::AID_STATION_CREATED,
+            aid_station.encode().unwrap(),
         )];
         let clinical = vec![
             event(

@@ -34,8 +34,8 @@ fuzz_target!(|data: &[u8]| {
     round_trip::<ordo_map::ObjectPlaced>(data);
     round_trip::<ordo_map::ObjectRemoved>(data);
     // Med package.
-    round_trip::<med::UhsCreated>(data);
-    round_trip::<med::UhsUpdated>(data);
+    round_trip::<med::AidStationCreated>(data);
+    round_trip::<med::AidStationUpdated>(data);
     round_trip::<med::PlacesSet>(data);
     round_trip::<med::PlaceAssigned>(data);
     round_trip::<med::Registered>(data);

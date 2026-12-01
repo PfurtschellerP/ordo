@@ -42,11 +42,11 @@ struct Overview {
     unreported: u32,
     /// People on more than one post, with their posts (UNIT-8).
     several: Vec<String>,
-    uhs: Vec<PlaceRow>,
+    aid_station: Vec<PlaceRow>,
     /// The patients with units' crews, in words, if any (ADR-0087).
     with_units: Option<String>,
     /// The units by group and type (UNIT-10).
-    unit_counts: crate::shared::lage::UnitCounts,
+    unit_counts: crate::shared::situation_page::UnitCounts,
 }
 
 fn overview(core: Handle) -> Overview {
@@ -85,7 +85,7 @@ fn overview(core: Handle) -> Overview {
         .collect();
     // [impl->dsn~command-treatment-places~2]
     // From the shared compartment only: the places and the patient counts (UHS-16).
-    let counts = core.with_value(|c| med::latest_counts(&c.events(med::UHS_COMPARTMENT)));
+    let counts = core.with_value(|c| med::latest_counts(&c.events(med::AID_STATION_COMPARTMENT)));
     // [impl->dsn~patient-holder~1]
     // Patients with units' crews count under an empty UHS, without naming the units.
     let with_units = counts.get("").and_then(|c| {
@@ -93,7 +93,7 @@ fn overview(core: Handle) -> Overview {
         let total: u32 = by.iter().map(|(_, n)| n).sum();
         (total > 0).then(|| text::with_units(total, &by))
     });
-    let uhs = crate::med::places::place_rows(core, false);
+    let aid_station = crate::med::places::place_rows(core, false);
     let details = info.as_ref().map(|i| i.details.clone()).unwrap_or_default();
     Overview {
         name: info.as_ref().map(|i| i.name.clone()).unwrap_or_default(),
@@ -115,9 +115,11 @@ fn overview(core: Handle) -> Overview {
         ],
         unreported: on_scene.unreported,
         several: crate::shared::units::several_labels(&on_scene.people.several()),
-        uhs,
+        aid_station,
         with_units,
-        unit_counts: crate::shared::lage::UnitCounts::of(&crate::shared::lage::present(core)),
+        unit_counts: crate::shared::situation_page::UnitCounts::of(
+            &crate::shared::situation_page::present(core),
+        ),
     }
 }
 
@@ -164,8 +166,8 @@ pub fn CommandOverview(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     let transports = Route::view("command.lead", "transports");
     // [impl->dsn~command-lage~1]
     // The tiles open their tab of *Lage* (ADR-0099).
-    let uhs = Route::record("command.lead", "map", "places");
-    let lage_units = Route::record("command.lead", "map", "units");
+    let aid_station = Route::record("command.lead", "map", "places");
+    let situation_units = Route::record("command.lead", "map", "units");
     let log = Route::view("incident.log", "log");
     // The command structure is on Führung & Raum (ADR-0095).
     let structure = Route::view("command.prepare", "map");
@@ -250,7 +252,7 @@ pub fn CommandOverview(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 <section class="tile tile--people" aria-labelledby="tile-people">
                     // Leading stays in Führung: to the units in *Lage*, not where they are
                     // planned (feedback of 2026-11-27).
-                    <TileHead id="tile-people" icon="users" title=text::people() route=lage_units.clone() link=text::open_units() />
+                    <TileHead id="tile-people" icon="users" title=text::people() route=situation_units.clone() link=text::open_units() />
                     <div class="tile__pair">
                         <p class="tile__figure tile__figure--stacked">
                             <span id="overview-persons" class="tile__number">
@@ -282,16 +284,16 @@ pub fn CommandOverview(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 </section>
 
                 // [impl->dsn~command-treatment-places~2]
-                <section class="tile tile--uhs" aria-labelledby="tile-uhs">
-                    <TileHead id="tile-uhs" icon="tent" title=text::places() route=uhs link=text::open_lage() />
-                    <TreatmentPlaces rows=Signal::derive(move || o.with(|o| o.uhs.clone())) level=Level::H4 />
+                <section class="tile tile--aid-station" aria-labelledby="tile-aid-station">
+                    <TileHead id="tile-aid-station" icon="tent" title=text::places() route=aid_station link=text::open_situation() />
+                    <TreatmentPlaces rows=Signal::derive(move || o.with(|o| o.aid_station.clone())) level=Level::H4 />
                     {move || o.with(|o| o.with_units.clone()).map(|t| view! { <p class="tile__with-units">{t}</p> })}
                 </section>
 
                 // [impl->dsn~unit-overview~3]
                 // Units by group, free per type (UNIT-10), beside the places and the people.
                 <section class="tile tile--units" aria-labelledby="tile-units">
-                    <TileHead id="tile-units" icon="truck" title=text::units_title() route=lage_units link=text::open_lage() />
+                    <TileHead id="tile-units" icon="truck" title=text::units_title() route=situation_units link=text::open_situation() />
                     {move || {
                         let c = o.with(|o| o.unit_counts.clone());
                         view! {
@@ -302,7 +304,7 @@ pub fn CommandOverview(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                             <ul class="tile__groups">
                                 {ordo_units::StatusGroup::ALL.iter().zip(c.groups).map(|(g, n)| view! {
                                     <li data-group=format!("{g:?}").to_lowercase()>
-                                        <crate::shared::lage::GroupLabel group=Some(*g) />
+                                        <crate::shared::situation_page::GroupLabel group=Some(*g) />
                                         <span class="tile__count">{n}</span>
                                     </li>
                                 }).collect_view()}

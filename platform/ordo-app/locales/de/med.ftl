@@ -1,8 +1,8 @@
 crew-places = Freie Behandlungsplätze
 crew-not-held = Dieser Patient ist nicht (mehr) bei Ihrem Einsatzmittel. Seine Akte sieht, wer ihn jetzt versorgt.
 # The UHS as a unit (UHS-12).
-uhs-strength = Stärke der UHS
-uhs-strength-hint = Die UHS zählt bei den Kräften vor Ort als Einsatzmittel: mit dieser Stärke, sonst mit ihrem Personal.
+aid-station-strength = Stärke der UHS
+aid-station-strength-hint = Die UHS zählt bei den Kräften vor Ort als Einsatzmittel: mit dieser Stärke, sonst mit ihrem Personal.
 register-title = Patient registrieren
 register-tag = Nummer der Patientenanhängekarte
 # A card number already registered (PAT-12): where the patient is, and since when.
@@ -17,21 +17,21 @@ retag-number = Nummer der neuen Karte
 retag-submit = Nummer ändern
 retag-in-use = Die Karte { $tag } ist schon registriert. Bitte eine unbenutzte Karte nehmen.
 register-category = Sichtungskategorie
-register-uhs = Patient bei
+register-aid-station = Patient bei
 register-submit = Registrieren
 board-empty = Noch keine Patienten registriert.
 col-retriage = Nachsichtung
 not-sent = noch nicht gesendet
 sent-label = gesendet
-uhs-empty = Noch keine UHS angelegt. Die Einsatzleitung legt sie unter Vorbereitung – Einsatzmittel an.
-uhs-name = Name der UHS
-uhs-capacity = Kapazität (Patienten)
-uhs-submit = UHS anlegen
-no-uhs = Noch keine UHS, in der Sie dokumentieren dürfen. Die Einsatzleitung legt UHS an und teilt ihr Personal ein.
+aid-station-empty = Noch keine UHS angelegt. Die Einsatzleitung legt sie unter Vorbereitung – Einsatzmittel an.
+aid-station-name = Name der UHS
+aid-station-capacity = Kapazität (Patienten)
+aid-station-submit = UHS anlegen
+no-aid-station = Noch keine UHS, in der Sie dokumentieren dürfen. Die Einsatzleitung legt UHS an und teilt ihr Personal ein.
 
 ## Patient list and record
 # The workspace of one UHS in the launcher.
-ws-uhs = UHS
+ws-aid-station = UHS
 patients-title = Patienten
 all-patients = Alle Patienten
 registered-word = registriert.
@@ -73,7 +73,7 @@ entry-saved = { $form } für Patient { $tag } gespeichert
 new-entry-label = { new-entry }: { $form }
 group-patients = Patient
 action-register = Patient registrieren
-action-create-uhs = UHS anlegen
+action-create-aid-station = UHS anlegen
 action-open-record = Akte öffnen
 action-take-photo = Foto aufnehmen
 action-entry = { $form } eintragen
@@ -96,10 +96,10 @@ register-place-hint = Vorschlag: der erste freie Platz der gewählten Sichtungsk
 place-fill = { $label } belegen
 
 ## Capacity per triage category (UHS-13)
-uhs-capacities-legend = Kapazität nach Sichtungskategorie (optional)
-uhs-capacities-hint = Behandlungsplätze, die für eine Sichtungskategorie freigehalten werden; zusammen höchstens die Kapazität. Die übrigen Plätze sind ohne Kategorie.
+aid-station-capacities-legend = Kapazität nach Sichtungskategorie (optional)
+aid-station-capacities-hint = Behandlungsplätze, die für eine Sichtungskategorie freigehalten werden; zusammen höchstens die Kapazität. Die übrigen Plätze sind ohne Kategorie.
 # The places per category do not fit in the capacity.
-uhs-places-exceed = Die Plätze nach Kategorie ({ $kept }) sind mehr als die Kapazität ({ $total }). Bitte die Kapazität erhöhen oder weniger Plätze freihalten.
+aid-station-places-exceed = Die Plätze nach Kategorie ({ $kept }) sind mehr als die Kapazität ({ $total }). Bitte die Kapazität erhöhen oder weniger Plätze freihalten.
 place-taken = { $label } (belegt: { $by })
 places-free = { $free } von { $total } frei
 
@@ -145,7 +145,7 @@ transport-choose-unit = Einsatzmittel wählen
 # Accessible name of a step button: the step and which transport.
 transport-step-label = { $step }: { $transport }
 # Short description of a transport for lists and button names.
-transport-summary = { $transport-type } für { $uhs }, { $at }
+transport-summary = { $transport-type } für { $aid_station }, { $at }
 transport-unit = { $unit } → { $destination }
 
 ## Medical orders (ORDER-1…4)
@@ -263,22 +263,22 @@ triage-aid-note = Die Kategorie entscheidet die sichtende Person; ORDO schlägt 
 triage-with = nach { $name }
 
 ## UHS details (UHS-1).
-uhs-details = Ort und Personal
-uhs-data = Angaben
+aid-station-details = Ort und Personal
+aid-station-data = Angaben
 saved = Gespeichert.
-uhs-name-needed = Die UHS braucht einen Namen.
-uhs-location = Ort
-uhs-on-map = Auf der Lagekarte
-uhs-not-on-map = noch nicht gesetzt
-uhs-place-on-map = Auf der Karte setzen
-uhs-move-on-map = Auf der Karte versetzen
+aid-station-name-needed = Die UHS braucht einen Namen.
+aid-station-location = Ort
+aid-station-on-map = Auf der Lagekarte
+aid-station-not-on-map = noch nicht gesetzt
+aid-station-place-on-map = Auf der Karte setzen
+aid-station-move-on-map = Auf der Karte versetzen
 # The link's visible text, then the unit: the name contains what is seen.
-uhs-place-label = { $visible }: { $name }
-uhs-staff = Personal
-uhs-staff-none = Kein Personal eingetragen.
-uhs-staff-add = Zum Personal hinzufügen
-uhs-save = Speichern
-uhs-capacity-number = Bitte die Kapazität als ganze Zahl angeben.
+aid-station-place-label = { $visible }: { $name }
+aid-station-staff = Personal
+aid-station-staff-none = Kein Personal eingetragen.
+aid-station-staff-add = Zum Personal hinzufügen
+aid-station-save = Speichern
+aid-station-capacity-number = Bitte die Kapazität als ganze Zahl angeben.
 
 ## The record page (EPCR-14, EPCR-15).
 record-tabs = Bereiche der Akte
@@ -306,7 +306,7 @@ orders-all = Alle Anordnungen in der Dokumentation
 orders-none-open = Keine offenen Anordnungen.
 
 ## Handover (ADR-0087).
-holders-uhs = UHS
+holders-aid-station = UHS
 holders-units = Einsatzmittel
 handover-to = Übergabe an { $to }
 handover-quick-step = Schnellübergabe per QR-Code
@@ -358,8 +358,8 @@ flow-next-edge = Nächste Übergabe
 handover-next = an wen übergeben
 handover-title = Patient übergeben
 handover-to-label = Übergeben an
-handover-to-uhs = UHS oder Behandlungsplatz
-handover-to-uhs-hint = Im Einsatz. Die Akte geht mit; das Personal der UHS dokumentiert weiter.
+handover-to-aid-station = UHS oder Behandlungsplatz
+handover-to-aid-station-hint = Im Einsatz. Die Akte geht mit; das Personal der UHS dokumentiert weiter.
 handover-to-unit = Einsatzmittel
 handover-to-unit-hint = Im Einsatz, z. B. ein RTW. Seine Besatzung dokumentiert weiter.
 handover-to-transport = Transport
@@ -409,25 +409,25 @@ readmitted-step = Wieder aufgenommen
 cleared = gelöscht
 photo-added-word = Foto hinzugefügt
 timeline-filter = Verlauf filtern
-way-registered = Erfasst · { $uhs }
+way-registered = Erfasst · { $aid_station }
 registered-as = Erfasst: { $category }
 entries-all = Alle { $n }
 entries-all-label = { $form }: alle { $n } Einträge im Verlauf
 corrects-entry = korrigiert den Eintrag von { $time }
-uhs-edit-title = { $name } bearbeiten
-uhs-close-title = UHS auflösen
-uhs-close = UHS auflösen …
-uhs-close-confirm = Ja, auflösen
-uhs-close-hint = Die UHS verschwindet aus Listen, Karte und Zahlen. Das Einsatztagebuch behält sie.
-uhs-close-question = { $name } wirklich auflösen?
-uhs-details-label = { uhs-details } von { $name }
+aid-station-edit-title = { $name } bearbeiten
+aid-station-close-title = UHS auflösen
+aid-station-close = UHS auflösen …
+aid-station-close-confirm = Ja, auflösen
+aid-station-close-hint = Die UHS verschwindet aus Listen, Karte und Zahlen. Das Einsatztagebuch behält sie.
+aid-station-close-question = { $name } wirklich auflösen?
+aid-station-details-label = { aid-station-details } von { $name }
 staff-remove-label = { $name } aus dem Personal entfernen
-uhs-renamed = UHS umbenannt in { $name }
+aid-station-renamed = UHS umbenannt in { $name }
 
 ## A UHS asks for staff (UHS-15).
 staff-requests-title = Personal anfordern
-staff-request-choose-uhs = Wählen Sie oben unter „Meine UHS“ Ihre UHS, um für sie anzufordern.
-staff-request-for = Für { $uhs }: die Einsatzleitung sieht die Anforderung und schickt jemanden.
+staff-request-choose-aid-station = Wählen Sie oben unter „Meine UHS“ Ihre UHS, um für sie anzufordern.
+staff-request-for = Für { $aid_station }: die Einsatzleitung sieht die Anforderung und schickt jemanden.
 staff-request-open = offen
 staff-request-withdrawn = zurückgenommen
 staff-request-closed = Anforderung abgeschlossen
@@ -439,14 +439,14 @@ staff-request-met = { $person } kommt
 staff-withdraw-label = { staff-withdraw }: { $request }
 case-cancel = Ohne Auftrag aufnehmen
 register-from-case = Aus dem Auftrag „{ $place }“ für { $unit }
-staff-request-not-staff = Anfordern kann nur, wer auf der Personalliste von { $uhs } steht.
-all-uhs = Alle UHS
-read-only-uhs = { $name } (nur lesen)
+staff-request-not-staff = Anfordern kann nur, wer auf der Personalliste von { $aid_station } steht.
+all-aid-stations = Alle UHS
+read-only-aid-station = { $name } (nur lesen)
 # Above a record the person may only read (UHS-10).
-record-read-only = Nur lesen: Sie stehen nicht auf der Personalliste von { $uhs }. Die Einsatzleitung teilt Personal zu.
+record-read-only = Nur lesen: Sie stehen nicht auf der Personalliste von { $aid_station }. Die Einsatzleitung teilt Personal zu.
 
 ## Converted by hand: counts, forms and values of ORDO's types
-working-uhs = Meine UHS
+working-aid-station = Meine UHS
 # Spoken description of a triage category, so screen readers convey its meaning.
 triage-description-immediate = Sichtungskategorie I, rot, sofortige Behandlung
 triage-description-urgent = Sichtungskategorie II, gelb, dringlich
@@ -476,8 +476,8 @@ value-not-a-time = Bitte eine Uhrzeit (hh:mm) eingeben.
 value-too-long = Der Text ist zu lang.
 action-retriage-to = Sichtung ändern: { $category }
 # "7 von 10 belegt · 3 frei", or "Patienten" without a capacity.
-uhs-load-of = von { $capacity } belegt · { $free } frei
-uhs-load-patients = { $n ->
+aid-station-load-of = von { $capacity } belegt · { $free } frei
+aid-station-load-patients = { $n ->
     [one] Patient
    *[other] Patienten
 }
@@ -486,9 +486,9 @@ patient-count = { $n ->
    *[other] { $n } Patienten
 }
 # How a UHS's capacity is split, as typed. Variables: $kept, $total
-uhs-places-over = Zurzeit { $kept } Plätze nach Kategorie: mehr als die Kapazität von { $total }.
+aid-station-places-over = Zurzeit { $kept } Plätze nach Kategorie: mehr als die Kapazität von { $total }.
 # Variables: $kept, $rest
-uhs-places-within = Zurzeit { $kept } nach Kategorie, { $rest } ohne Kategorie.
+aid-station-places-within = Zurzeit { $kept } nach Kategorie, { $rest } ohne Kategorie.
 # A category's strip of places, e.g. "SK II: 4 von 4 belegt, voll".
 place-strip-full = { $category }: { $taken } von { $total } belegt, voll
 # Variables: $category, $taken, $total, $free
@@ -521,29 +521,29 @@ open-orders-count = Offene Anordnungen: { $n }
 open-orders-unconfirmed = Offene Anordnungen: { $n } ({ $unconfirmed } nicht bestätigt)
 triage-stage-pretriage = Vorsichtung
 triage-stage-triage = Sichtung
-uhs-staff-count = { $n ->
-    [0] { uhs-staff-none }
+aid-station-staff-count = { $n ->
+    [0] { aid-station-staff-none }
     [one] Personal: 1 Person
    *[other] Personal: { $n } Personen
 }
 handover-no-transport = Kein Transport mit zugewiesenem Einsatzmittel. Transport im Abschnitt „Transport“ anfordern.
 handover-no-other = Keine andere Stelle im Einsatz.
-uhs-close-blocked = { $patients ->
+aid-station-close-blocked = { $patients ->
     [one] 1 Patient ist noch hier. Erst übergeben oder entlassen, dann auflösen.
    *[other] { $patients } Patienten sind noch hier. Erst übergeben oder entlassen, dann auflösen.
 }
 staff-need-physician = Arzt/Ärztin
 staff-need-paramedic = Notfallsanitäter/in
 staff-request-of = { $need } anfordern
-# Variables: $uhs, $need
-staff-requested-of = { $uhs } fordert { $need } an
-# The Auftrag of the person sent after a staff request (UHS-15). Variables: $uhs, $need
-staff-task-of = Als { $need } zu { $uhs }
+# Variables: $aid_station, $need
+staff-requested-of = { $aid_station } fordert { $need } an
+# The Auftrag of the person sent after a staff request (UHS-15). Variables: $aid_station, $need
+staff-task-of = Als { $need } zu { $aid_station }
 # "Patientenzahlen UHS Eingang: 5 (SK I 1 · SK III 4), 1 ohne Platz, 2 entlassen"
-log-counts-total = Patientenzahlen { $uhs }: { $total }
+log-counts-total = Patientenzahlen { $aid_station }: { $total }
 log-counts-discharged = { $n } entlassen
-log-places = { $uhs }: { $n } Behandlungsplätze
-log-transport = { $kind } ab { $uhs }
+log-places = { $aid_station }: { $n } Behandlungsplätze
+log-transport = { $kind } ab { $aid_station }
 log-transport-requested = Transport angefordert: { $transport }
 # Variables: $transport, $status, $unit
 log-transport-updated-by = Transport { $transport }: { $status } ({ $unit })
@@ -551,8 +551,8 @@ log-transport-updated-to = Transport { $transport }: { $status }
 log-order-updated = { $tag }: Anordnung { $status }
 
 ## Führung – Lage (ADR-0099): more of each UHS, without patient data.
-# Variables: $uhs, $destination
-transport-of-unit = Transport von { $uhs } → { $destination }
+# Variables: $aid_station, $destination
+transport-of-unit = Transport von { $aid_station } → { $destination }
 staff-requested-tag = Personal angefordert: { $need }
 waiting-transport-n = { $n ->
     [one] 1 wartet auf Transport
@@ -563,11 +563,11 @@ waiting-transport-total = Warten auf Transport: { $n }
 # Variables: $all, $here, $discharged
 registered-here-discharged = Registriert { $all } · hier jetzt { $here } · entlassen { $discharged }
 staff-go-send = Personal schicken
-staff-go-send-label = { staff-go-send }: { $uhs }
+staff-go-send-label = { staff-go-send }: { $aid_station }
 # The triage aid on the profile page (PAT-11, ADR-0100).
 profile-triage = Sichtung auf diesem Gerät
 ## The UHS in the list of Einsatzmittel (ADR-0105).
-uhs-kind = UHS
-uhs-places = { $n } Plätze
+aid-station-kind = UHS
+aid-station-places = { $n } Plätze
 # The "⋯" menu of a transport's further steps (ADR-0102).
 transport-more-label = Weitere Schritte: { $transport }

@@ -71,7 +71,7 @@ fn position_item(
     revision: RwSignal<u64>,
     s: &CommandStructure,
     id: &str,
-    uhs_names: &std::collections::HashMap<String, String>,
+    aid_station_names: &std::collections::HashMap<String, String>,
     editable: bool,
     placed: &std::collections::BTreeSet<String>,
     asked: Asked,
@@ -99,12 +99,15 @@ fn position_item(
         .units
         .iter()
         .map(|u| ("unit", "truck", u.clone(), text::tab_resources()))
-        .chain(p.uhs.iter().map(|u| {
+        .chain(p.aid_stations.iter().map(|u| {
             (
-                "uhs",
+                "aid_station",
                 "tent",
-                uhs_names.get(u).cloned().unwrap_or_else(|| u.clone()),
-                text::member_uhs(),
+                aid_station_names
+                    .get(u)
+                    .cloned()
+                    .unwrap_or_else(|| u.clone()),
+                text::member_aid_station(),
             )
         }))
         .map(|(kind, icon, name, what)| {
@@ -129,7 +132,8 @@ fn position_item(
     let back = format!("{menu}-button");
     let actions = editable.then(|| {
         let mut list = Vec::new();
-        let (lead, sub, uhs, close) = (id.to_owned(), id.to_owned(), id.to_owned(), id.to_owned());
+        let (lead, sub, aid_station, close) =
+            (id.to_owned(), id.to_owned(), id.to_owned(), id.to_owned());
         let moving = id.to_owned();
         let (b1, b2, b3, b4) = (back.clone(), back.clone(), back.clone(), back.clone());
         list.push(Action {
@@ -147,10 +151,12 @@ fn position_item(
             }),
         });
         list.push(Action {
-            text: text::position_action_uhs(),
-            label: text::uhs_assign_label(&title),
+            text: text::position_action_aid_station(),
+            label: text::aid_station_assign_label(&title),
             quiet: false,
-            run: Callback::new(move |()| asked.open(FormAsk::Assign(uhs.clone()), b3.clone())),
+            run: Callback::new(move |()| {
+                asked.open(FormAsk::Assign(aid_station.clone()), b3.clone())
+            }),
         });
         // [impl->dsn~org-chart~5]
         if !p.leaders.is_empty() {
@@ -214,7 +220,18 @@ fn position_item(
     let children: Vec<AnyView> = p
         .children
         .iter()
-        .map(|child| position_item(core, revision, s, child, uhs_names, editable, placed, asked))
+        .map(|child| {
+            position_item(
+                core,
+                revision,
+                s,
+                child,
+                aid_station_names,
+                editable,
+                placed,
+                asked,
+            )
+        })
         .collect();
     let open = p.leader().is_none();
     let below = (!members.is_empty() || !children.is_empty()).then(|| {
@@ -278,9 +295,9 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
         revision.track();
         structure(core)
     });
-    let uhs_names = Memo::new(move |_| {
+    let aid_station_names = Memo::new(move |_| {
         revision.track();
-        crate::med::uhs::uhs_list(core)
+        crate::med::aid_station::aid_station_list(core)
             .into_iter()
             .map(|u| (u.id, u.name))
             .collect::<std::collections::HashMap<_, _>>()
@@ -309,7 +326,7 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 if s.roots.is_empty() {
                     return view! { <p>{text::structure_empty()}</p> }.into_any();
                 }
-                let names = uhs_names.get();
+                let names = aid_station_names.get();
                 let editable = editable.get();
                 let placed = placed.get();
                 let items: Vec<AnyView> = s
@@ -328,7 +345,7 @@ pub fn LeadershipView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                 .into_any()
             }}
             <Show when=move || editable.get()>
-                <CommandForms core revision tree uhs_names asked />
+                <CommandForms core revision tree aid_station_names asked />
             </Show>
         </section>
     }
@@ -341,7 +358,7 @@ fn CommandForms(
     core: Handle,
     revision: RwSignal<u64>,
     tree: Memo<CommandStructure>,
-    uhs_names: Memo<std::collections::HashMap<String, String>>,
+    aid_station_names: Memo<std::collections::HashMap<String, String>>,
     asked: Asked,
 ) -> impl IntoView {
     let Asked(ask, back) = asked;
@@ -380,8 +397,8 @@ fn CommandForms(
     // Leader.
     let lead_position = RwSignal::new(String::new());
     // UHS under a position.
-    let uhs = RwSignal::new(String::new());
-    let uhs_position = RwSignal::new(String::new());
+    let aid_station = RwSignal::new(String::new());
+    let aid_station_position = RwSignal::new(String::new());
     // Placed under another (CMD-6): where it is now, chosen among the allowed places.
     let moving = RwSignal::new(String::new());
     let move_parent = RwSignal::new(String::new());
@@ -398,7 +415,7 @@ fn CommandForms(
     Effect::new(move || match ask.get() {
         Some(FormAsk::Create(p)) => parent.set(p.unwrap_or_default()),
         Some(FormAsk::Lead(p)) => lead_position.set(p),
-        Some(FormAsk::Assign(p)) => uhs_position.set(p),
+        Some(FormAsk::Assign(p)) => aid_station_position.set(p),
         Some(FormAsk::Move(p)) => {
             let now = tree.with_untracked(|s| s.positions.get(&p).and_then(|x| x.parent.clone()));
             moving.set(p);
@@ -453,14 +470,14 @@ fn CommandForms(
     };
     let assign = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
-        let id = uhs.get_untracked();
+        let id = aid_station.get_untracked();
         if id.is_empty() {
             return;
         }
-        let position = uhs_position.get_untracked();
+        let position = aid_station_position.get_untracked();
         let a = Assigned {
             unit: None,
-            uhs: Some(id),
+            aid_station: Some(id),
             position: (!position.is_empty()).then_some(position),
         };
         if core::command_event(
@@ -477,7 +494,7 @@ fn CommandForms(
     let title = Signal::derive(move || {
         match ask.get() {
             Some(FormAsk::Lead(_)) => text::leader_set(),
-            Some(FormAsk::Assign(_)) => text::uhs_assign(),
+            Some(FormAsk::Assign(_)) => text::aid_station_assign(),
             Some(FormAsk::History(id)) => {
                 return tree
                     .with(|s| s.positions.get(&id).map(position_title))
@@ -562,20 +579,20 @@ fn CommandForms(
             hidden=move || !showing(|a| matches!(a, FormAsk::Assign(_)))()>
             <div class="form--inline">
                 <div class="field">
-                    <label for="assign-uhs">{text::uhs_title()}</label>
-                    <select id="assign-uhs" prop:value=move || uhs.get() on:change=move |ev| uhs.set(event_target_value(&ev))>
-                        <option value="">{text::uhs_choose()}</option>
-                        {move || uhs_names.get().into_iter().map(|(id, name)| view! { <option value=id>{name}</option> }).collect_view()}
+                    <label for="assign-aid-station">{text::aid_station_title()}</label>
+                    <select id="assign-aid-station" prop:value=move || aid_station.get() on:change=move |ev| aid_station.set(event_target_value(&ev))>
+                        <option value="">{text::aid_station_choose()}</option>
+                        {move || aid_station_names.get().into_iter().map(|(id, name)| view! { <option value=id>{name}</option> }).collect_view()}
                     </select>
                 </div>
                 <div class="field">
                     <label for="assign-position">{text::position()}</label>
-                    <select id="assign-position" prop:value=move || uhs_position.get() on:change=move |ev| uhs_position.set(event_target_value(&ev))>
+                    <select id="assign-position" prop:value=move || aid_station_position.get() on:change=move |ev| aid_station_position.set(event_target_value(&ev))>
                         {position_options(text::no_position())}
                     </select>
                 </div>
             </div>
-            <div class="row"><button type="submit" class="button">{text::uhs_assign()}</button></div>
+            <div class="row"><button type="submit" class="button">{text::aid_station_assign()}</button></div>
         </form>
         <form class="form command-form" novalidate on:submit=place
             hidden=move || !showing(|a| matches!(a, FormAsk::Move(_)))()>

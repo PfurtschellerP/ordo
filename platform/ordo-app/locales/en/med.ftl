@@ -1,8 +1,8 @@
 crew-places = Free treatment places
 crew-not-held = This patient is not (or no longer) with your unit. Whoever cares for the patient now sees the record.
 # The UHS as a unit (UHS-12).
-uhs-strength = Strength of the care unit
-uhs-strength-hint = The care unit counts as a unit among the forces on scene: with this strength, else with its staff.
+aid-station-strength = Strength of the care unit
+aid-station-strength-hint = The care unit counts as a unit among the forces on scene: with this strength, else with its staff.
 register-title = Register patient
 register-tag = Number of the triage tag
 # A card number already registered (PAT-12): where the patient is, and since when.
@@ -17,21 +17,21 @@ retag-number = Number of the new tag
 retag-submit = Change number
 retag-in-use = The tag { $tag } is already registered. Please take an unused tag.
 register-category = Triage category
-register-uhs = Patient at
+register-aid-station = Patient at
 register-submit = Register
 board-empty = No patients registered yet.
 col-retriage = Re-triage
 not-sent = not sent yet
 sent-label = sent
-uhs-empty = No care unit set up yet. The incident command sets them up under Preparation – Units.
-uhs-name = Name of the care unit
-uhs-capacity = Capacity (patients)
-uhs-submit = Set up care unit
-no-uhs = No care unit yet where you may document. The incident command sets up care units and assigns their staff.
+aid-station-empty = No care unit set up yet. The incident command sets them up under Preparation – Units.
+aid-station-name = Name of the care unit
+aid-station-capacity = Capacity (patients)
+aid-station-submit = Set up care unit
+no-aid-station = No care unit yet where you may document. The incident command sets up care units and assigns their staff.
 
 ## Patient list and record
 # The workspace of one UHS in the launcher.
-ws-uhs = Care unit
+ws-aid-station = Care unit
 patients-title = Patients
 all-patients = All patients
 registered-word = registered.
@@ -73,7 +73,7 @@ entry-saved = { $form } saved for patient { $tag }
 new-entry-label = { new-entry }: { $form }
 group-patients = Patient
 action-register = Register patient
-action-create-uhs = Set up care unit
+action-create-aid-station = Set up care unit
 action-open-record = Open record
 action-take-photo = Take photo
 action-entry = Enter { $form }
@@ -96,10 +96,10 @@ register-place-hint = Suggestion: the first free place of the chosen triage cate
 place-fill = Fill { $label }
 
 ## Capacity per triage category (UHS-13)
-uhs-capacities-legend = Capacity by triage category (optional)
-uhs-capacities-hint = Treatment places kept free for a triage category; together at most the capacity. The other places have no category.
+aid-station-capacities-legend = Capacity by triage category (optional)
+aid-station-capacities-hint = Treatment places kept free for a triage category; together at most the capacity. The other places have no category.
 # The places per category do not fit in the capacity.
-uhs-places-exceed = The places by category ({ $kept }) are more than the capacity ({ $total }). Please raise the capacity or keep fewer places free.
+aid-station-places-exceed = The places by category ({ $kept }) are more than the capacity ({ $total }). Please raise the capacity or keep fewer places free.
 place-taken = { $label } (taken: { $by })
 places-free = { $free } of { $total } free
 
@@ -145,7 +145,7 @@ transport-choose-unit = Choose unit
 # Accessible name of a step button: the step and which transport.
 transport-step-label = { $step }: { $transport }
 # Short description of a transport for lists and button names.
-transport-summary = { $transport-type } for { $uhs }, { $at }
+transport-summary = { $transport-type } for { $aid_station }, { $at }
 transport-unit = { $unit } → { $destination }
 
 ## Medical orders (ORDER-1…4)
@@ -263,22 +263,22 @@ triage-aid-note = The person triaging decides the category; ORDO suggests none a
 triage-with = by { $name }
 
 ## UHS details (UHS-1).
-uhs-details = Location and staff
-uhs-data = Details
+aid-station-details = Location and staff
+aid-station-data = Details
 saved = Saved.
-uhs-name-needed = The care unit needs a name.
-uhs-location = Location
-uhs-on-map = On the situation map
-uhs-not-on-map = not set yet
-uhs-place-on-map = Set on the map
-uhs-move-on-map = Move on the map
+aid-station-name-needed = The care unit needs a name.
+aid-station-location = Location
+aid-station-on-map = On the situation map
+aid-station-not-on-map = not set yet
+aid-station-place-on-map = Set on the map
+aid-station-move-on-map = Move on the map
 # The link's visible text, then the unit: the name contains what is seen.
-uhs-place-label = { $visible }: { $name }
-uhs-staff = Staff
-uhs-staff-none = No staff entered.
-uhs-staff-add = Add to staff
-uhs-save = Save
-uhs-capacity-number = Please give the capacity as a whole number.
+aid-station-place-label = { $visible }: { $name }
+aid-station-staff = Staff
+aid-station-staff-none = No staff entered.
+aid-station-staff-add = Add to staff
+aid-station-save = Save
+aid-station-capacity-number = Please give the capacity as a whole number.
 
 ## The record page (EPCR-14, EPCR-15).
 record-tabs = Areas of the record
@@ -306,7 +306,7 @@ orders-all = All orders in the documentation
 orders-none-open = No open orders.
 
 ## Handover (ADR-0087).
-holders-uhs = Care units
+holders-aid-station = Care units
 holders-units = Units
 handover-to = Handover to { $to }
 handover-quick-step = Quick handover by QR code
@@ -358,8 +358,8 @@ flow-next-edge = Next handover
 handover-next = whom to hand over to
 handover-title = Hand over patient
 handover-to-label = Hand over to
-handover-to-uhs = Care unit or treatment place
-handover-to-uhs-hint = In the incident. The record goes with the patient; the care unit's staff keeps documenting.
+handover-to-aid-station = Care unit or treatment place
+handover-to-aid-station-hint = In the incident. The record goes with the patient; the care unit's staff keeps documenting.
 handover-to-unit = Unit
 handover-to-unit-hint = In the incident, e.g. an ambulance. Its crew keeps documenting.
 handover-to-transport = Transport
@@ -409,25 +409,25 @@ readmitted-step = Readmitted
 cleared = cleared
 photo-added-word = Photo added
 timeline-filter = Filter history
-way-registered = Recorded · { $uhs }
+way-registered = Recorded · { $aid_station }
 registered-as = Recorded: { $category }
 entries-all = All { $n }
 entries-all-label = { $form }: all { $n } entries in the history
 corrects-entry = corrects the entry of { $time }
-uhs-edit-title = Edit { $name }
-uhs-close-title = Close care unit
-uhs-close = Close care unit …
-uhs-close-confirm = Yes, close
-uhs-close-hint = The care unit disappears from lists, map and counts. The incident log keeps it.
-uhs-close-question = Really close { $name }?
-uhs-details-label = { uhs-details } of { $name }
+aid-station-edit-title = Edit { $name }
+aid-station-close-title = Close care unit
+aid-station-close = Close care unit …
+aid-station-close-confirm = Yes, close
+aid-station-close-hint = The care unit disappears from lists, map and counts. The incident log keeps it.
+aid-station-close-question = Really close { $name }?
+aid-station-details-label = { aid-station-details } of { $name }
 staff-remove-label = Remove { $name } from the staff
-uhs-renamed = Care unit renamed to { $name }
+aid-station-renamed = Care unit renamed to { $name }
 
 ## A UHS asks for staff (UHS-15).
 staff-requests-title = Request staff
-staff-request-choose-uhs = Choose your care unit above under “My care unit” to request for it.
-staff-request-for = For { $uhs }: the incident command sees the request and sends someone.
+staff-request-choose-aid-station = Choose your care unit above under “My care unit” to request for it.
+staff-request-for = For { $aid_station }: the incident command sees the request and sends someone.
 staff-request-open = open
 staff-request-withdrawn = withdrawn
 staff-request-closed = Request closed
@@ -439,14 +439,14 @@ staff-request-met = { $person } is coming
 staff-withdraw-label = { staff-withdraw }: { $request }
 case-cancel = Admit without a task
 register-from-case = From the task “{ $place }” for { $unit }
-staff-request-not-staff = Only someone on the staff list of { $uhs } can request.
-all-uhs = All care units
-read-only-uhs = { $name } (read only)
+staff-request-not-staff = Only someone on the staff list of { $aid_station } can request.
+all-aid-stations = All care units
+read-only-aid-station = { $name } (read only)
 # Above a record the person may only read (UHS-10).
-record-read-only = Read only: you are not on the staff list of { $uhs }. The incident command assigns staff.
+record-read-only = Read only: you are not on the staff list of { $aid_station }. The incident command assigns staff.
 
 ## Converted by hand: counts, forms and values of ORDO's types
-working-uhs = My care unit
+working-aid-station = My care unit
 # Spoken description of a triage category, so screen readers convey its meaning.
 triage-description-immediate = Triage category I, red, immediate treatment
 triage-description-urgent = Triage category II, yellow, urgent
@@ -476,8 +476,8 @@ value-not-a-time = Please enter a time (hh:mm).
 value-too-long = The text is too long.
 action-retriage-to = Change triage: { $category }
 # "7 of 10 taken · 3 free", or "Patients" without a capacity.
-uhs-load-of = of { $capacity } taken · { $free } free
-uhs-load-patients = { $n ->
+aid-station-load-of = of { $capacity } taken · { $free } free
+aid-station-load-patients = { $n ->
     [one] Patient
    *[other] Patients
 }
@@ -486,9 +486,9 @@ patient-count = { $n ->
    *[other] { $n } patients
 }
 # How a UHS's capacity is split, as typed. Variables: $kept, $total
-uhs-places-over = At present { $kept } places by category: more than the capacity of { $total }.
+aid-station-places-over = At present { $kept } places by category: more than the capacity of { $total }.
 # Variables: $kept, $rest
-uhs-places-within = At present { $kept } by category, { $rest } without a category.
+aid-station-places-within = At present { $kept } by category, { $rest } without a category.
 # A category's strip of places, e.g. "SK II: 4 of 4 taken, full".
 place-strip-full = { $category }: { $taken } of { $total } taken, full
 # Variables: $category, $taken, $total, $free
@@ -521,29 +521,29 @@ open-orders-count = Open orders: { $n }
 open-orders-unconfirmed = Open orders: { $n } ({ $unconfirmed } not confirmed)
 triage-stage-pretriage = Pre-triage
 triage-stage-triage = Triage
-uhs-staff-count = { $n ->
-    [0] { uhs-staff-none }
+aid-station-staff-count = { $n ->
+    [0] { aid-station-staff-none }
     [one] Staff: 1 person
    *[other] Staff: { $n } people
 }
 handover-no-transport = No transport with an assigned unit. Request a transport in the section “Transport”.
 handover-no-other = No other post in the incident.
-uhs-close-blocked = { $patients ->
+aid-station-close-blocked = { $patients ->
     [one] 1 patient is still here. Hand over or discharge first, then close.
    *[other] { $patients } patients are still here. Hand over or discharge first, then close.
 }
 staff-need-physician = Physician
 staff-need-paramedic = Paramedic
 staff-request-of = Request { $need }
-# Variables: $uhs, $need
-staff-requested-of = { $uhs } requests { $need }
-# The Auftrag of the person sent after a staff request (UHS-15). Variables: $uhs, $need
-staff-task-of = As { $need } to { $uhs }
+# Variables: $aid_station, $need
+staff-requested-of = { $aid_station } requests { $need }
+# The Auftrag of the person sent after a staff request (UHS-15). Variables: $aid_station, $need
+staff-task-of = As { $need } to { $aid_station }
 # "Patient counts care unit entrance: 5 (SK I 1 · SK III 4), 1 without a place, 2 discharged"
-log-counts-total = Patient counts { $uhs }: { $total }
+log-counts-total = Patient counts { $aid_station }: { $total }
 log-counts-discharged = { $n } discharged
-log-places = { $uhs }: { $n } treatment places
-log-transport = { $kind } from { $uhs }
+log-places = { $aid_station }: { $n } treatment places
+log-transport = { $kind } from { $aid_station }
 log-transport-requested = Transport requested: { $transport }
 # Variables: $transport, $status, $unit
 log-transport-updated-by = Transport { $transport }: { $status } ({ $unit })
@@ -551,8 +551,8 @@ log-transport-updated-to = Transport { $transport }: { $status }
 log-order-updated = { $tag }: order { $status }
 
 ## Führung – Lage (ADR-0099): more of each UHS, without patient data.
-# Variables: $uhs, $destination
-transport-of-unit = Transport from { $uhs } → { $destination }
+# Variables: $aid_station, $destination
+transport-of-unit = Transport from { $aid_station } → { $destination }
 staff-requested-tag = Staff requested: { $need }
 waiting-transport-n = { $n ->
     [one] 1 waiting for transport
@@ -563,11 +563,11 @@ waiting-transport-total = Waiting for transport: { $n }
 # Variables: $all, $here, $discharged
 registered-here-discharged = Registered { $all } · here now { $here } · discharged { $discharged }
 staff-go-send = Send staff
-staff-go-send-label = { staff-go-send }: { $uhs }
+staff-go-send-label = { staff-go-send }: { $aid_station }
 # The triage aid on the profile page (PAT-11, ADR-0100).
 profile-triage = Triage on this device
 ## The UHS in the list of Einsatzmittel (ADR-0105).
-uhs-kind = Care unit
-uhs-places = { $n } places
+aid-station-kind = Care unit
+aid-station-places = { $n } places
 # The "⋯" menu of a transport's further steps (ADR-0102).
 transport-more-label = More steps: { $transport }

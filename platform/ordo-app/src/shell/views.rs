@@ -1093,10 +1093,10 @@ fn Workspace(
                     // Short (ADR-0100): the appearance one tap away at dusk, the rest on the
                     // profile page.
                     <AppearanceChoice theme name="appearance" />
-                    <a id="profile-settings" class="button" href=nav::Route::view("person.devices", "profile").to_path()
-                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.devices", "profile"))(ev) }>{text::profile_settings()}</a>
-                    <a id="my-devices" class="button" href=nav::Route::view("person.devices", "devices").to_path()
-                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.devices", "devices"))(ev) }>{text::my_devices()}</a>
+                    <a id="profile-settings" class="button" href=nav::Route::view("person.profile", "profile").to_path()
+                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.profile", "profile"))(ev) }>{text::profile_settings()}</a>
+                    <a id="my-devices" class="button" href=nav::Route::view("person.profile", "devices").to_path()
+                        on:click=move |ev| { profile_open.set(false); follow(nav, nav::Route::view("person.profile", "devices"))(ev) }>{text::my_devices()}</a>
                     <button id="change-incident" type="button" class="button"
                         on:click=move |_| on_change_incident.with_value(|f| f())>{text::change_incident()}</button>
                     <button id="sign-out" type="button" class="button" on:click=move |_| unpair(())>{text::unpair()}</button>

@@ -19,18 +19,18 @@ use crate::shell::ui::Ago;
 /// Where the patient is handed over to, as chosen on the tab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
-    Uhs,
+    AidStation,
     Unit,
     Transport,
     Outside,
 }
 
 impl Kind {
-    const ALL: [Self; 4] = [Self::Uhs, Self::Unit, Self::Transport, Self::Outside];
+    const ALL: [Self; 4] = [Self::AidStation, Self::Unit, Self::Transport, Self::Outside];
 
     fn id(self) -> &'static str {
         match self {
-            Self::Uhs => "uhs",
+            Self::AidStation => "aid_station",
             Self::Unit => "unit",
             Self::Transport => "transport",
             Self::Outside => "outside",
@@ -39,7 +39,7 @@ impl Kind {
 
     fn title(self) -> &'static str {
         match self {
-            Self::Uhs => text::handover_to_uhs(),
+            Self::AidStation => text::handover_to_aid_station(),
             Self::Unit => text::handover_to_unit(),
             Self::Transport => text::handover_to_transport(),
             Self::Outside => text::handover_to_outside(),
@@ -48,7 +48,7 @@ impl Kind {
 
     fn description(self) -> &'static str {
         match self {
-            Self::Uhs => text::handover_to_uhs_hint(),
+            Self::AidStation => text::handover_to_aid_station_hint(),
             Self::Unit => text::handover_to_unit_hint(),
             Self::Transport => text::handover_to_transport_hint(),
             Self::Outside => text::handover_to_outside_hint(),
@@ -128,16 +128,16 @@ type Target = (String, String, Option<String>);
 fn targets(core: Handle, kind: Kind, patient: &Patient, register: &PatientRegister) -> Vec<Target> {
     let holder = patient.holder();
     match kind {
-        Kind::Uhs => {
-            let held = |uhs: &str| {
+        Kind::AidStation => {
+            let held = |aid_station: &str| {
                 register
                     .patients()
-                    .filter(|p| p.is_present() && p.uhs == uhs)
+                    .filter(|p| p.is_present() && p.aid_station == aid_station)
                     .count()
             };
-            crate::med::uhs::uhs_list(core)
+            crate::med::aid_station::aid_station_list(core)
                 .into_iter()
-                .filter(|u| holder.uhs() != Some(u.id.as_str()))
+                .filter(|u| holder.aid_station() != Some(u.id.as_str()))
                 .map(|u| {
                     let free = (u.capacity as usize).saturating_sub(held(&u.id));
                     (
@@ -186,7 +186,7 @@ fn HandoverForm(
     patient: Memo<Option<Patient>>,
     register: Memo<PatientRegister>,
 ) -> impl IntoView {
-    let kind = RwSignal::new(Kind::Uhs);
+    let kind = RwSignal::new(Kind::AidStation);
     let target = RwSignal::new(String::new());
     let receiver = RwSignal::new(String::new());
     let note = RwSignal::new(String::new());
@@ -217,7 +217,7 @@ fn HandoverForm(
                 .find(|(v, ..)| *v == target.get())
                 .map(|(v, label, unit)| match kind.get_untracked() {
                     Kind::Transport => unit.clone().unwrap_or_else(|| label.clone()),
-                    Kind::Uhs => label.clone(),
+                    Kind::AidStation => label.clone(),
                     _ => v.clone(),
                 })
         }),
@@ -246,11 +246,11 @@ fn HandoverForm(
                     };
                     (Some(Holder::Unit(unit)), None, Some(value))
                 }
-                Kind::Uhs | Kind::Unit if value.is_empty() => {
+                Kind::AidStation | Kind::Unit if value.is_empty() => {
                     error.set(Some(text::handover_target_missing()));
                     return;
                 }
-                Kind::Uhs => (Some(Holder::Uhs(value)), None, None),
+                Kind::AidStation => (Some(Holder::AidStation(value)), None, None),
                 Kind::Unit => (Some(Holder::Unit(value)), None, None),
             };
             let handover = HandedOver {
@@ -275,7 +275,7 @@ fn HandoverForm(
         }
     };
     let reset = move |_| {
-        kind.set(Kind::Uhs);
+        kind.set(Kind::AidStation);
         note.set(String::new());
         receiver.set(String::new());
         error.set(None);
@@ -850,11 +850,11 @@ mod tests {
     #[test]
     fn a_quick_handover_link_names_the_patient_and_the_handover() {
         assert_eq!(
-            parse_link("https://ordo.example.org/med.uhs/patients/DE-0044?handover=01JD"),
+            parse_link("https://ordo.example.org/med.stations/patients/DE-0044?handover=01JD"),
             Some(("DE-0044".to_owned(), "01JD".to_owned()))
         );
         assert_eq!(
-            parse_link("https://ordo.example.org/med.uhs/patients/DE-0044"),
+            parse_link("https://ordo.example.org/med.stations/patients/DE-0044"),
             None
         );
         assert_eq!(

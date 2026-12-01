@@ -22,8 +22,8 @@ tab-resources = Units
 tab-hospitals = Hospitals
 tab-free-units = Free transport units
 tab-free-units-short = Free units
-uhs-title = Care units
-uhs-choose = Choose care unit
+aid-station-title = Care units
+aid-station-choose = Choose care unit
 units-title = Units
 units-empty = No units yet.
 unit-call-sign = Call sign
@@ -196,7 +196,7 @@ card-open-task = Open task
 card-current-task = Task
 card-edit = Edit
 card-patients = Patients by triage category
-card-open-uhs = Open care unit
+card-open-aid-station = Open care unit
 qualifications-short = Qualifications
 # "Anna Schmidt removed."
 removed = { $what } removed.
@@ -240,10 +240,10 @@ position-close = Dissolve
 no-position = not assigned
 leader-label = Lead
 leader-set = Set or hand over the lead
-uhs-assign = Assign care unit
+aid-station-assign = Assign care unit
 leader = { leader-label }: { $name }
 # What a member of a position is, under its name in the org chart.
-member-uhs = Care unit
+member-aid-station = Care unit
 # Shown, never enforced (ADR-0031).
 span-of-control = { $n } reporting directly: more than 5, mind the span of control.
 position-close-label = Dissolve { $title }
@@ -517,7 +517,7 @@ countdown-now = now
 countdown-left = { $minutes }:{ $seconds } min left
 # "Handover: Dr M. → Dr K."
 handover-from-to = Handover: { $from } → { $to }
-map-kind-uhs = Care unit
+map-kind-aid-station = Care unit
 map-kind-drawing = Drawing
 map-saved-size = Base map saved on this device ({ $megabytes } MB), usable without network.
 # "With units: 2 (SK I 1 · SK II 1)"
@@ -563,7 +563,7 @@ diet-count = { $n } × { $diet }
 helper-edit-of = { $edit }: { $name }
 
 ## Führung – Lage (ADR-0099): the map beside the units and the treatment places.
-lage = Situation
+situation = Situation
 # The groups the command sees its units in (UNIT-10); the profile gives each status its group.
 group-available = Available
 group-task = On a task
@@ -575,7 +575,7 @@ filter-all = All
 units-filter = Type
 units-only-available = Available only
 units-glance-empty = No unit matches the choice.
-open-lage = To the situation
+open-situation = To the situation
 # "4 von 14 einsatzbereit", the first number large.
 units-available-of = of { $total } available
 col-type = Type
@@ -586,11 +586,11 @@ col-all = all
 position-new = Position
 leader-set-label = Set the lead: { $title }
 position-sub-label = Add a sub-position: { $title }
-uhs-assign-label = Assign a care unit: { $title }
+aid-station-assign-label = Assign a care unit: { $title }
 ## A position's actions, all behind its "⋯" (ADR-0106).
 position-action-lead = Set the lead
 position-action-sub = Add a sub-position
-position-action-uhs = Assign a care unit
+position-action-aid-station = Assign a care unit
 position-action-map-set = Place on the map
 position-action-map-change = Move on the map
 position-more-label = Actions: { $title }

@@ -43,8 +43,8 @@ impl Need {
 pub struct Requested {
     /// Request ID (a ULID).
     pub request: String,
-    /// The UHS that asks ([`crate::UhsCreated::id`]).
-    pub uhs: String,
+    /// The UHS that asks ([`crate::AidStationCreated::id`]).
+    pub aid_station: String,
     /// Whom it asks for.
     pub need: Need,
 }
@@ -148,11 +148,11 @@ impl StaffRequests {
     }
 
     /// The requests of one UHS, newest first.
-    pub fn of_uhs(&self, uhs: &str) -> Vec<&StaffRequest> {
+    pub fn of_aid_station(&self, aid_station: &str) -> Vec<&StaffRequest> {
         let mut list: Vec<&StaffRequest> = self
             .requests
             .values()
-            .filter(|r| r.requested.uhs == uhs)
+            .filter(|r| r.requested.aid_station == aid_station)
             .collect();
         list.sort_by_key(|r| std::cmp::Reverse(r.at));
         list
@@ -211,10 +211,10 @@ mod tests {
         }
     }
 
-    fn requested(n: u64, id: &str, uhs: &str, need: Need) -> AppliedEvent {
+    fn requested(n: u64, id: &str, aid_station: &str, need: Need) -> AppliedEvent {
         let r = Requested {
             request: id.into(),
-            uhs: uhs.into(),
+            aid_station: aid_station.into(),
             need,
         };
         event(n, REQUESTED, r.encode().unwrap())
@@ -257,7 +257,7 @@ mod tests {
             Some("petra@ordo.example.org"),
             "met by the person sent"
         );
-        assert_eq!(a.of_uhs("nord").len(), 1);
+        assert_eq!(a.of_aid_station("nord").len(), 1);
         assert_eq!(Need::Paramedic.role(), "paramedic");
     }
 }

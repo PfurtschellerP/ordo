@@ -40,7 +40,7 @@ device-name-label = Nombre de este dispositivo
 device-name-hint = Cómo aparece el dispositivo en la lista de dispositivos, p. ej. «Tableta PMA norte».
 device-revoked = Dispositivo …{ $short } bloqueado
 retagged = Paciente { $old }: nuevo número de tarjeta { $new }
-uhs-created = { $name } creado
+aid-station-created = { $name } creado
 unit-added = Unidad { $unit } añadida
 launcher = Cambiar de espacio de trabajo
 views = Vistas
@@ -137,8 +137,8 @@ handed-over = Paciente { $tag } transferido a { $to }, recepción pendiente
 handed-over-quick = Transferencia rápida iniciada para el paciente { $tag }
 handed-outside = Paciente { $tag } transferido fuera de ORDO a { $receiver }
 taken = Paciente { $tag } recibido por { $by }
-uhs-closed = { $name } cerrado
-uhs-updated = { $name } guardado
+aid-station-closed = { $name } cerrado
+aid-station-updated = { $name } guardado
 
 ## What needs the command's attention (TASK-3): the bell in the header.
 attention = Avisos
@@ -242,7 +242,7 @@ triage-uninjured = Ileso
 category-place = { $category } – puesto { $n }
 
 ## Log lines with values of ORDO's types
-patient-registered = Paciente { $tag } registrado: { $category }, { $uhs }
+patient-registered = Paciente { $tag } registrado: { $category }, { $aid_station }
 patient-retriaged = Paciente { $tag } retriado: { $category }
 unit-status-set = { $unit }: estado { $status }
 # A unit status with its code, e.g. "3 – Task accepted".

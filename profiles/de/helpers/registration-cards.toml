@@ -15,7 +15,7 @@
 # recognised. A ";" inside a field cannot be told from a separator: such a card has more
 # fields and is not taken.
 [[card]]
-id = "meldekarte"
+id = "registration-card"
 label = "Meldekarte"
 separator = ";"
 fields = 16

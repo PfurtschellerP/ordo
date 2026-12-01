@@ -190,12 +190,12 @@ text_id! {
 }
 
 text_id! {
-    /// A module, e.g. `units` or `med.uhs`.
+    /// A module, e.g. `units` or `med.aid_station`.
     ModuleId, "module ID", check_dotted_name
 }
 
 text_id! {
-    /// A namespaced event type, e.g. `uhs.patientAdmitted`.
+    /// A namespaced event type, e.g. `aidStation.patientAdmitted`.
     EventType, "event type", check_event_type
 }
 
@@ -464,10 +464,10 @@ mod tests {
 
     #[test]
     fn event_types() {
-        assert!("uhs.patientAdmitted".parse::<EventType>().is_ok());
+        assert!("aidStation.patientAdmitted".parse::<EventType>().is_ok());
         assert!("patientAdmitted".parse::<EventType>().is_err());
-        assert!("uhs.PatientAdmitted".parse::<EventType>().is_err());
-        assert!("uhs.patient-admitted".parse::<EventType>().is_err());
+        assert!("aidStation.PatientAdmitted".parse::<EventType>().is_err());
+        assert!("aidStation.patient-admitted".parse::<EventType>().is_err());
     }
 
     #[test]

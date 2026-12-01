@@ -852,7 +852,7 @@ mod tests {
     // [utest->dsn~tasks~9]
     // [utest->dsn~reports~5]
     #[test]
-    fn several_units_work_on_one_auftrag_and_the_last_one_done_ends_it() {
+    fn several_units_work_on_one_task_and_the_last_one_done_ends_it() {
         let mut events = vec![
             report(1, "r1"),
             assigned(2, "r1", "RTW 1"),
@@ -897,7 +897,7 @@ mod tests {
 
     // [utest->dsn~tasks~9]
     #[test]
-    fn cancelling_the_auftrag_ends_every_units_part() {
+    fn cancelling_the_task_ends_every_units_part() {
         let events = vec![
             report(1, "r1"),
             assigned(2, "r1", "RTW 1"),
@@ -916,7 +916,7 @@ mod tests {
     // [utest->dsn~tasks~9]
     // [utest->dsn~reports~5]
     #[test]
-    fn the_whole_auftrags_step_is_its_one_units_too() {
+    fn the_whole_tasks_step_is_its_one_units_too() {
         let mut events = vec![
             report(1, "r1"),
             assigned(2, "r1", "RTW 1"),
@@ -940,7 +940,7 @@ mod tests {
 
     // [utest->dsn~tasks~9]
     #[test]
-    fn a_person_finds_the_auftrag_for_them() {
+    fn a_person_finds_the_task_for_them() {
         let t = TaskGiven {
             task: "p1".into(),
             person: Some("Lena@ordo.example.org".into()),

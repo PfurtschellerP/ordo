@@ -45,7 +45,7 @@ fn events(world: &mut World, name: &str, compartment: &str) -> Vec<ordo_sync::Ap
 
 // [itest->dsn~reports~5]
 #[test]
-fn a_patient_auftrag_becomes_a_patient_without_telling_the_command_who() {
+fn a_patient_task_becomes_a_patient_without_telling_the_command_who() {
     let mut world = World::new();
     world.sync();
 
@@ -98,7 +98,7 @@ fn a_patient_auftrag_becomes_a_patient_without_telling_the_command_who() {
     let patient = Registered {
         tag: "DE-0042".into(),
         category: TriageCategory::Urgent,
-        uhs: "uhs-1".into(),
+        aid_station: "aid-station-1".into(),
         algorithm: None,
         unit: None,
         task: Some(id.clone()),

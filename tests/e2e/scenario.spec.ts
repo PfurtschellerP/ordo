@@ -13,7 +13,7 @@ import {
   pageTab,
   patientsPart,
   announced,
-  createUhs,
+  createAidStation,
   facts,
   fillForm,
   closePalette,
@@ -326,41 +326,41 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~uhs-resources~3]
     // UHS-1, ADR-0086: the incident command sets up the UHS, among the resources.
     await openView(dora, "Einsatzmittel");
-    await createUhs(dora, "UHS Bühne Nord", 10);
-    await createUhs(dora, "UHS Eingang", 5);
-    await expect(dora.locator(".uhs-card"), "two UHS are listed").toHaveCount(2);
+    await createAidStation(dora, "UHS Bühne Nord", 10);
+    await createAidStation(dora, "UHS Eingang", 5);
+    await expect(dora.locator(".aid-station-card"), "two UHS are listed").toHaveCount(2);
     // [itest->dsn~resource-kinds~1]
     // ADR-0105: the UHS are Einsatzmittel, in the one list; a filter shows one kind, and the
     // "+" asks the kind, a vehicle or team first.
     await expect(dora.locator("#units-title .section-head__count"), "counted with the units").toHaveText("2");
     const kinds = dora.locator(".unit-kinds");
     await kinds.getByLabel("Fahrzeuge", { exact: true }).check();
-    await expect(dora.locator(".uhs-card").first(), "only vehicles and teams").toBeHidden();
+    await expect(dora.locator(".aid-station-card").first(), "only vehicles and teams").toBeHidden();
     await kinds.getByLabel("Alle", { exact: true }).check();
-    await expect(dora.locator(".uhs-card").first()).toBeVisible();
+    await expect(dora.locator(".aid-station-card").first()).toBeVisible();
     await dora.locator("#add-unit-open").click();
     await expect(dora.locator("#add-unit-dialog").getByLabel("Fahrzeug oder Trupp"), "a vehicle or team first").toBeChecked();
     await dora.keyboard.press("Escape");
     // [itest->dsn~uhs-details~4]
-    const eingang = dora.locator(".uhs-card", { hasText: "UHS Eingang" });
+    const eingang = dora.locator(".aid-station-card", { hasText: "UHS Eingang" });
     await dora.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
     // One dialog for the list (ADR edit dialog): it stays open while the list updates.
-    const details = dora.locator("#uhs-details-dialog");
-    await expect(details.locator(".uhs-on-map"), "its place is on the situation map").toHaveText("Auf der Lagekarte: noch nicht gesetzt");
+    const details = dora.locator("#aid-station-details-dialog");
+    await expect(details.locator(".aid-station-on-map"), "its place is on the situation map").toHaveText("Auf der Lagekarte: noch nicht gesetzt");
     await details.getByLabel("Name", { exact: true }).fill("anna@localhost");
     await details.getByRole("button", { name: "Zum Personal hinzufügen" }).click();
-    await expect(eingang.locator(".uhs-card__staff"), "and assigned staff; the dialog stays open").toHaveText("Personal: 1 Person");
+    await expect(eingang.locator(".aid-station-card__staff"), "and assigned staff; the dialog stays open").toHaveText("Personal: 1 Person");
     await expect(details.locator(".crew-list"), "by name").toContainText("Anna Schmidt");
     // A UHS can be renamed (and here back again), in the same dialog.
     await details.getByLabel("Name der UHS").fill("UHS Tor");
     await details.getByRole("button", { name: "Speichern" }).click();
     await expect(details.locator("[role=status]"), "saving says so").toHaveText("Gespeichert.");
-    const tor = dora.locator(".uhs-card", { hasText: "UHS Tor" });
-    await expect(tor.locator(".uhs-card__name"), "renamed").toHaveText("UHS Tor");
+    const tor = dora.locator(".aid-station-card", { hasText: "UHS Tor" });
+    await expect(tor.locator(".aid-station-card__name"), "renamed").toHaveText("UHS Tor");
     await expect(dora.getByRole("dialog", { name: "UHS Tor bearbeiten" }), "the dialog follows its item").toBeVisible();
     await details.getByLabel("Name der UHS").fill("UHS Eingang");
     await details.getByRole("button", { name: "Speichern" }).click();
-    await expect(eingang.locator(".uhs-card__name")).toHaveText("UHS Eingang");
+    await expect(eingang.locator(".aid-station-card__name")).toHaveText("UHS Eingang");
     // [itest->dsn~edit-dialog~4]
     // Editing happens in a dialog, so the list does not shift; Escape closes it and the
     // focus goes back to its button.
@@ -371,11 +371,11 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(editButton).toBeFocused();
     // [itest->dsn~uhs-closing~1]
     // UHS-17: a UHS set up by mistake is closed again; it leaves the list, the log keeps it.
-    await createUhs(dora, "UHS Irrtum", 2);
+    await createAidStation(dora, "UHS Irrtum", 2);
     await dora.getByRole("button", { name: "Ort und Personal von UHS Irrtum" }).click();
     await dora.getByRole("button", { name: "UHS auflösen …" }).click();
     await dora.getByRole("button", { name: "Ja, auflösen" }).click();
-    await expect(dora.locator(".uhs-card"), "closed").toHaveCount(2);
+    await expect(dora.locator(".aid-station-card"), "closed").toHaveCount(2);
     await expect(dora.getByRole("dialog")).toHaveCount(0);
   });
 
@@ -409,9 +409,9 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.getByRole("button", { name: "Sichtungshilfe" }).click();
     await anna.locator("#triage-algorithm").selectOption({ label: "PRIOR (Vorsichtung)" });
     // [itest->dsn~uhs-staff~3]
-    await expect(anna.locator("#working-uhs option:checked"), "UHS-9: the UHS whose staff list names her").toHaveText("UHS Eingang");
-    await anna.locator("#working-uhs").selectOption({ label: "Alle UHS" });
-    await expect(anna.locator("#uhs option"), "UHS-10: she registers only where she is on the staff list").toHaveText(["UHS wählen", "UHS Eingang"]);
+    await expect(anna.locator("#working-aid-station option:checked"), "UHS-9: the UHS whose staff list names her").toHaveText("UHS Eingang");
+    await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
+    await expect(anna.locator("#aid_station option"), "UHS-10: she registers only where she is on the staff list").toHaveText(["UHS wählen", "UHS Eingang"]);
     await register(anna, "DE-0044", 1, "UHS Eingang");
     // [itest->dsn~page-tabs~6]
     // The list, registering and staff requests are tabs; registering stays on its tab, for
@@ -419,7 +419,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect.poll(() => anna.locator(".master .parts").getByRole("tab").allInnerTexts(), { message: "separate tasks, the list first; short labels in the narrow list column" }).toEqual(["Patienten", "Registrieren", "Personal"]);
     await expect(anna.locator("#patients-parts-tab-register")).toHaveAttribute("aria-selected", "true");
     // Declared with the view (ADR-0103): a path ending in a tab's key opens that tab.
-    await anna.goto(`${server.url}med.uhs/patients/staff`);
+    await anna.goto(`${server.url}med.stations/patients/staff`);
     await expect(anna.locator("#patients-parts-tab-staff"), "opened on its tab, not as a record").toHaveAttribute("aria-selected", "true");
     await expect(anna.locator(".master-detail"), "no record open").toHaveAttribute("data-open", "false");
     await patientsPart(anna, "list");
@@ -437,10 +437,10 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect.poll(() => status(petra), { message: "Petra's registrations are sent" }).toContain("Alles gesendet");
     for (const tag of ["DE-0042", "DE-0043"]) await expect(anna.locator(`.patient-card[data-tag='${tag}']`), "the medic reads them").toBeVisible();
     // UHS-9: the person chooses the UHS they work at; the list and registration follow.
-    await anna.locator("#working-uhs").selectOption({ label: "UHS Eingang" });
+    await anna.locator("#working-aid-station").selectOption({ label: "UHS Eingang" });
     await expect(anna.locator(".patient-card"), "only the chosen UHS's patients").toHaveCount(1);
-    await expect(anna.locator("#uhs option:checked"), "new patients go there").toHaveText("UHS Eingang");
-    await anna.locator("#working-uhs").selectOption({ label: "Alle UHS" });
+    await expect(anna.locator("#aid_station option:checked"), "new patients go there").toHaveText("UHS Eingang");
+    await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
     await expect(anna.locator(".patient-card")).toHaveCount(3);
     await expect.poll(() => status(anna), { message: "registrations are sent" }).toContain("Alles gesendet");
     expect(await patientRows(anna)).toHaveLength(3);
@@ -474,7 +474,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~place-plan~3]
     // UHS-14: working at one UHS, *Patienten* shows who lies where, one list with the plan.
     await expect(anna.locator("#place optgroup"), "the place by triage category first (here: none)").toHaveAttribute("label", "ohne Kategorie");
-    await anna.locator("#working-uhs").selectOption({ label: "UHS Eingang" });
+    await anna.locator("#working-aid-station").selectOption({ label: "UHS Eingang" });
     const plan = anna.locator("[aria-labelledby=board-title] .place-plan");
     await expect(anna.locator("#board-title")).toHaveText("Patienten");
     await expect(plan.locator(".place-tile[data-place='p2'] .patient-card"), "the patient's own card on their place").toHaveAttribute("data-tag", "DE-0044");
@@ -497,7 +497,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.locator("input[name=category]").nth(2).check();
     await expect(anna.locator("#register-place"), "a free place proposed").toHaveValue("p1");
     await audit(anna, "Place plan");
-    await anna.locator("#working-uhs").selectOption({ label: "Alle UHS" });
+    await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
     await expect(plan, "places only for one UHS; otherwise the list of all").toHaveCount(0);
     await patientsPart(anna, "list");
     await expect(anna.locator(".patient-card[data-tag='DE-0044']")).toBeVisible();
@@ -792,7 +792,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await shot(anna, "record");
 
     await anna.goBack();
-    await expect.poll(() => pathOf(anna), { message: "the back button returns to the list" }).toBe("/med.uhs/patients");
+    await expect.poll(() => pathOf(anna), { message: "the back button returns to the list" }).toBe("/med.stations/patients");
     await expect(anna.locator("#record-title")).toHaveCount(0);
     await expect(anna.locator(".patient-card[data-tag='DE-0044']"), "the list shows the name").toContainText("Mustermann, Max");
     // [itest->dsn~device-storage~1]
@@ -953,9 +953,9 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.keyboard.press("Escape");
     expect(await anna.evaluate(() => document.activeElement?.closest("#main") != null), "Esc: back to the page").toBe(true);
     // A select is reached and left with the keys (o opens its list).
-    await anna.locator("#working-uhs").focus();
+    await anna.locator("#working-aid-station").focus();
     await anna.keyboard.press("j");
-    await expect(anna.locator("#working-uhs"), "j moves on from a select").not.toBeFocused();
+    await expect(anna.locator("#working-aid-station"), "j moves on from a select").not.toBeFocused();
     await openView(anna, "Patienten");
     await patientsPart(anna, "register");
     await anna.locator("#tag").focus();
@@ -1288,9 +1288,9 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~workspace-navigation~3]
     await expect.poll(() => title(ben), { message: "the commander starts in the first workspace they may use" }).toContain("Einsatzleitung – Führung");
     await ben.locator("#launcher-button").click();
-    const uhs = ben.locator(".launcher__item", { hasText: "UHS" });
-    await expect(uhs, "the UHS workspace stays in the menu, disabled").toHaveAttribute("aria-disabled", "true");
-    await expect(ben.locator("#reason-med-uhs"), "with the reason").toHaveText("Kein Zugriff in diesem Einsatz");
+    const aidStation = ben.locator(".launcher__item", { hasText: "UHS" });
+    await expect(aidStation, "the UHS workspace stays in the menu, disabled").toHaveAttribute("aria-disabled", "true");
+    await expect(ben.locator("#reason-med-aid-station"), "with the reason").toHaveText("Kein Zugriff in diesem Einsatz");
     await audit(ben, "Launcher (commander)");
     await shot(ben, "launcher");
     await ben.keyboard.press("Escape");
@@ -1404,7 +1404,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~command-treatment-places~2]
     // [itest->dsn~server-derived-connectors~2]
     // UHS-16: the free places per category, from the patient counts alone.
-    const placesTile = ben.locator(".tile--uhs");
+    const placesTile = ben.locator(".tile--aid-station");
     await expect(placesTile.locator(".places__all .places__figure"), "the overview adds up the places of all UHS").toHaveText("14 frei von 15");
     await expect(placesTile.locator(".places__all .places__waiting")).toHaveText("3 ohne Platz");
     await expect(placesTile.locator(".places__unit", { hasText: "UHS Eingang" }).locator(".places__box--taken"), "the taken place, not who lies there").toHaveCount(1);
@@ -1420,7 +1420,7 @@ test("ORDO in the browser", async ({ browser }) => {
     ]);
     await expect(ben.locator("#situation-title"), "the map first").toBeVisible();
     await ben.locator("#main .parts").getByRole("tab", { name: "Behandlungsplätze" }).click();
-    const lagePlaces = ben.locator(".lage-places");
+    const lagePlaces = ben.locator(".situation-places");
     await expect(ben.locator("#situation-title"), "one part at a time where narrow").toBeHidden();
     // [itest->dsn~command-treatment-places~2]
     // UHS-16: the free and all places per category, and more per UHS, without patient data.
@@ -1599,7 +1599,7 @@ test("ORDO in the browser", async ({ browser }) => {
     ]);
     await expect(unitsTile.locator(".tile__types tbody tr")).toHaveText(["RTW01"]);
     await unitsTile.getByRole("link", { name: "Zur Lage" }).click();
-    const lageUnits = ben.locator(".lage-units");
+    const lageUnits = ben.locator(".situation-units");
     await expect(lageUnits, "the tile opens the tab of the units").toBeVisible();
     const onTask = lageUnits.locator(".unit-group[data-group=task]");
     await expect(onTask.locator(".unit-group__title")).toHaveText("Im Auftrag 1");
@@ -1607,7 +1607,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(rtw.locator(".unit-glance__status"), "its status since when").toContainText("4 – Am Einsatzort, seit");
     await expect(rtw.locator(".unit-glance__crew"), "strength and qualifications in short").toContainText("Stärke 0/1/1/2");
     await expect(rtw.locator(".unit-glance__crew abbr")).toHaveText("NotSan 1");
-    await expect(lageUnits.locator(".unit-group[data-group=uhs] .unit-glance__item"), "the UHS count as units").toHaveCount(2);
+    await expect(lageUnits.locator(".unit-group[data-group=aid_station] .unit-glance__item"), "the UHS count as units").toHaveCount(2);
     await rtw.getByRole("button", { name: "Details: RTW 83/1" }).click();
     await expect(rtw.getByLabel("Status von RTW 83/1 setzen"), "the status is set here too").toBeVisible();
     await expect(rtw.getByRole("link", { name: "Auftrag geben: RTW 83/1" })).toBeVisible();
@@ -1619,27 +1619,27 @@ test("ORDO in the browser", async ({ browser }) => {
     await openView(ben, "Einsatzmittel");
     // [itest->dsn~uhs-resources~3]
     // UHS-11: the UHS are resources too; the command assigns their staff.
-    const uhsCard = ben.locator(".uhs-card[data-uhs]", { hasText: "UHS Eingang" });
-    await expect(uhsCard.locator(".uhs-card__staff")).toHaveText("Personal: 1 Person");
+    const uhsCard = ben.locator(".aid-station-card[data-aid-station]", { hasText: "UHS Eingang" });
+    await expect(uhsCard.locator(".aid-station-card__staff")).toHaveText("Personal: 1 Person");
     await uhsCard.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
-    await expect(ben.locator("#uhs-details-dialog .crew-list"), "people by name, not by user ID").toContainText("Anna Schmidt");
-    await ben.locator("#uhs-details-dialog").getByLabel("Name", { exact: true }).fill("petra@localhost");
-    await ben.locator("#uhs-details-dialog").getByRole("button", { name: "Zum Personal hinzufügen" }).click();
-    await expect(uhsCard.locator(".uhs-card__staff")).toHaveText("Personal: 2 Personen");
+    await expect(ben.locator("#aid-station-details-dialog .crew-list"), "people by name, not by user ID").toContainText("Anna Schmidt");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Name", { exact: true }).fill("petra@localhost");
+    await ben.locator("#aid-station-details-dialog").getByRole("button", { name: "Zum Personal hinzufügen" }).click();
+    await expect(uhsCard.locator(".aid-station-card__staff")).toHaveText("Personal: 2 Personen");
     await expect.poll(() => status(ben), { message: "the staff list is sent" }).toContain("Alles gesendet");
     await settle(ben);
-    await expect(uhsCard.locator(".uhs-card__staff"), "and accepted by the server for the command").toHaveText("Personal: 2 Personen");
+    await expect(uhsCard.locator(".aid-station-card__staff"), "and accepted by the server for the command").toHaveText("Personal: 2 Personen");
     await expect(ben.locator(".strength-on-scene__total"), "its staff count").toHaveText("3 Einsatzmittel · Stärke 0/1/3/4 · ohne Stärkemeldung: 1");
     // [itest->dsn~uhs-as-unit~1]
     // The UHS as a unit: its organisation, service and strength, counted instead of its staff.
-    await ben.locator("#uhs-details-dialog").getByLabel("Organisation", { exact: true }).fill("DRK Musterstadt");
-    await ben.locator("#uhs-details-dialog").getByLabel("Dienst", { exact: true }).selectOption("medical");
-    await ben.locator("#uhs-details-dialog").getByLabel("Führer", { exact: true }).fill("0");
-    await ben.locator("#uhs-details-dialog").getByLabel("Unterführer", { exact: true }).fill("1");
-    await ben.locator("#uhs-details-dialog").getByLabel("Mannschaft", { exact: true }).fill("3");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Organisation", { exact: true }).fill("DRK Musterstadt");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Dienst", { exact: true }).selectOption("medical");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Führer", { exact: true }).fill("0");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Unterführer", { exact: true }).fill("1");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Mannschaft", { exact: true }).fill("3");
     // [itest->dsn~uhs-capacity-by-category~2]
     // UHS-13: places kept per triage category, within the capacity; the rest for any.
-    const uhsDialog = ben.locator("#uhs-details-dialog");
+    const uhsDialog = ben.locator("#aid-station-details-dialog");
     await uhsDialog.getByLabel("SK I", { exact: true }).fill("1");
     await uhsDialog.getByLabel("SK II", { exact: true }).fill("1");
     await uhsDialog.getByLabel("SK III", { exact: true }).fill("9");
@@ -1684,10 +1684,10 @@ test("ORDO in the browser", async ({ browser }) => {
     await notation(true);
     await expect(total, "five numbers").toHaveText("3 Einsatzmittel · Stärke 0/0/2/4/6 · ohne Stärkemeldung: 1");
     await uhsCard.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
-    await expect(ben.locator("#uhs-details-dialog").getByLabel("Zugführer", { exact: true }), "the forms name the detailed parts").toHaveValue("0");
-    await ben.locator("#uhs-details-dialog").getByLabel("Führer von Verbänden", { exact: true }).fill("1");
-    await ben.locator("#uhs-details-dialog").getByLabel("Ärzte", { exact: true }).fill("1");
-    await ben.locator("#uhs-details-dialog").getByRole("button", { name: "Speichern" }).click();
+    await expect(ben.locator("#aid-station-details-dialog").getByLabel("Zugführer", { exact: true }), "the forms name the detailed parts").toHaveValue("0");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Führer von Verbänden", { exact: true }).fill("1");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Ärzte", { exact: true }).fill("1");
+    await ben.locator("#aid-station-details-dialog").getByRole("button", { name: "Speichern" }).click();
     await expect(total, "with the special functions after it").toHaveText("3 Einsatzmittel · Stärke 1/0/2/4/7 (davon 1 × Ärzte) · ohne Stärkemeldung: 1");
     await ben.keyboard.press("Escape");
     await ben.locator("#add-unit-open").click();
@@ -1716,9 +1716,9 @@ test("ORDO in the browser", async ({ browser }) => {
     await dora.keyboard.press("Escape");
     await uhsCard.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
     // The same account on the staff list: the helper registered on the other device.
-    await ben.locator("#uhs-details-dialog").getByLabel("Name", { exact: true }).fill("max@localhost");
-    await ben.locator("#uhs-details-dialog").getByRole("button", { name: "Zum Personal hinzufügen" }).click();
-    await expect(uhsCard.locator(".uhs-card__staff"), "this device does not know of the other booking").toHaveText("Personal: 3 Personen");
+    await ben.locator("#aid-station-details-dialog").getByLabel("Name", { exact: true }).fill("max@localhost");
+    await ben.locator("#aid-station-details-dialog").getByRole("button", { name: "Zum Personal hinzufügen" }).click();
+    await expect(uhsCard.locator(".aid-station-card__staff"), "this device does not know of the other booking").toHaveText("Personal: 3 Personen");
     await ben.keyboard.press("Escape");
     await server.start();
     await expect.poll(() => status(dora), { message: "both send their changes", timeout: 20_000 }).toContain("Alles gesendet");
@@ -1739,7 +1739,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.locator("#crew-dialog").getByRole("button", { name: "Hierher umsetzen: max@localhost zu RTW 83/1" }).click();
     await expect(ben.locator(".strength-on-scene__several"), "booked once again").toHaveCount(0);
     await expect(total).toHaveText("3 Einsatzmittel · Stärke 1/2/4/7 · ohne Stärkemeldung: 1");
-    await expect(uhsCard.locator(".uhs-card__staff")).toHaveText("Personal: 2 Personen");
+    await expect(uhsCard.locator(".aid-station-card__staff")).toHaveText("Personal: 2 Personen");
     await expect(ben.locator("#crew-dialog .crew-list li"), "on the crew once").toHaveCount(2);
     await ben.keyboard.press("Escape");
     await audit(ben, "Resources workspace");
@@ -1972,11 +1972,11 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await positionStep("Sanitätseinsatzleitung SanEL", "UHS zuordnen");
-    await ben.locator("#assign-uhs").selectOption({ label: "UHS Eingang" });
+    await ben.locator("#assign-aid-station").selectOption({ label: "UHS Eingang" });
     await dialog.getByRole("button", { name: "UHS zuordnen", exact: true }).click();
     await expect(dialog).toBeHidden();
     // The UHS stands under its position as a chip, its kind in words for screen readers.
-    await expect(sanel.locator(":scope > .position__below > .position__members > .position--member[data-member='uhs']")).toHaveText("UHS Eingang · UHS");
+    await expect(sanel.locator(":scope > .position__below > .position__members > .position--member[data-member='aid_station']")).toHaveText("UHS Eingang · UHS");
     // [itest->dsn~org-chart~5]
     // CMD-3, ADR-0106: where the card has room, the tree runs from left to right: the
     // positions under one one below another, to its right; a further top stands below.
@@ -2298,8 +2298,8 @@ test("ORDO in the browser", async ({ browser }) => {
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Einsatzmittel");
     await ben.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
-    await expect(ben.locator("#uhs-details-dialog .uhs-on-map")).toHaveText("Auf der Lagekarte: noch nicht gesetzt");
-    await ben.locator("#uhs-details-dialog").getByRole("link", { name: "Auf der Karte setzen: UHS Eingang" }).click();
+    await expect(ben.locator("#aid-station-details-dialog .aid-station-on-map")).toHaveText("Auf der Lagekarte: noch nicht gesetzt");
+    await ben.locator("#aid-station-details-dialog").getByRole("link", { name: "Auf der Karte setzen: UHS Eingang" }).click();
     await expect(ben.locator("#map-editor-title"), "the editor opens, ready to place it").toHaveText("Lagekarte bearbeiten");
     await expect(tool("Symbol setzen")).toHaveAttribute("aria-pressed", "true");
     await expect(ben.locator("#place-reference")).toHaveValue(/.+/);
@@ -2309,7 +2309,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(objects.filter({ hasText: "UHS Eingang · UHS" }), "the UHS is on the map").toHaveCount(1);
     await ben.goBack();
     await ben.getByRole("button", { name: "Ort und Personal von UHS Eingang" }).click();
-    await expect(ben.locator("#uhs-details-dialog .uhs-on-map"), "the panel shows where it is").toHaveText(/^Auf der Lagekarte: 48\.\d{5}, 10\.\d{5}$/);
+    await expect(ben.locator("#aid-station-details-dialog .aid-station-on-map"), "the panel shows where it is").toHaveText(/^Auf der Lagekarte: 48\.\d{5}, 10\.\d{5}$/);
     await ben.goForward();
     await expect(ben.locator("#map-editor-title")).toHaveText("Lagekarte bearbeiten");
     await openWorkspace(ben, "Führung");
@@ -2334,7 +2334,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await gateRow.getByRole("button", { name: "Schließen: UHS Eingang" }).click();
     // [itest->dsn~command-lage~1]
     // ADR-0099: "Zeigen" in the list of units centres the map on the UHS and opens its card.
-    const lageUnits = ben.locator(".lage-units");
+    const lageUnits = ben.locator(".situation-units");
     if (!(await lageUnits.isVisible())) await pageTab(ben, "Einsatzmittel");
     await lageUnits.locator(".unit-glance__item", { hasText: "UHS Eingang" }).getByRole("button", { name: "UHS Eingang auf der Karte zeigen" }).click();
     const shownCard = ben.locator(".situation__card .object-card");
@@ -2566,7 +2566,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await medic.context().close();
 
     await openView(ben, "Lage");
-    const eingangPlaces = ben.locator(".lage-places .places__unit", { hasText: "UHS Eingang" });
+    const eingangPlaces = ben.locator(".situation-places .places__unit", { hasText: "UHS Eingang" });
     await expect(eingangPlaces.locator(".places__box--taken"), "command sees the place free again").toHaveCount(0);
     await expect(eingangPlaces.locator(".places__more"), "and the discharged patient, as a number").toContainText("1 entlassen");
     expect(Buffer.concat(benFrames.received).includes("DE-0044"), "but not who left").toBe(false);
@@ -2708,7 +2708,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await ben.keyboard.press("Tab");
     await expect(taskLink).toBeFocused();
     await expect(peek, "with the keyboard on the link too").toBeVisible();
-    await shot(ben, "lage-task-preview", false);
+    await shot(ben, "situation-task-preview", false);
     await taskLink.click();
     await expect(report, "Disposition opens at the Auftrag").toBeFocused();
     if (placed) {
@@ -2775,13 +2775,13 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~crew-patients~1]
     // ADR-0093: the crew registers in its own workspace, not the UHS's.
     await expect.poll(() => title(medic), { message: "the registration opens in the crew's workspace" }).toContain("Sanität – Besatzung");
-    await expect(medic.locator(".uhs-chooser, #working-uhs"), "no UHS to choose").toHaveCount(0);
+    await expect(medic.locator(".aid-station-chooser, #working-aid-station"), "no UHS to choose").toHaveCount(0);
     await expect(medic.locator(".register-case"), "the registration names the Auftrag").toContainText("Aus dem Auftrag „Bühne Nord, links“ für SanTrp 1");
     await expect(medic.locator("#tag")).toBeFocused();
     // [itest->dsn~patient-holder~1]
     // EPCR-16 (ADR-0087): the crew registers the patient with its own unit.
-    await expect(medic.locator("#uhs"), "the crew's unit is chosen").toHaveValue("unit:SanTrp 1");
-    await expect(medic.locator("#uhs option[value^='unit:']"), "only its own units are offered").toHaveCount(await medic.locator("#uhs option").count() - 1);
+    await expect(medic.locator("#aid_station"), "the crew's unit is chosen").toHaveValue("unit:SanTrp 1");
+    await expect(medic.locator("#aid_station option[value^='unit:']"), "only its own units are offered").toHaveCount(await medic.locator("#aid_station option").count() - 1);
     await register(medic, "DE-0077", 1);
     await expect(medic.locator(".patient-card[data-tag='DE-0077']"), "held by the unit").toContainText("SanTrp 1");
     await expect(medic.locator(".patient-card"), "least knowledge: only what the unit holds").toHaveCount(1);
@@ -2883,12 +2883,12 @@ test("ORDO in the browser", async ({ browser }) => {
     await openView(medic, "Patienten");
     await patientsPart(medic, "staff");
     const offPanel = medic.locator("[aria-labelledby=staff-requests-title]");
-    await medic.locator("#working-uhs").selectOption({ label: "Alle UHS" });
+    await medic.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
     const off = offPanel.getByRole("button", { name: "Arzt/Ärztin anfordern" });
     await expect(off, "shown, but off without a UHS").toBeDisabled();
     await expect(off, "and greyed out, not by colour alone").toHaveCSS("border-top-style", "dashed");
     await expect(offPanel.locator(".hint"), "and says what to choose").toContainText("Meine UHS");
-    await medic.locator("#working-uhs").selectOption({ label: "UHS Bühne Nord" });
+    await medic.locator("#working-aid-station").selectOption({ label: "UHS Bühne Nord" });
     await expect(off, "off for someone not on its staff list, also where she may document").toBeDisabled();
     await expect(offPanel.locator(".hint"), "and says why").toContainText("Personalliste von UHS Bühne Nord");
     // Anna, on the staff list of UHS Eingang, asks for a paramedic …
@@ -2897,7 +2897,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await openIncident(asker, INCIDENT);
     await openWorkspace(asker, "UHS");
     await openView(asker, "Patienten");
-    await asker.locator("#working-uhs").selectOption({ label: "UHS Eingang" });
+    await asker.locator("#working-aid-station").selectOption({ label: "UHS Eingang" });
     await patientsPart(asker, "staff");
     const panel = asker.locator("[aria-labelledby=staff-requests-title]");
     await panel.getByRole("button", { name: "Notfallsanitäter/in anfordern" }).click();
@@ -2929,8 +2929,8 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(sent, "the command sees it done").toHaveCount(0);
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Einsatzmittel"); // the next step checks that units disappear when locked
-    const uhs = ben.locator(".uhs-card[data-uhs]", { hasText: "UHS Eingang" });
-    await expect(uhs.locator(".uhs-card__staff"), "on the UHS's staff list").toHaveText("Personal: 2 Personen");
+    const aidStation = ben.locator(".aid-station-card[data-aid-station]", { hasText: "UHS Eingang" });
+    await expect(aidStation.locator(".aid-station-card__staff"), "on the UHS's staff list").toHaveText("Personal: 2 Personen");
   });
 
   // [itest->dsn~access-timeout~1]

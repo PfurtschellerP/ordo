@@ -17,7 +17,7 @@
     { "id": "civil-protection-vehicle", "label": "Fahrzeug Katastrophenschutz", "spec": { "grundzeichen": "kraftfahrzeug-landgebunden", "organisation": "gefahrenabwehr" }, "group": "units" },
     { "id": "thw-vehicle", "label": "Fahrzeug THW", "spec": { "grundzeichen": "kraftfahrzeug-landgebunden", "organisation": "thw" }, "group": "units" },
     { "id": "police-vehicle", "label": "Fahrzeug Polizei", "spec": { "grundzeichen": "kraftfahrzeug-landgebunden", "organisation": "polizei" }, "group": "units" },
-    { "id": "uhs", "label": "Unfallhilfsstelle", "group": "places" },
+    { "id": "aid-station", "label": "Unfallhilfsstelle", "group": "places" },
     { "id": "treatment-area", "label": "Behandlungsplatz", "spec": { "grundzeichen": "ortsfeste-stelle", "organisation": "hilfsorganisation", "fachaufgabe": "aerztliche-versorgung" }, "group": "places" },
     { "id": "collection-point", "label": "Patientenablage", "group": "places" },
     { "id": "incident-command", "label": "Einsatzleitung", "spec": { "grundzeichen": "taktische-formation", "organisation": "fuehrung", "fachaufgabe": "fuehrung", "text": "EL" }, "group": "command" },
@@ -56,7 +56,7 @@
     "by_type": { "RTW": "rtw", "KTW": "ktw", "ITW": "itw", "NEF": "nef", "RTH": "rth", "ELW": "elw", "HLF": "hlf", "LF": "lf", "DLK": "dlk" },
     "by_service": { "rescue": "rescue-vehicle", "medical": "medical-unit", "fire": "fire-vehicle", "civil-protection": "civil-protection-vehicle", "civil-defence": "civil-protection-vehicle", "thw": "thw-vehicle", "police": "police-vehicle" }
   },
-  "uhs": { "uhs": "uhs", "treatmentArea": "treatment-area", "collectionPoint": "collection-point" },
+  "aid_station": { "aidStation": "aid-station", "treatmentArea": "treatment-area", "collectionPoint": "collection-point" },
   "positions": {
     "incident-command": "incident-command",
     "medical-command": "medical-command",

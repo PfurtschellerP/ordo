@@ -53,7 +53,7 @@ pub struct Package {
 /// how many there are, its items and the form that adds one. The shared module names no
 /// package; the list asks the registry.
 pub struct ResourceKind {
-    /// Stable key, e.g. `uhs`.
+    /// Stable key, e.g. `aid_station`.
     pub key: &'static str,
     /// Its word, for the filter and the choice of the kind, e.g. "UHS".
     pub label: crate::shell::nav::Label,

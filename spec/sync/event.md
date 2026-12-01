@@ -38,9 +38,9 @@ and forward the body bytes exactly as received. This way:
 | `sv` | Schema version of the event type's payload. |
 | `hlc` | Hybrid logical clock timestamp (§3). |
 | `inc` | Incident the event belongs to (`ULID@server`; the server is where the incident was created). |
-| `mod` | Module that defines the event type (e.g. `med.uhs`). |
+| `mod` | Module that defines the event type (e.g. `med.stations`). |
 | `comp` | Compartment the event belongs to (e.g. `incident`, `med.clinical`). |
-| `type` | Event type, namespaced (e.g. `uhs.patientAdmitted`). |
+| `type` | Event type, namespaced (e.g. `aidStation.patientAdmitted`). |
 | `author` | User and device that created the event. |
 | `origin` | Server on which the event was created. |
 | `payload` | The module-specific content, either plain or sealed (§5). |
@@ -59,7 +59,7 @@ not depend on it, because signatures and hashes are computed over the bytes as s
 | Key ID | `name@server` | `device-01JC7…@ordo.drk-musterstadt.de` |
 | Event ID, device ID | ULID, 16 bytes binary | — |
 | Compartment, module | dotted lower-case | `med.clinical` |
-| Event type | dotted, ≥ 2 segments, camelCase | `uhs.patientAdmitted` |
+| Event type | dotted, ≥ 2 segments, camelCase | `aidStation.patientAdmitted` |
 
 ULIDs in text form use canonical upper-case Crockford base32 (26 characters).
 Qualifying identifiers with their server makes them globally unique, which is required

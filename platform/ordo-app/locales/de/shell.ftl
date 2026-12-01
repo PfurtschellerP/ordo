@@ -40,7 +40,7 @@ device-name-label = Name dieses Geräts
 device-name-hint = So erscheint das Gerät in der Geräteliste, z. B. „Tablet UHS Nord“.
 device-revoked = Gerät …{ $short } gesperrt
 retagged = Patient { $old }: neue Kartennummer { $new }
-uhs-created = { $name } angelegt
+aid-station-created = { $name } angelegt
 unit-added = Einsatzmittel { $unit } hinzugefügt
 launcher = Arbeitsbereich wechseln
 views = Ansichten
@@ -137,8 +137,8 @@ handed-over = Patient { $tag } an { $to } übergeben, Übernahme offen
 handed-over-quick = Schnellübergabe für Patient { $tag } gestartet
 handed-outside = Patient { $tag } außerhalb von ORDO übergeben an { $receiver }
 taken = Patient { $tag } übernommen von { $by }
-uhs-closed = { $name } aufgelöst
-uhs-updated = { $name } gespeichert
+aid-station-closed = { $name } aufgelöst
+aid-station-updated = { $name } gespeichert
 
 ## What needs the command's attention (TASK-3): the bell in the header.
 attention = Hinweise
@@ -242,7 +242,7 @@ triage-uninjured = Betroffene
 category-place = { $category } – Platz { $n }
 
 ## Log lines with values of ORDO's types
-patient-registered = Patient { $tag } registriert: { $category }, { $uhs }
+patient-registered = Patient { $tag } registriert: { $category }, { $aid_station }
 patient-retriaged = Patient { $tag } nachgesichtet: { $category }
 unit-status-set = { $unit }: Status { $status }
 # A unit status with its code, e.g. "3 – Einsatz übernommen".

@@ -74,7 +74,7 @@ fn request_line(r: &TransportRequested) -> String {
 fn summary(core: Handle, t: &Transport) -> String {
     text::transport_summary(
         label(&CATALOGUE.types, &t.request.transport_type),
-        core::uhs_name(core, &t.request.uhs),
+        core::aid_station_name(core, &t.request.aid_station),
         core::moment(t.requested_at().wall_ms),
     )
 }
@@ -185,10 +185,11 @@ pub fn TransportsTile(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
 pub(crate) fn TransportDetails(
     core: Handle,
     transport: Transport,
-    show_uhs: bool,
+    show_aid_station: bool,
 ) -> impl IntoView {
     let t = transport;
-    let uhs = show_uhs.then(|| core::uhs_name(core, &t.request.uhs));
+    let aid_station =
+        show_aid_station.then(|| core::aid_station_name(core, &t.request.aid_station));
     let state = state_label(&t);
     view! {
         <p class="transport-card__status">
@@ -200,7 +201,7 @@ pub(crate) fn TransportDetails(
         {t.request.planned.map(|ms| view! {
             <p class="transport-card__planned"><strong>{text::planned_for(core::date_time(ms))}</strong></p>
         })}
-        <p>{uhs.map(|u| format!("{u} · "))}{request_line(&t.request)}</p>
+        <p>{aid_station.map(|u| format!("{u} · "))}{request_line(&t.request)}</p>
         <History entries=crate::shell::profile::naming({
             let history = t.history.clone();
             move || history
@@ -239,7 +240,7 @@ pub fn unit_transports(core: Handle) -> std::collections::BTreeMap<String, Strin
     open.into_iter()
         .filter_map(|t| {
             let line = text::transport_of_unit(
-                core::uhs_name(core, &t.request.uhs),
+                core::aid_station_name(core, &t.request.aid_station),
                 t.destination.as_deref().unwrap_or(text::destination_open()),
             );
             Some((t.unit.clone()?, line))
@@ -398,12 +399,12 @@ pub fn TransportSection(core: Handle, revision: RwSignal<u64>, tag: String) -> i
         let tag = tag.clone();
         Memo::new(move |_| {
             revision.track();
-            let uhs = core.with_value(|c| {
+            let aid_station = core.with_value(|c| {
                 PatientRegister::from_events(&c.events(med::COMPARTMENT))
                     .patient(&tag)
-                    .map(|p| p.uhs.clone())
+                    .map(|p| p.aid_station.clone())
             });
-            (uhs, patient_transports(core, &tag))
+            (aid_station, patient_transports(core, &tag))
         })
     };
     let transport_type = RwSignal::new(String::new());
@@ -415,12 +416,12 @@ pub fn TransportSection(core: Handle, revision: RwSignal<u64>, tag: String) -> i
         let tag = tag.clone();
         move |ev: leptos::ev::SubmitEvent| {
             ev.prevent_default();
-            let Some(uhs) = state.get_untracked().0 else {
+            let Some(aid_station) = state.get_untracked().0 else {
                 return;
             };
             let request = TransportRequested {
                 request: String::new(),
-                uhs,
+                aid_station,
                 transport_type: transport_type.get_untracked(),
                 priority: priority.get_untracked(),
                 needs: needs.with_untracked(|s| in_profile_order(&CATALOGUE.needs, s)),
@@ -472,7 +473,7 @@ pub fn TransportSection(core: Handle, revision: RwSignal<u64>, tag: String) -> i
                                 let open = t.status.is_open();
                                 view! {
                                     <li class="transport-card" data-request=t.request.request.clone()>
-                                        <TransportDetails core transport=t.clone() show_uhs=false />
+                                        <TransportDetails core transport=t.clone() show_aid_station=false />
                                         {open.then(|| view! { <StepButtons core revision transport=t.clone() /> })}
                                     </li>
                                 }
@@ -482,7 +483,7 @@ pub fn TransportSection(core: Handle, revision: RwSignal<u64>, tag: String) -> i
                 }
                 .into_any()
             }}
-            <Show when=move || state.with(|(uhs, t)| uhs.is_some() && !t.iter().any(|t| t.status.is_open()))>
+            <Show when=move || state.with(|(aid_station, t)| aid_station.is_some() && !t.iter().any(|t| t.status.is_open()))>
                 <form class="form transport-request" novalidate on:submit=submit.clone()>
                     <RadioChips legend=text::transport_type() name="transport-type" options=choices(&CATALOGUE.types) value=transport_type />
                     <RadioChips legend=text::transport_priority_of_request() name="transport-priority" options=choices(&CATALOGUE.priorities) value=priority />
@@ -612,7 +613,7 @@ fn RequestList(
                                 view! {
                                     <li class="transport-card" data-request=t.request.request.clone()>
                                         <h3>{summary(core, &t)}</h3>
-                                        <TransportDetails core transport=t.clone() show_uhs=true />
+                                        <TransportDetails core transport=t.clone() show_aid_station=true />
                                         {destination}
                                         <StepButtons core revision transport=t.clone() first=first />
                                     </li>

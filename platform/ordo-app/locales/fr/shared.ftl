@@ -22,8 +22,8 @@ tab-resources = Moyens
 tab-hospitals = Hôpitaux
 tab-free-units = Moyens de transport libres
 tab-free-units-short = Moyens libres
-uhs-title = Postes médicaux avancés
-uhs-choose = Choisir le PMA
+aid-station-title = Postes médicaux avancés
+aid-station-choose = Choisir le PMA
 units-title = Moyens
 units-empty = Pas encore de moyens.
 unit-call-sign = Indicatif
@@ -196,7 +196,7 @@ card-open-task = Ouvrir la mission
 card-current-task = Mission
 card-edit = Modifier
 card-patients = Patients par catégorie de tri
-card-open-uhs = Ouvrir le PMA
+card-open-aid-station = Ouvrir le PMA
 qualifications-short = Qualifications
 # "Anna Schmidt removed."
 removed = { $what } retiré.
@@ -240,10 +240,10 @@ position-close = Dissoudre
 no-position = non rattaché
 leader-label = Direction
 leader-set = Attribuer ou transmettre la direction
-uhs-assign = Rattacher un PMA
+aid-station-assign = Rattacher un PMA
 leader = { leader-label } : { $name }
 # What a member of a position is, under its name in the org chart.
-member-uhs = PMA
+member-aid-station = PMA
 # Shown, never enforced (ADR-0031).
 span-of-control = { $n } subordonnés directs : plus de 5, attention à l'étendue du contrôle.
 position-close-label = Dissoudre { $title }
@@ -517,7 +517,7 @@ countdown-now = maintenant
 countdown-left = encore { $minutes }:{ $seconds } min
 # "Handover: Dr M. → Dr K."
 handover-from-to = Transmission : { $from } → { $to }
-map-kind-uhs = PMA
+map-kind-aid-station = PMA
 map-kind-drawing = Dessin
 map-saved-size = Fond de carte enregistré sur cet appareil ({ $megabytes } Mo), utilisable sans réseau.
 # "With units: 2 (SK I 1 · SK II 1)"
@@ -563,7 +563,7 @@ diet-count = { $n } × { $diet }
 helper-edit-of = { $edit } : { $name }
 
 ## Führung – Lage (ADR-0099): the map beside the units and the treatment places.
-lage = Situation
+situation = Situation
 # The groups the command sees its units in (UNIT-10); the profile gives each status its group.
 group-available = Disponible
 group-task = En mission
@@ -575,7 +575,7 @@ filter-all = Tous
 units-filter = Type
 units-only-available = Disponibles seulement
 units-glance-empty = Aucun moyen ne correspond au choix.
-open-lage = Vers la situation
+open-situation = Vers la situation
 # "4 von 14 einsatzbereit", the first number large.
 units-available-of = sur { $total } disponibles
 col-type = Type
@@ -586,11 +586,11 @@ col-all = total
 position-new = Fonction
 leader-set-label = Désigner la direction : { $title }
 position-sub-label = Ajouter une sous-fonction : { $title }
-uhs-assign-label = Rattacher un PMA : { $title }
+aid-station-assign-label = Rattacher un PMA : { $title }
 ## A position's actions, all behind its "⋯" (ADR-0106).
 position-action-lead = Désigner le responsable
 position-action-sub = Ajouter une sous-fonction
-position-action-uhs = Rattacher un PMA
+position-action-aid-station = Rattacher un PMA
 position-action-map-set = Placer sur la carte
 position-action-map-change = Déplacer sur la carte
 position-more-label = Actions : { $title }

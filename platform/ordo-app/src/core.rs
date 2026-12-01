@@ -14,8 +14,8 @@ use ordo_core::{DeviceId, IncidentId, KeyId, ServerName, Ulid, UserId};
 use ordo_crypto::EventSigner;
 use ordo_crypto::ed25519_dalek::SigningKey;
 use ordo_med_patients::{
-    self as patients, Registered, Retriaged, UhsCreated, UhsKind, hospitals, orders, record,
-    transport,
+    self as patients, AidStationCreated, AidStationKind, Registered, Retriaged, hospitals, orders,
+    record, transport,
 };
 use ordo_sync::incidents::{self, IncidentState, Planned, Registry, RoleChange, StateChanged};
 use ordo_sync::message::{
@@ -717,7 +717,7 @@ pub fn register(
     let payload = Registered {
         tag: tag.to_owned(),
         category,
-        uhs: holder.uhs().unwrap_or_default().to_owned(),
+        aid_station: holder.aid_station().unwrap_or_default().to_owned(),
         algorithm: triage_algorithm(),
         unit: holder.unit().map(str::to_owned),
         task: case.map(|(task, _)| task.to_owned()),
@@ -832,18 +832,18 @@ pub fn retriage(
 }
 
 /// Sets up an on-site care unit (UHS-1).
-pub fn create_uhs(
+pub fn create_aid_station(
     core: Handle,
     revision: RwSignal<u64>,
     name: &str,
     capacity: u32,
 ) -> Result<(), String> {
     let id = new_ulid().ok_or(crate::text::no_random())?;
-    let uhs = format!("uhs-{id}");
-    let payload = UhsCreated {
-        id: uhs.clone(),
+    let aid_station = format!("aid-station-{id}");
+    let payload = AidStationCreated {
+        id: aid_station.clone(),
         name: name.to_owned(),
-        kind: UhsKind::Uhs,
+        kind: AidStationKind::AidStation,
         capacity,
     }
     .encode()
@@ -851,12 +851,12 @@ pub fn create_uhs(
     record(
         core,
         revision,
-        patients::kinds::UHS_CREATED,
+        patients::kinds::AID_STATION_CREATED,
         &payload,
-        text::uhs_created(name),
+        text::aid_station_created(name),
     )?;
     // One numbered treatment place per patient it can take; changeable later.
-    set_places(core, revision, &uhs, capacity)
+    set_places(core, revision, &aid_station, capacity)
 }
 
 // [impl->dsn~treatment-places~3]
@@ -865,12 +865,12 @@ pub fn create_uhs(
 pub fn set_places(
     core: Handle,
     revision: RwSignal<u64>,
-    uhs: &str,
+    aid_station: &str,
     count: u32,
 ) -> Result<(), String> {
     let existing = core
-        .with_value(|c| patients::places(&c.events(patients::UHS_COMPARTMENT)))
-        .remove(uhs)
+        .with_value(|c| patients::places(&c.events(patients::AID_STATION_COMPARTMENT)))
+        .remove(aid_station)
         .unwrap_or_default();
     let places = (1..=count)
         .map(|i| {
@@ -887,7 +887,7 @@ pub fn set_places(
         })
         .collect();
     let payload = patients::PlacesSet {
-        uhs: uhs.to_owned(),
+        aid_station: aid_station.to_owned(),
         places,
     }
     .encode()
@@ -895,7 +895,7 @@ pub fn set_places(
     record(
         core,
         revision,
-        patients::kinds::UHS_PLACES,
+        patients::kinds::AID_STATION_PLACES,
         &payload,
         text::places_set(count),
     )
@@ -908,13 +908,13 @@ pub fn set_places(
 pub fn set_category_places(
     core: Handle,
     revision: RwSignal<u64>,
-    uhs: &str,
+    aid_station: &str,
     capacities: &std::collections::BTreeMap<ordo_contracts::TriageCategory, u32>,
     total: u32,
 ) -> Result<(), String> {
     let existing = core
-        .with_value(|c| patients::places(&c.events(patients::UHS_COMPARTMENT)))
-        .remove(uhs)
+        .with_value(|c| patients::places(&c.events(patients::AID_STATION_COMPARTMENT)))
+        .remove(aid_station)
         .unwrap_or_default();
     let places = patients::places_by_category(
         capacities,
@@ -928,7 +928,7 @@ pub fn set_category_places(
     }
     let count = u32::try_from(places.len()).unwrap_or(u32::MAX);
     let payload = patients::PlacesSet {
-        uhs: uhs.to_owned(),
+        aid_station: aid_station.to_owned(),
         places,
     }
     .encode()
@@ -936,7 +936,7 @@ pub fn set_category_places(
     record(
         core,
         revision,
-        patients::kinds::UHS_PLACES,
+        patients::kinds::AID_STATION_PLACES,
         &payload,
         text::places_set(count),
     )
@@ -1149,35 +1149,35 @@ pub fn update_task(
 
 // [impl->dsn~uhs-details~4]
 /// Changes the location, capacity or staff of an on-site care unit (UHS-1).
-pub fn update_uhs(
+pub fn update_aid_station(
     core: Handle,
     revision: RwSignal<u64>,
-    update: &patients::UhsUpdated,
+    update: &patients::AidStationUpdated,
 ) -> Result<(), String> {
     let payload = update.encode().map_err(|e| e.to_string())?;
-    let name = uhs_name(core, &update.id);
+    let name = aid_station_name(core, &update.id);
     record(
         core,
         revision,
-        patients::kinds::UHS_UPDATED,
+        patients::kinds::AID_STATION_UPDATED,
         &payload,
-        text::uhs_updated(&name),
+        text::aid_station_updated(&name),
     )
 }
 
 // [impl->dsn~uhs-closing~1]
 /// Closes a UHS (UHS-17); the app offers it only while the UHS holds no patients.
-pub fn close_uhs(core: Handle, revision: RwSignal<u64>, id: &str) -> Result<(), String> {
-    let payload = patients::UhsClosed { id: id.to_owned() }
+pub fn close_aid_station(core: Handle, revision: RwSignal<u64>, id: &str) -> Result<(), String> {
+    let payload = patients::AidStationClosed { id: id.to_owned() }
         .encode()
         .map_err(|e| e.to_string())?;
-    let name = uhs_name(core, id);
+    let name = aid_station_name(core, id);
     record(
         core,
         revision,
-        patients::kinds::UHS_CLOSED,
+        patients::kinds::AID_STATION_CLOSED,
         &payload,
-        text::uhs_closed(&name),
+        text::aid_station_closed(&name),
     )
 }
 
@@ -1705,14 +1705,14 @@ pub fn restore_photo(
 }
 
 /// Display name of a UHS by ID (the ID if unknown).
-pub fn uhs_name(core: Handle, id: &str) -> String {
+pub fn aid_station_name(core: Handle, id: &str) -> String {
     // The counts of the patients with units' crews (ADR-0087).
     if id.is_empty() {
         return text::with_units_label().to_owned();
     }
     core.with_value(|c| {
-        let events = c.events(patients::UHS_COMPARTMENT);
-        patients::uhs_list(&events)
+        let events = c.events(patients::AID_STATION_COMPARTMENT);
+        patients::aid_station_list(&events)
             .into_iter()
             .find(|u| u.id == id)
             .map_or_else(|| id.to_owned(), |u| u.name)
@@ -1722,7 +1722,7 @@ pub fn uhs_name(core: Handle, id: &str) -> String {
 /// A patient's holder as people call it: the UHS's name, or the unit's call sign.
 pub fn holder_name(core: Handle, holder: &patients::Holder) -> String {
     match holder {
-        patients::Holder::Uhs(id) => uhs_name(core, id),
+        patients::Holder::AidStation(id) => aid_station_name(core, id),
         patients::Holder::Unit(unit) => unit.clone(),
     }
 }
@@ -1812,7 +1812,7 @@ pub mod permission {
     /// Medical orders (ORDER-3).
     pub const GIVE_ORDERS: &str = "give_orders";
     /// Work at every UHS (ADR-0056).
-    pub const ALL_UHS: &str = ordo_med_patients::staff::ALL_UHS;
+    pub const ALL_AID_STATIONS: &str = ordo_med_patients::staff::ALL_AID_STATIONS;
     /// The map region and the situation map's objects (ADR-0062).
     pub const MANAGE_MAP: &str = "manage_map";
     /// Blocking the incident's devices (ORG-12).

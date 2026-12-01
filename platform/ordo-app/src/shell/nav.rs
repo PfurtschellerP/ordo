@@ -72,7 +72,7 @@ pub(crate) const fn tab(key: &'static str, label: Label, from: u8) -> PageTab {
 
 /// A workspace: the environment of one role.
 pub struct Workspace {
-    /// Stable ID, e.g. `med.uhs`.
+    /// Stable ID, e.g. `med.aid_station`.
     pub id: &'static str,
     /// Service package, shown as group in the launcher.
     pub package: Label,
@@ -147,7 +147,7 @@ pub fn packages() -> Vec<(&'static str, Vec<&'static Workspace>)> {
 }
 
 /// Where the user is: workspace, view and optionally one record (e.g. a patient). It is
-/// the URL path (`/med.uhs/patients/DE-0042`), handled by `leptos_router`, so the
+/// the URL path (`/med.aid_station/patients/DE-0042`), handled by `leptos_router`, so the
 /// browser's and the phone's back button work and a view can be reopened after a reload.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Route {
@@ -270,8 +270,8 @@ mod tests {
 
     #[test]
     fn routes_survive_the_url_path() {
-        let route = Route::record("med.uhs", "patients", "DE 0042/ä");
-        assert_eq!(route.to_path(), "/med.uhs/patients/DE%200042%2F%C3%A4");
+        let route = Route::record("med.stations", "patients", "DE 0042/ä");
+        assert_eq!(route.to_path(), "/med.stations/patients/DE%200042%2F%C3%A4");
         assert_eq!(Route::from_path(&route.to_path()), Some(route));
         let view = Route::view("command.prepare", "units");
         assert_eq!(Route::from_path(&view.to_path()), Some(view));
@@ -292,7 +292,7 @@ mod tests {
     fn other_paths_are_not_routes() {
         assert_eq!(Route::from_path(""), None);
         assert_eq!(Route::from_path("/"), None);
-        assert_eq!(Route::from_path("/med.uhs"), None);
+        assert_eq!(Route::from_path("/med.stations"), None);
         assert_eq!(Route::from_path("/a/b/c/d"), None);
         assert_eq!(Route::from_path("/a/b/%FF"), None);
     }

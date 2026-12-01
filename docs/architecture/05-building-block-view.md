@@ -122,15 +122,15 @@ flowchart TB
 
 A module owns one functional area and declares:
 
-| Part | Example (`med.uhs`) |
+| Part | Example (`med.stations`) |
 |---|---|
-| **Events** in its own namespace | `uhs.created`, `uhs.patientAdmitted`, `uhs.patientDischarged` |
+| **Events** in its own namespace | `aidStation.created`, `aidStation.patientAdmitted`, `aidStation.patientDischarged` |
 | **Compartments** it writes to | `med.clinical` (patient-related), `med.ops` (staffing) |
 | **Projection** | UHS board: patients, status, waiting times |
 | **Permissions** | Which roles may emit which events |
 | **Profile catalogues** it reads | `triage-categories`, `discharge-outcomes` |
 | **Views** for the app | UHS board, admission dialog |
-| **Public types** others may reference | `UhsId`, `PatientId` |
+| **Public types** others may reference | `AidStationId`, `PatientId` |
 
 Modules are Rust crates implementing a common `Module` trait and are compiled in.
 Each organisation switches them on or off at runtime. Loading third-party modules at
@@ -299,7 +299,7 @@ A role says what a person may do, an assignment where
 ([ADR-0101](../adr/0101-access-by-role-and-assignment.md)). Packages' write guards report
 where a person works now (`WriteGuard::assignments`): the Med guard the units whose latest
 crew names them (`crew:<call sign>`) and the open UHS whose latest staff list does
-(`uhs:<ID>`). The hub adds these, marked `assigned:`, to the roles it gives the access
+(`aidStation:<ID>`). The hub adds these, marked `assigned:`, to the roles it gives the access
 policy for reading, writing and the incident permissions; the server's policy passes them to
 Cedar apart, as `context.assignments`, with `on_crew` and `on_staff`. Default policies:
 clinical data with a medical role and `on_crew` or `on_staff`, or as physician; `crew_work`
@@ -579,8 +579,7 @@ Tags: must, m57, m81, m84, m88
 #### Struktur (command structure and space)
 `dsn~command-and-space~3`
 
-*Vorbereitung – Struktur* (`command.prepare/map`; `command.prepare/structure` lands
-there too) holds the command structure with its forms, then the map editor, then the map
+*Vorbereitung – Struktur* (`command.prepare/map`) holds the command structure with its forms, then the map editor, then the map
 region ([ADR-0095](../adr/0095-command-and-space-on-one-page.md)). A grid of two columns
 where the page is at least 84rem wide (container query), the region below them; narrower,
 the three are tabs (*Führungsstruktur*, *Lagekarte*, *Kartengrundlage*, the last only for
@@ -1103,10 +1102,10 @@ A UHS's patients are written by its staff only (UHS-10,
 the packages' write guards after the role check; the Med guard keeps each UHS's staff
 lists and each patient's UHS over time and judges an event by the list valid at its
 clock. Clinical events need the author on the list; an empty list names nobody. Roles
-allowed at every UHS (`all_uhs`; DE: physicians) pass, and so do events about a patient
+allowed at every UHS (`all_aid_stations`; DE: physicians) pass, and so do events about a patient
 or a UHS the guard does not know yet. A move is judged by the UHS the patient leaves. A
-UHS's settings and staff list (`uhs.updated`, `uhs.placesSet`) need `edit_units`, the
-incident command; the Med policy does not let medical roles write the module `med.uhs`.
+UHS's settings and staff list (`aidStation.updated`, `aidStation.placesSet`) need `edit_units`, the
+incident command; the Med policy does not let medical roles write the module `med.stations`.
 
 The app offers nothing the guard would refuse: the patient record of a UHS the person may
 not write says so at the top, and its sections are in a disabled fieldset whose controls
@@ -1136,7 +1135,7 @@ without a chosen UHS ("Alle UHS"), or for someone not on its staff list, the but
 shown but off (greyed out, dashed border, a "not allowed" cursor) with a hint saying why.
 *Führung – Disposition* lists the open requests above the Aufträge; the command names the
 person (suggesting the incident's people), the app puts them on the UHS's staff list
-(`uhs.updated`, allowed to the command by [UHS staff](#uhs-staff)), gives them an Auftrag
+(`aidStation.updated`, allowed to the command by [UHS staff](#uhs-staff)), gives them an Auftrag
 "Zur UHS … als …" ([Tasks](#tasks)) and closes the request;
 "Zurücknehmen" closes it without anyone. Open requests ring the bell in the header
 ([Tasks](#tasks)), and the incident log names each step.
@@ -1158,7 +1157,7 @@ its name with the tent icon, its places, its staff count, and ✎ for its detail
 ([UHS details](#uhs-details)): location, capacity and staff, the staff added from the
 incident's people. The list's one "+" sets up a new UHS with name and capacity once "UHS"
 is chosen as the kind. This is the only place where a UHS is set up or changed ([ADR-0086](../adr/0086-the-incident-command-sets-up-the-uhs.md)). Assigning staff
-is `uhs.updated` with the whole list in the shared compartment. The command changes every
+is `aidStation.updated` with the whole list in the shared compartment. The command changes every
 UHS through its permission `edit_units` (see UHS staff), but it reads and writes no
 clinical data.
 
@@ -1200,7 +1199,7 @@ The strength notation follows the BBK recommendation "Taktische Zeichen im
 Bevölkerungsschutz" (2024, section 5.3) where the incident command chooses it on
 *Vorbereitung – Einsatz* (`incidents.detailsChanged` schema version 2, `strengthDetailed`).
 A strength keeps leaders of formations (*Führer von Verbänden*, `unit_leaders`, 0 if not
-given) apart from the other leaders; `units.added` schema version 3 and `uhs.updated`
+given) apart from the other leaders; `units.added` schema version 3 and `aidStation.updated`
 schema version 5 add them and the special functions of the people (`special`: count per ID
 from the profile's `[[special_function]]` in `units/catalogue.toml`, e.g. physicians,
 respirator wearers), which count as "davon", not on top. In the detailed notation the
@@ -1222,11 +1221,11 @@ Tags: should, m57
 
 The strength on scene also records where each person is assigned (`Assignments` in the
 module `units`): the crews of the units present, at the post `unit:<call sign>`, and, from
-the Med package, every UHS's staff list at `uhs:<ID>`. Names are matched as entered,
+the Med package, every UHS's staff list at `aidStation:<ID>`. Names are matched as entered,
 ignoring case and spaces around them; the helper register (roadmap item 9) will match
 people by record instead. Adding a person to a crew or a staff list first looks them up.
 If they are on other posts, the form says where and offers "Hierher umsetzen", which
-writes the other lists without them (`units.crewSet`, `uhs.updated`) and then adds them.
+writes the other lists without them (`units.crewSet`, `aidStation.updated`) and then adds them.
 Nothing is refused, because two devices can do it offline at the same time: when a person
 is on several posts anyway, *Einsatzmittel* marks the total strength with an asterisk and
 names them and their posts below it ("Mehrfach eingeteilt, eventuell doppelt gezählt").
@@ -1244,7 +1243,7 @@ Tags: should, m57
 `dsn~uhs-as-unit~1`
 
 A UHS counts as a unit on scene ([ADR-0069](../adr/0069-uhs-counts-as-a-unit.md)).
-`uhs.updated` schema version 3 adds its organisation, its service from the profile and its
+`aidStation.updated` schema version 3 adds its organisation, its service from the profile and its
 strength (Führer, Unterführer, Mannschaft; null clears it), set in the same details panel as
 name and capacity; only changed fields are sent. The Med package adds every UHS to the
 strength on scene of the units register (`strength_on_scene`): one unit with its
@@ -1264,7 +1263,7 @@ Tags: must, m57
 #### UHS registry
 `dsn~uhs-registry~2`
 
-On-site care units are set up with `uhs.created` events (module `med.uhs`: ID, name,
+On-site care units are set up with `aidStation.created` events (module `med.stations`: ID, name,
 kind, capacity) in the shared `incident` compartment, because they are not clinical and
 command needs names and capacities next to the patient counts. Patients and the
 `med.patientCounts.v1` connector refer to the UHS by ID. The incident command sets them up
@@ -1284,11 +1283,11 @@ Tags: must, m4
 #### Closing a UHS
 `dsn~uhs-closing~1`
 
-`uhs.closed` (module `med.uhs`, shared `incident` compartment, payload: the ID) closes a
-unit. `uhs_list` leaves closed units out, so lists, places, the map and the counts drop
+`aidStation.closed` (module `med.stations`, shared `incident` compartment, payload: the ID) closes a
+unit. `aid_station_list` leaves closed units out, so lists, places, the map and the counts drop
 them; the log still names them. On *Vorbereitung – Einsatzmittel* the command closes a
 unit from its edit dialog, after a confirmation; the button is off while the counts show
-patients in it. The Med write guard allows `uhs.closed` only with `edit_units` and only
+patients in it. The Med write guard allows `aidStation.closed` only with `edit_units` and only
 while no patient is in the unit at the event's clock (discharged patients do not count),
 and refuses registering or moving a patient into a closed unit.
 
@@ -1303,8 +1302,8 @@ Tags: must, m67
 #### UHS details
 `dsn~uhs-details~4`
 
-A unit is set up with name, kind and capacity (`uhs.created`). `uhs.updated` (module
-`med.uhs`, shared `incident` compartment, no clinical data) changes its name (schema
+A unit is set up with name, kind and capacity (`aidStation.created`). `aidStation.updated` (module
+`med.stations`, shared `incident` compartment, no clinical data) changes its name (schema
 version 2; the log shows the renaming), its organisation, service and strength (schema
 version 3, *UHS as a unit*), its capacity and its assigned staff (names or user
 IDs, the whole list); a field left out keeps its value, and the latest change of each field
@@ -1315,12 +1314,12 @@ command's counts use the current capacity. A changed capacity sets the places ag
 per patient without a capacity per category, else per category
 ([Treatment places](08-concepts.md#treatment-places)).
 
-The place of a unit is the UHS on the situation map (`map.objectPlaced`, kind `uhs`), not a
+The place of a unit is the UHS on the situation map (`map.objectPlaced`, kind `aid_station`), not a
 text field ([ADR-0064](../adr/0064-map-editor-with-terra-draw.md)). The details panel
 shows its coordinates, or that it is not placed yet, and offers those who may edit the map
 *Auf der Karte setzen*: the editor page opens with *Symbol setzen* and this unit chosen. A
-location text written before (the field `location` of `uhs.updated`) is still shown;
-`uhs.updated` keeps the field for those events, and the app no longer writes it.
+location text written before (the field `location` of `aidStation.updated`) is still shown;
+`aidStation.updated` keeps the field for those events, and the app no longer writes it.
 
 Covers:
 
@@ -1365,7 +1364,7 @@ one box per place: filled when taken, dashed when free. The free and all places 
 shows its load against its capacity instead.
 
 The numbers come from the shared incident compartment only: the places
-(`uhs.placesSet`, with their categories) and the latest `med.patientCounts.v1` of each
+(`aidStation.placesSet`, with their categories) and the latest `med.patientCounts.v1` of each
 unit, which names its taken places and its patients without a place
 ([Server-derived connectors](08-concepts.md#server-derived-connectors)). The Med package
 computes the strips (`occupancy`) for the command and for the Med workspace alike, so both
@@ -1483,7 +1482,7 @@ Tags: must, m67, m85
 
 A patient is with one holder at a time ([ADR-0087](../adr/0087-patients-travel-between-units.md)):
 a UHS, written by its staff list, or a unit, written by its crew (UNIT-5). Registration
-names it (`patients.registered` schema 6: `uhs`, or `unit` with its call sign); the app
+names it (`patients.registered` schema 6: `aid_station`, or `unit` with its call sign); the app
 offers the UHS the person may write and the units whose crew names them, and from a
 patient Auftrag the crew's own unit first. The register keeps the holder (`Patient::holder`,
 the UHS empty while a unit holds the patient); the Med write guard keeps each unit's crew
@@ -1613,7 +1612,7 @@ Tags: should, m70
 Every link to a patient (lists, bell, handovers, quick handover codes) is
 `/patient/<tag>`. The shell places it in the workspace shown last, if that workspace has a
 view *Patienten* the person may open, else in the first one that has; the address stays
-in the browser. Old addresses (`/med.uhs/patients/<tag>`) still work. The record's back
+in the browser. Old addresses (`/med.stations/patients/<tag>`) still work. The record's back
 link leads to the patients view of its workspace.
 
 Covers:
@@ -1848,7 +1847,7 @@ Tags: must, m73, m75
 #### Profile page
 `dsn~profile-page~2`
 
-*Person – Profil* (`person.devices/profile`, before *Geräte*;
+*Person – Profil* (`person.profile/profile`, before *Geräte*;
 [ADR-0100](../adr/0100-profile-page-and-language-per-person.md)) has two parts, side by
 side from 60rem and tabs where narrower ([Page tabs](#page-tabs)), each saying where it
 applies:

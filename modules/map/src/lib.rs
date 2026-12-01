@@ -35,7 +35,7 @@ pub enum ObjectKind {
     /// A unit (`reference`: call sign).
     Unit,
     /// An on-site care unit (`reference`: its ID).
-    Uhs,
+    AidStation,
     /// A position of the command structure, e.g. a sector (`reference`: its ID).
     Position,
     /// Something drawn (MAP-4).
@@ -55,7 +55,7 @@ impl ObjectKind {
         match self {
             Self::Incident => INCIDENT_OBJECT.to_owned(),
             Self::Unit => format!("unit:{reference}"),
-            Self::Uhs => format!("uhs:{reference}"),
+            Self::AidStation => format!("aidStation:{reference}"),
             Self::Position => format!("position:{reference}"),
             Self::Drawing => format!("drawing:{reference}"),
             Self::Symbol => format!("symbol:{reference}"),
@@ -301,12 +301,12 @@ mod tests {
             place(1, ObjectKind::Unit, "RTW 1", [10.9, 48.4]),
             place(2, ObjectKind::Incident, "Stadtfest", [10.89, 48.37]),
             place(3, ObjectKind::Unit, "RTW 1", [10.95, 48.41]), // moved
-            place(4, ObjectKind::Uhs, "uhs-1", [10.8, 48.3]),
+            place(4, ObjectKind::AidStation, "aid-station-1", [10.8, 48.3]),
             event(
                 5,
                 REMOVED,
                 ObjectRemoved {
-                    object: "uhs:uhs-1".into(),
+                    object: "aidStation:aid-station-1".into(),
                 }
                 .encode()
                 .unwrap(),

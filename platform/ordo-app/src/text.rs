@@ -10,8 +10,8 @@ use ordo_contracts::TriageCategory;
 // [impl->dsn~ui-texts~3]
 include!(concat!(env!("OUT_DIR"), "/text_shell.rs"));
 
-pub fn registered(tag: &str, category: TriageCategory, uhs: &str) -> String {
-    patient_registered(tag, label(category), uhs)
+pub fn registered(tag: &str, category: TriageCategory, aid_station: &str) -> String {
+    patient_registered(tag, label(category), aid_station)
 }
 
 pub fn status_set(unit: &str, status: &str) -> String {

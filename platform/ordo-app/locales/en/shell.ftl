@@ -40,7 +40,7 @@ device-name-label = Name of this device
 device-name-hint = How the device appears in the device list, e.g. “Tablet care unit north”.
 device-revoked = Device …{ $short } blocked
 retagged = Patient { $old }: new tag number { $new }
-uhs-created = { $name } set up
+aid-station-created = { $name } set up
 unit-added = Unit { $unit } added
 launcher = Switch workspace
 views = Views
@@ -137,8 +137,8 @@ handed-over = Patient { $tag } handed over to { $to }, takeover pending
 handed-over-quick = Quick handover started for patient { $tag }
 handed-outside = Patient { $tag } handed over outside ORDO to { $receiver }
 taken = Patient { $tag } taken over by { $by }
-uhs-closed = { $name } closed
-uhs-updated = { $name } saved
+aid-station-closed = { $name } closed
+aid-station-updated = { $name } saved
 
 ## What needs the command's attention (TASK-3): the bell in the header.
 attention = Notices
@@ -242,7 +242,7 @@ triage-uninjured = Unharmed
 category-place = { $category } – place { $n }
 
 ## Log lines with values of ORDO's types
-patient-registered = Patient { $tag } registered: { $category }, { $uhs }
+patient-registered = Patient { $tag } registered: { $category }, { $aid_station }
 patient-retriaged = Patient { $tag } re-triaged: { $category }
 unit-status-set = { $unit }: status { $status }
 # A unit status with its code, e.g. "3 – Task accepted".

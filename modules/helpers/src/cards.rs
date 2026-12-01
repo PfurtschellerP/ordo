@@ -25,7 +25,7 @@ pub enum Rule {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CardFormat {
-    /// Stable ID, e.g. `meldekarte`.
+    /// Stable ID, e.g. `registration-card`.
     pub id: String,
     /// Label shown, e.g. "Meldekarte".
     pub label: String,
@@ -346,7 +346,7 @@ mod tests {
 
     // [utest->dsn~registration-card~2]
     #[test]
-    fn a_meldekarte_gives_what_the_register_keeps() {
+    fn a_registration_card_gives_what_the_register_keeps() {
         let c = catalogue();
         c.check().expect("valid");
         // The QR code of the sample card (made-up person).
@@ -356,7 +356,7 @@ mod tests {
         assert_eq!(
             c.read(card),
             Some(CardFields {
-                card: "meldekarte".into(),
+                card: "registration-card".into(),
                 name: "Max Mustermann".into(),
                 birth_date: Some("2001-01-01".into()),
                 street: Some("Musterstraße 1".into()),

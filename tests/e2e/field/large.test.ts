@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import readline from "node:readline";
 import { expect, Page, test } from "@playwright/test";
-import { addUhsStaff, grantRole, loginPair, openIncident, openView, openWorkspace, patientsPart, register, status } from "../support/app";
+import { addAidStationStaff, grantRole, loginPair, openIncident, openView, openWorkspace, patientsPart, register, status } from "../support/app";
 import { arrival, budgets, connect, device, jsHeap, mb, note, serverMemory, SITE, wasmMemory, WORK } from "./common";
 
 const INCIDENT = "Großeinsatz";
@@ -53,7 +53,7 @@ async function join(page: Page, email: string, name: string): Promise<number> {
   await openIncident(page, INCIDENT);
   await openView(page, "Patienten");
   // The whole incident, not only the UHS whose staff the person is on (UHS-9).
-  await page.locator("#working-uhs").selectOption({ label: "Alle UHS" });
+  await page.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
   await patientsPart(page, "list");
   await expect(page.locator(`.patient-card[data-tag='GE-${String(PATIENTS).padStart(4, "0")}']`)).toBeVisible({ timeout: 120_000 });
   await expect(page.locator(".patient-list .patient-card")).toHaveCount(PATIENTS);
@@ -90,7 +90,7 @@ test("a large incident: 500 patients and 10,000 log entries on two tablets", asy
   // The incident command puts the medics on the staff of the UHS they register at (UHS-10).
   await openWorkspace(dora, "Vorbereitung");
   await openView(dora, "Einsatzmittel");
-  await addUhsStaff(dora, "UHS 1", ["anna@ordo.internal", "ben@ordo.internal"]);
+  await addAidStationStaff(dora, "UHS 1", ["anna@ordo.internal", "ben@ordo.internal"]);
   await expect.poll(() => status(dora), { message: "the staff is sent" }).toContain("Alles gesendet");
   await dora.context().close();
   note(`- The load device wrote ${loaded.written} events (${Object.entries(loaded.byType).map(([t, n]) => `${n} ${t}`).join(", ")}) in ${(loaded.ms / 1000).toFixed(1)} s, ${Math.round(loaded.written / (loaded.ms / 1000))} events/s through the server`);

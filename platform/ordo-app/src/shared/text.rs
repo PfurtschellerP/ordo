@@ -174,7 +174,7 @@ pub fn map_kind(kind: ordo_map::ObjectKind) -> &'static str {
     match kind {
         K::Incident => incident_location(),
         K::Unit => tab_resources(),
-        K::Uhs => map_kind_uhs(),
+        K::AidStation => map_kind_aid_station(),
         K::Position => position(),
         K::Drawing => map_kind_drawing(),
         K::Task => task_text(),

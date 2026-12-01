@@ -36,7 +36,7 @@ fn main() {
     let registered = med::Registered {
         tag: "DE-0042".into(),
         category: ordo_contracts::TriageCategory::Immediate,
-        uhs: "nord".into(),
+        aid_station: "nord".into(),
         algorithm: Some("prior".into()),
         unit: None,
         task: None,
@@ -44,8 +44,8 @@ fn main() {
     let payloads: Vec<(&str, Vec<u8>)> = vec![
         ("registered", codec::to_cbor(&registered).expect("encodes")),
         (
-            "uhs-updated",
-            codec::to_cbor(&med::UhsUpdated {
+            "aid-station-updated",
+            codec::to_cbor(&med::AidStationUpdated {
                 id: "nord".into(),
                 name: None,
                 location: Some("Bühne Nord".into()),

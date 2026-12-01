@@ -33,25 +33,25 @@ pub const REGISTERED: &str = "patients.registered";
 pub const RETRIAGED: &str = "patients.retriaged";
 
 /// Module of the on-site care units (UHS, treatment areas, collection points).
-pub const UHS_MODULE: &str = "med.uhs";
+pub const AID_STATION_MODULE: &str = "med.stations";
 /// Event type: an on-site care unit was set up.
-pub const UHS_CREATED: &str = "uhs.created";
+pub const AID_STATION_CREATED: &str = "aidStation.created";
 /// UHS definitions are not clinical: they live in the shared incident compartment, so
 /// command sees names and capacities next to the patient counts.
-pub const UHS_COMPARTMENT: &str = "incident";
+pub const AID_STATION_COMPARTMENT: &str = "incident";
 
 /// Event type: an on-site care unit was closed (UHS-17): it leaves every list, its events
 /// stay. Only a UHS without patients is closed.
-pub const UHS_CLOSED: &str = "uhs.closed";
+pub const AID_STATION_CLOSED: &str = "aidStation.closed";
 
-/// Payload of `uhs.closed`.
+/// Payload of `aidStation.closed`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UhsClosed {
+pub struct AidStationClosed {
     /// The unit closed.
     pub id: String,
 }
 
-impl UhsClosed {
+impl AidStationClosed {
     /// CBOR payload.
     pub fn encode(&self) -> Result<Vec<u8>, CodecError> {
         codec::to_cbor(self)
@@ -61,29 +61,29 @@ impl UhsClosed {
 /// Kind of on-site care unit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum UhsKind {
+pub enum AidStationKind {
     /// Unfallhilfsstelle (UHS), e.g. at a planned event.
-    Uhs,
+    AidStation,
     /// Behandlungsplatz in a mass-casualty incident.
     TreatmentArea,
     /// Patientenablage.
     CollectionPoint,
 }
 
-/// Payload of `uhs.created` (UHS-1).
+/// Payload of `aidStation.created` (UHS-1).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UhsCreated {
+pub struct AidStationCreated {
     /// Stable ID, referenced by patients and counts.
     pub id: String,
     /// Display name, e.g. "UHS Bühne Nord".
     pub name: String,
     /// Kind.
-    pub kind: UhsKind,
+    pub kind: AidStationKind,
     /// Number of patients it can take.
     pub capacity: u32,
 }
 
-impl UhsCreated {
+impl AidStationCreated {
     /// CBOR payload.
     pub fn encode(&self) -> Result<Vec<u8>, CodecError> {
         codec::to_cbor(self)
@@ -91,7 +91,7 @@ impl UhsCreated {
 }
 
 /// Event type: the treatment places of an on-site care unit were set (the whole list).
-pub const UHS_PLACES: &str = "uhs.placesSet";
+pub const AID_STATION_PLACES: &str = "aidStation.placesSet";
 /// Event type: a patient was assigned to a treatment place (or released from it).
 pub const PLACE_ASSIGNED: &str = "patients.placeAssigned";
 
@@ -108,8 +108,8 @@ pub struct Place {
     pub category: Option<TriageCategory>,
 }
 
-/// Payload schema of `uhs.placesSet`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
-pub const UHS_PLACES_SCHEMA: u32 = 1;
+/// Payload schema of `aidStation.placesSet`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const AID_STATION_PLACES_SCHEMA: u32 = 1;
 
 // [impl->dsn~uhs-capacity-by-category~2]
 /// Treatment places for a capacity per triage category within the unit's whole capacity
@@ -159,12 +159,12 @@ pub fn places_by_category(
     places
 }
 
-/// Payload of `uhs.placesSet`: the treatment places of one unit, replacing earlier lists.
+/// Payload of `aidStation.placesSet`: the treatment places of one unit, replacing earlier lists.
 /// Shared data (incident compartment); which patient lies where is clinical.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlacesSet {
-    /// The unit ([`UhsCreated::id`]).
-    pub uhs: String,
+    /// The unit ([`AidStationCreated::id`]).
+    pub aid_station: String,
     /// Its places, in order.
     pub places: Vec<Place>,
 }
@@ -199,7 +199,8 @@ pub fn places(incident_events: &[AppliedEvent]) -> BTreeMap<String, Vec<Place>> 
     let mut sets: Vec<(Hlc, PlacesSet)> = incident_events
         .iter()
         .filter(|e| {
-            e.body.module.as_str() == UHS_MODULE && e.body.event_type.as_str() == UHS_PLACES
+            e.body.module.as_str() == AID_STATION_MODULE
+                && e.body.event_type.as_str() == AID_STATION_PLACES
         })
         .filter_map(|e| {
             codec::from_cbor::<PlacesSet>(&e.payload)
@@ -208,19 +209,21 @@ pub fn places(incident_events: &[AppliedEvent]) -> BTreeMap<String, Vec<Place>> 
         })
         .collect();
     sets.sort_by_key(|(hlc, _)| *hlc);
-    sets.into_iter().map(|(_, s)| (s.uhs, s.places)).collect()
+    sets.into_iter()
+        .map(|(_, s)| (s.aid_station, s.places))
+        .collect()
 }
 
 /// Event type: an on-site care unit's name, location, capacity or staff changed (UHS-1).
-pub const UHS_UPDATED: &str = "uhs.updated";
-/// Payload schema of `uhs.updated`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
-pub const UHS_UPDATED_SCHEMA: u32 = 1;
+pub const AID_STATION_UPDATED: &str = "aidStation.updated";
+/// Payload schema of `aidStation.updated`: 1 since 0.1.0 (ADR-0119); a change raises it and keeps reading the older payloads.
+pub const AID_STATION_UPDATED_SCHEMA: u32 = 1;
 
-/// Payload of `uhs.updated`: the fields given replace earlier values; a field left out
+/// Payload of `aidStation.updated`: the fields given replace earlier values; a field left out
 /// keeps its value.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UhsUpdated {
-    /// The unit ([`UhsCreated::id`]).
+pub struct AidStationUpdated {
+    /// The unit ([`AidStationCreated::id`]).
     pub id: String,
     /// A new name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -269,7 +272,7 @@ where
     Option::<T>::deserialize(deserializer).map(Some)
 }
 
-impl UhsUpdated {
+impl AidStationUpdated {
     /// CBOR payload.
     pub fn encode(&self) -> Result<Vec<u8>, CodecError> {
         codec::to_cbor(self)
@@ -279,7 +282,7 @@ impl UhsUpdated {
 /// Location, assigned staff and what it counts as among the units of an on-site care unit
 /// (UHS-1, UHS-12).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct UhsDetails {
+pub struct AidStationDetails {
     /// Where it is.
     pub location: Option<String>,
     /// Assigned staff.
@@ -296,7 +299,7 @@ pub struct UhsDetails {
     pub special: ordo_units::Special,
 }
 
-impl UhsDetails {
+impl AidStationDetails {
     // [impl->dsn~uhs-as-unit~1]
     /// The strength it counts with on scene: the reported one, else its staff list as crew
     /// (none if both are missing).
@@ -315,15 +318,15 @@ impl UhsDetails {
 // [impl->dsn~double-booking~1]
 /// Units and persons on scene with every on-site care unit counted as a unit (UHS-12, UNIT-4):
 /// the units present of `units`, then each UHS with its organisation, service and
-/// strength. Each UHS's staff is noted at the post [`uhs_post`], so people also on a crew
+/// strength. Each UHS's staff is noted at the post [`aid_station_post`], so people also on a crew
 /// or another UHS are found (UNIT-8).
 pub fn strength_on_scene(
     units: &ordo_units::UnitRegister,
     incident_events: &[AppliedEvent],
 ) -> ordo_units::StrengthOnScene {
     let mut s = units.strength_on_scene();
-    let details = uhs_details(incident_events);
-    for u in uhs_list(incident_events) {
+    let details = aid_station_details(incident_events);
+    for u in aid_station_list(incident_events) {
         let d = details.get(&u.id).cloned().unwrap_or_default();
         s.count(
             d.organisation.as_deref().unwrap_or_default(),
@@ -331,7 +334,7 @@ pub fn strength_on_scene(
             d.strength_on_scene(),
             &d.special,
         );
-        let post = uhs_post(&u.id, &u.name);
+        let post = aid_station_post(&u.id, &u.name);
         for person in &d.staff {
             s.people.add(person, None, &post);
         }
@@ -340,26 +343,27 @@ pub fn strength_on_scene(
 }
 
 /// The post of a UHS's staff list, for [`ordo_units::Assignments`].
-pub fn uhs_post(id: &str, name: &str) -> ordo_units::Post {
+pub fn aid_station_post(id: &str, name: &str) -> ordo_units::Post {
     ordo_units::Post {
-        id: format!("uhs:{id}"),
+        id: format!("aidStation:{id}"),
         label: name.to_owned(),
     }
 }
 
-/// The UHS ID of a post made by [`uhs_post`].
-pub fn uhs_of_post(post: &ordo_units::Post) -> Option<&str> {
-    post.id.strip_prefix("uhs:")
+/// The UHS ID of a post made by [`aid_station_post`].
+pub fn aid_station_of_post(post: &ordo_units::Post) -> Option<&str> {
+    post.id.strip_prefix("aidStation:")
 }
 
 /// The IDs of the units closed (UHS-17).
-pub fn closed_uhs(incident_events: &[AppliedEvent]) -> std::collections::HashSet<String> {
+pub fn closed_aid_station(incident_events: &[AppliedEvent]) -> std::collections::HashSet<String> {
     incident_events
         .iter()
         .filter(|e| {
-            e.body.module.as_str() == UHS_MODULE && e.body.event_type.as_str() == UHS_CLOSED
+            e.body.module.as_str() == AID_STATION_MODULE
+                && e.body.event_type.as_str() == AID_STATION_CLOSED
         })
-        .filter_map(|e| codec::from_cbor::<UhsClosed>(&e.payload).ok())
+        .filter_map(|e| codec::from_cbor::<AidStationClosed>(&e.payload).ok())
         .map(|c| c.id)
         .collect()
 }
@@ -369,22 +373,23 @@ pub fn closed_uhs(incident_events: &[AppliedEvent]) -> std::collections::HashSet
 // [impl->dsn~uhs-details~4]
 /// The on-site care units of an incident, in order of creation (first wins per ID), with
 /// the current name and capacity; a closed unit is left out (UHS-17).
-pub fn uhs_list(incident_events: &[AppliedEvent]) -> Vec<UhsCreated> {
-    let mut created: Vec<(Hlc, UhsCreated)> = incident_events
+pub fn aid_station_list(incident_events: &[AppliedEvent]) -> Vec<AidStationCreated> {
+    let mut created: Vec<(Hlc, AidStationCreated)> = incident_events
         .iter()
         .filter(|e| {
-            e.body.module.as_str() == UHS_MODULE && e.body.event_type.as_str() == UHS_CREATED
+            e.body.module.as_str() == AID_STATION_MODULE
+                && e.body.event_type.as_str() == AID_STATION_CREATED
         })
         .filter_map(|e| {
-            codec::from_cbor::<UhsCreated>(&e.payload)
+            codec::from_cbor::<AidStationCreated>(&e.payload)
                 .ok()
                 .map(|u| (e.body.hlc, u))
         })
         .collect();
     created.sort_by_key(|(hlc, _)| *hlc);
     // A closed unit counts as seen, so it never shows.
-    let mut seen = closed_uhs(incident_events);
-    let updates = uhs_updates(incident_events);
+    let mut seen = closed_aid_station(incident_events);
+    let updates = aid_station_updates(incident_events);
     created
         .into_iter()
         .map(|(_, u)| u)
@@ -411,11 +416,12 @@ pub fn uhs_list(incident_events: &[AppliedEvent]) -> Vec<UhsCreated> {
 }
 
 /// The updates of all units, in clock order.
-fn uhs_updates(incident_events: &[AppliedEvent]) -> Vec<UhsUpdated> {
-    let mut updates: Vec<(Hlc, UhsUpdated)> = incident_events
+fn aid_station_updates(incident_events: &[AppliedEvent]) -> Vec<AidStationUpdated> {
+    let mut updates: Vec<(Hlc, AidStationUpdated)> = incident_events
         .iter()
         .filter(|e| {
-            e.body.module.as_str() == UHS_MODULE && e.body.event_type.as_str() == UHS_UPDATED
+            e.body.module.as_str() == AID_STATION_MODULE
+                && e.body.event_type.as_str() == AID_STATION_UPDATED
         })
         .filter_map(|e| codec::from_cbor(&e.payload).ok().map(|u| (e.body.hlc, u)))
         .collect();
@@ -425,10 +431,12 @@ fn uhs_updates(incident_events: &[AppliedEvent]) -> Vec<UhsUpdated> {
 
 // [impl->dsn~uhs-details~4]
 /// Location and staff per unit ID: the latest value of each field.
-pub fn uhs_details(incident_events: &[AppliedEvent]) -> BTreeMap<String, UhsDetails> {
-    let mut details: BTreeMap<String, UhsDetails> = BTreeMap::new();
+pub fn aid_station_details(
+    incident_events: &[AppliedEvent],
+) -> BTreeMap<String, AidStationDetails> {
+    let mut details: BTreeMap<String, AidStationDetails> = BTreeMap::new();
     let mut unit_leaders: BTreeMap<String, u32> = BTreeMap::new();
-    for u in uhs_updates(incident_events) {
+    for u in aid_station_updates(incident_events) {
         if let Some(n) = u.unit_leaders {
             unit_leaders.insert(u.id.clone(), n);
         }
@@ -666,17 +674,17 @@ pub const REGISTERED_SCHEMA: u32 = 1;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Holder {
-    /// A UHS, treatment area or collection point ([`UhsCreated::id`]).
-    Uhs(String),
+    /// A UHS, treatment area or collection point ([`AidStationCreated::id`]).
+    AidStation(String),
     /// A unit by its call sign, whose crew has the patient (UNIT-5).
     Unit(String),
 }
 
 impl Holder {
     /// The UHS, if a UHS holds the patient.
-    pub fn uhs(&self) -> Option<&str> {
+    pub fn aid_station(&self) -> Option<&str> {
         match self {
-            Self::Uhs(id) => Some(id),
+            Self::AidStation(id) => Some(id),
             Self::Unit(_) => None,
         }
     }
@@ -685,7 +693,7 @@ impl Holder {
     pub fn unit(&self) -> Option<&str> {
         match self {
             Self::Unit(unit) => Some(unit),
-            Self::Uhs(_) => None,
+            Self::AidStation(_) => None,
         }
     }
 }
@@ -697,10 +705,10 @@ pub struct Registered {
     pub tag: String,
     /// Triage category.
     pub category: TriageCategory,
-    /// ID of the on-site care unit ([`UhsCreated::id`]); empty when a unit holds the
+    /// ID of the on-site care unit ([`AidStationCreated::id`]); empty when a unit holds the
     /// patient.
     #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub uhs: String,
+    pub aid_station: String,
     /// The unit whose crew holds the patient instead of a UHS, by call sign (ADR-0087).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
@@ -735,7 +743,7 @@ impl Registered {
     pub fn holder(&self) -> Holder {
         match &self.unit {
             Some(unit) => Holder::Unit(unit.clone()),
-            None => Holder::Uhs(self.uhs.clone()),
+            None => Holder::AidStation(self.aid_station.clone()),
         }
     }
 }
@@ -871,7 +879,7 @@ pub struct Patient {
     /// Number of the triage tag.
     pub tag: String,
     /// On-site care unit holding the patient; empty while a unit's crew holds them.
-    pub uhs: String,
+    pub aid_station: String,
     /// The unit whose crew holds the patient, if not a UHS (ADR-0087).
     pub unit: Option<String>,
     /// The handover not taken yet, if any.
@@ -913,7 +921,7 @@ impl Patient {
     pub fn holder(&self) -> Holder {
         match &self.unit {
             Some(unit) => Holder::Unit(unit.clone()),
-            None => Holder::Uhs(self.uhs.clone()),
+            None => Holder::AidStation(self.aid_station.clone()),
         }
     }
 
@@ -923,12 +931,12 @@ impl Patient {
             self.place = None;
         }
         match holder {
-            Holder::Uhs(id) => {
-                self.uhs.clone_from(id);
+            Holder::AidStation(id) => {
+                self.aid_station.clone_from(id);
                 self.unit = None;
             }
             Holder::Unit(unit) => {
-                self.uhs.clear();
+                self.aid_station.clear();
                 self.unit = Some(unit.clone());
             }
         }
@@ -1062,10 +1070,10 @@ impl PatientRegister {
                                 r.tag.clone(),
                                 Patient {
                                     unit: r.unit.clone(),
-                                    uhs: if r.unit.is_some() {
+                                    aid_station: if r.unit.is_some() {
                                         String::new()
                                     } else {
-                                        r.uhs
+                                        r.aid_station
                                     },
                                     handover: None,
                                     taken: Vec::new(),
@@ -1226,14 +1234,14 @@ impl PatientRegister {
     /// Patient counts per on-site care unit, sorted by unit: the patients in the unit per
     /// triage category, how many were discharged, its taken places (sorted) and its
     /// patients without a place. The patients with units' crews count under an empty
-    /// `uhs` (ADR-0087), without naming the units.
+    /// `aid_station` (ADR-0087), without naming the units.
     pub fn counts(&self) -> BTreeMap<String, PatientCountsV1> {
         let mut counts: BTreeMap<String, PatientCountsV1> = BTreeMap::new();
         for patient in self.patients.values() {
             let unit = counts
-                .entry(patient.uhs.clone())
+                .entry(patient.aid_station.clone())
                 .or_insert_with(|| PatientCountsV1 {
-                    uhs: patient.uhs.clone(),
+                    aid_station: patient.aid_station.clone(),
                     ..Default::default()
                 });
             if !patient.is_present() {
@@ -1286,17 +1294,17 @@ impl Deriver for PatientCountsDeriver {
         let published = self.published.entry(incident).or_default();
         // A unit whose last patient left (moved, handed over) is counted again with zero,
         // so nobody keeps seeing its old numbers.
-        for uhs in published.keys() {
+        for aid_station in published.keys() {
             counts
-                .entry(uhs.clone())
+                .entry(aid_station.clone())
                 .or_insert_with(|| PatientCountsV1 {
-                    uhs: uhs.clone(),
+                    aid_station: aid_station.clone(),
                     ..Default::default()
                 });
         }
         let mut derived = Vec::new();
-        for (uhs, now) in &counts {
-            if published.get(uhs) != Some(now)
+        for (aid_station, now) in &counts {
+            if published.get(aid_station) != Some(now)
                 && let Ok(payload) = codec::to_cbor(now)
             {
                 derived.push(Derived {
@@ -1322,7 +1330,7 @@ pub fn latest_counts(incident_events: &[AppliedEvent]) -> BTreeMap<String, Patie
             && event.body.event_type.as_str() == PatientCountsV1::EVENT_TYPE
             && let Ok(counts) = codec::from_cbor::<PatientCountsV1>(&event.payload)
         {
-            latest.insert(counts.uhs.clone(), counts);
+            latest.insert(counts.aid_station.clone(), counts);
         }
     }
     latest
@@ -1335,7 +1343,7 @@ pub const SERVER: ordo_sync::ServerPackage = ordo_sync::ServerPackage {
     id: "med",
     policies: &[("med.cedar", include_str!("../policies/med.cedar"))],
     derivers: || vec![Box::new(PatientCountsDeriver::default())],
-    guards: || vec![Box::new(staff::UhsStaffGuard::default())],
+    guards: || vec![Box::new(staff::AidStationStaffGuard::default())],
 };
 
 // [impl->dsn~package-registry~1]
@@ -1400,36 +1408,36 @@ pub mod kinds {
         1,
     );
 
-    /// See [`super::UHS_CREATED`].
-    pub const UHS_CREATED: EventKind = EventKind::new(
-        super::UHS_COMPARTMENT,
-        super::UHS_MODULE,
-        super::UHS_CREATED,
+    /// See [`super::AID_STATION_CREATED`].
+    pub const AID_STATION_CREATED: EventKind = EventKind::new(
+        super::AID_STATION_COMPARTMENT,
+        super::AID_STATION_MODULE,
+        super::AID_STATION_CREATED,
         1,
     );
 
-    /// See [`super::UHS_UPDATED`].
-    pub const UHS_UPDATED: EventKind = EventKind::new(
-        super::UHS_COMPARTMENT,
-        super::UHS_MODULE,
-        super::UHS_UPDATED,
-        super::UHS_UPDATED_SCHEMA,
+    /// See [`super::AID_STATION_UPDATED`].
+    pub const AID_STATION_UPDATED: EventKind = EventKind::new(
+        super::AID_STATION_COMPARTMENT,
+        super::AID_STATION_MODULE,
+        super::AID_STATION_UPDATED,
+        super::AID_STATION_UPDATED_SCHEMA,
     );
 
-    /// See [`super::UHS_CLOSED`].
-    pub const UHS_CLOSED: EventKind = EventKind::new(
-        super::UHS_COMPARTMENT,
-        super::UHS_MODULE,
-        super::UHS_CLOSED,
+    /// See [`super::AID_STATION_CLOSED`].
+    pub const AID_STATION_CLOSED: EventKind = EventKind::new(
+        super::AID_STATION_COMPARTMENT,
+        super::AID_STATION_MODULE,
+        super::AID_STATION_CLOSED,
         1,
     );
 
-    /// See [`super::UHS_PLACES`].
-    pub const UHS_PLACES: EventKind = EventKind::new(
-        super::UHS_COMPARTMENT,
-        super::UHS_MODULE,
-        super::UHS_PLACES,
-        super::UHS_PLACES_SCHEMA,
+    /// See [`super::AID_STATION_PLACES`].
+    pub const AID_STATION_PLACES: EventKind = EventKind::new(
+        super::AID_STATION_COMPARTMENT,
+        super::AID_STATION_MODULE,
+        super::AID_STATION_PLACES,
+        super::AID_STATION_PLACES_SCHEMA,
     );
 
     /// See [`super::record::ENTRY_RECORDED`].
@@ -1467,10 +1475,10 @@ pub mod kinds {
         TAKEN,
         READMITTED,
         TRANSPORT_LINKED,
-        UHS_CREATED,
-        UHS_UPDATED,
-        UHS_CLOSED,
-        UHS_PLACES,
+        AID_STATION_CREATED,
+        AID_STATION_UPDATED,
+        AID_STATION_CLOSED,
+        AID_STATION_PLACES,
         EPCR_ENTRY,
         PHOTO_ATTACHED,
         PHOTO_REMOVED,
@@ -1538,7 +1546,7 @@ mod tests {
             unit: None,
             task: None,
             tag: tag.into(),
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
             category,
             algorithm: None,
         };
@@ -1567,7 +1575,7 @@ mod tests {
             unit: Some("SanTrp 1".into()),
             task: None,
             tag: "DE-0077".into(),
-            uhs: String::new(),
+            aid_station: String::new(),
             category: TriageCategory::Minor,
             algorithm: None,
         };
@@ -1582,7 +1590,7 @@ mod tests {
         let away = HandedOver {
             tag: "DE-0077".into(),
             handover: "h2".into(),
-            to: Some(Holder::Uhs("uhs-1".into())),
+            to: Some(Holder::AidStation("aid-station-1".into())),
             outside: None,
             transport: None,
             note: None,
@@ -1590,7 +1598,7 @@ mod tests {
         let taken = Taken {
             tag: "DE-0077".into(),
             handover: "h2".into(),
-            holder: Holder::Uhs("uhs-1".into()),
+            holder: Holder::AidStation("aid-station-1".into()),
         };
         let mut events = vec![
             registered(1, "DE-0001", TriageCategory::Urgent),
@@ -1624,7 +1632,7 @@ mod tests {
         let to_itself = HandedOver {
             tag: "DE-0001".into(),
             handover: "h1".into(),
-            to: Some(Holder::Uhs("uhs-1".into())),
+            to: Some(Holder::AidStation("aid-station-1".into())),
             outside: None,
             transport: None,
             note: None,
@@ -1646,7 +1654,7 @@ mod tests {
             unit: Some("RTW 1".into()),
             task: None,
             tag: "DE-0045".into(),
-            uhs: String::new(),
+            aid_station: String::new(),
             category: TriageCategory::Minor,
             algorithm: None,
         };
@@ -1659,7 +1667,7 @@ mod tests {
         let patient = register.patient("DE-0045").unwrap();
         assert_eq!(
             patient.holder(),
-            Holder::Uhs("uhs-1".into()),
+            Holder::AidStation("aid-station-1".into()),
             "the first counts"
         );
         assert_eq!(patient.registered_again.len(), 1);
@@ -1717,7 +1725,7 @@ mod tests {
                 transport: Some("request-1".into()),
             })
         );
-        let counts = &register.counts()["uhs-1"];
+        let counts = &register.counts()["aid-station-1"];
         assert_eq!(
             (counts.immediate, counts.minor, counts.discharged),
             (0, 1, 1),
@@ -1741,7 +1749,7 @@ mod tests {
             (&Stay::Admitted, (&Stay::Admitted, "clara"))
         );
         assert_eq!(register.patient("DE-0002").unwrap().stay.len(), 1);
-        let counts = &register.counts()["uhs-1"];
+        let counts = &register.counts()["aid-station-1"];
         assert_eq!((counts.immediate, counts.discharged), (1, 0));
     }
 
@@ -1753,7 +1761,7 @@ mod tests {
             task: None,
             tag: "DE-0001".into(),
             category: TriageCategory::Urgent,
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
             algorithm: Some("prior".into()),
         };
         let register =
@@ -1766,12 +1774,12 @@ mod tests {
         struct Bare {
             tag: String,
             category: TriageCategory,
-            uhs: String,
+            aid_station: String,
         }
         let v2 = codec::to_cbor(&Bare {
             tag: "DE-0002".into(),
             category: TriageCategory::Minor,
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
         })
         .unwrap();
         let decoded: Registered = codec::from_cbor(&v2).unwrap();
@@ -1782,48 +1790,56 @@ mod tests {
     #[test]
     fn the_latest_location_capacity_and_staff_count_per_field() {
         let shared = |n: u64, event_type: &str, payload: Vec<u8>| {
-            testing::event(n, "dora", UHS_MODULE, UHS_COMPARTMENT, event_type, payload)
+            testing::event(
+                n,
+                "dora",
+                AID_STATION_MODULE,
+                AID_STATION_COMPARTMENT,
+                event_type,
+                payload,
+            )
         };
-        let created = UhsCreated {
-            id: "uhs-1".into(),
+        let created = AidStationCreated {
+            id: "aid-station-1".into(),
             name: "UHS Nord".into(),
-            kind: UhsKind::Uhs,
+            kind: AidStationKind::AidStation,
             capacity: 10,
         };
-        let update =
-            |location: Option<&str>, capacity: Option<u32>, staff: Option<&[&str]>| UhsUpdated {
-                id: "uhs-1".into(),
+        let update = |location: Option<&str>, capacity: Option<u32>, staff: Option<&[&str]>| {
+            AidStationUpdated {
+                id: "aid-station-1".into(),
                 name: None,
                 location: location.map(Into::into),
                 capacity,
                 staff: staff.map(|s| s.iter().map(|x| (*x).to_owned()).collect()),
                 ..Default::default()
-            };
+            }
+        };
         let mut events = vec![
-            shared(1, UHS_CREATED, created.encode().unwrap()),
+            shared(1, AID_STATION_CREATED, created.encode().unwrap()),
             shared(
                 2,
-                UHS_UPDATED,
+                AID_STATION_UPDATED,
                 update(Some("Zelt 1"), None, Some(&["anna"]))
                     .encode()
                     .unwrap(),
             ),
             shared(
                 3,
-                UHS_UPDATED,
+                AID_STATION_UPDATED,
                 update(None, Some(14), None).encode().unwrap(),
             ),
             shared(
                 4,
-                UHS_UPDATED,
+                AID_STATION_UPDATED,
                 update(Some("Zelt 2"), None, None).encode().unwrap(),
             ),
         ];
         events.push(shared(
             5,
-            UHS_UPDATED,
-            UhsUpdated {
-                id: "uhs-1".into(),
+            AID_STATION_UPDATED,
+            AidStationUpdated {
+                id: "aid-station-1".into(),
                 name: Some("UHS Nordost".into()),
                 ..Default::default()
             }
@@ -1831,9 +1847,13 @@ mod tests {
             .unwrap(),
         ));
         events.reverse();
-        assert_eq!(uhs_list(&events)[0].capacity, 14, "the current capacity");
-        assert_eq!(uhs_list(&events)[0].name, "UHS Nordost", "renamed");
-        let d = &uhs_details(&events)["uhs-1"];
+        assert_eq!(
+            aid_station_list(&events)[0].capacity,
+            14,
+            "the current capacity"
+        );
+        assert_eq!(aid_station_list(&events)[0].name, "UHS Nordost", "renamed");
+        let d = &aid_station_details(&events)["aid-station-1"];
         assert_eq!(d.location.as_deref(), Some("Zelt 2"));
         assert_eq!(d.staff, ["anna"], "a field left out keeps its value");
     }
@@ -1891,16 +1911,23 @@ mod tests {
         // The capacities are kept per field; zeros are left out; a place without a category
         // decodes.
         let shared = |n: u64, event_type: &str, payload: Vec<u8>| {
-            testing::event(n, "dora", UHS_MODULE, UHS_COMPARTMENT, event_type, payload)
+            testing::event(
+                n,
+                "dora",
+                AID_STATION_MODULE,
+                AID_STATION_COMPARTMENT,
+                event_type,
+                payload,
+            )
         };
-        let update = UhsUpdated {
+        let update = AidStationUpdated {
             id: "nord".into(),
             capacities: Some(capacities.clone()),
             ..Default::default()
         };
-        let events = vec![shared(1, UHS_UPDATED, update.encode().unwrap())];
+        let events = vec![shared(1, AID_STATION_UPDATED, update.encode().unwrap())];
         assert_eq!(
-            uhs_details(&events)["nord"].capacities,
+            aid_station_details(&events)["nord"].capacities,
             BTreeMap::from([(Immediate, 1), (Minor, 2)])
         );
         let v1: Place = codec::from_cbor(
@@ -1912,14 +1939,21 @@ mod tests {
 
     // [utest->dsn~uhs-as-unit~1]
     #[test]
-    fn a_uhs_counts_as_a_unit_on_scene_with_its_strength_or_its_staff() {
+    fn an_aid_station_counts_as_a_unit_on_scene_with_its_strength_or_its_staff() {
         let shared = |n: u64, module: &str, event_type: &str, payload: Vec<u8>| {
-            testing::event(n, "dora", module, UHS_COMPARTMENT, event_type, payload)
+            testing::event(
+                n,
+                "dora",
+                module,
+                AID_STATION_COMPARTMENT,
+                event_type,
+                payload,
+            )
         };
-        let uhs = |id: &str| UhsCreated {
+        let aid_station = |id: &str| AidStationCreated {
             id: id.into(),
             name: id.into(),
-            kind: UhsKind::Uhs,
+            kind: AidStationKind::AidStation,
             capacity: 10,
         };
         let rtw = ordo_units::UnitAdded {
@@ -1937,14 +1971,29 @@ mod tests {
                 ordo_units::ADDED,
                 rtw.encode().unwrap(),
             ),
-            shared(2, UHS_MODULE, UHS_CREATED, uhs("nord").encode().unwrap()),
-            shared(3, UHS_MODULE, UHS_CREATED, uhs("sued").encode().unwrap()),
-            shared(4, UHS_MODULE, UHS_CREATED, uhs("west").encode().unwrap()),
+            shared(
+                2,
+                AID_STATION_MODULE,
+                AID_STATION_CREATED,
+                aid_station("nord").encode().unwrap(),
+            ),
+            shared(
+                3,
+                AID_STATION_MODULE,
+                AID_STATION_CREATED,
+                aid_station("sued").encode().unwrap(),
+            ),
+            shared(
+                4,
+                AID_STATION_MODULE,
+                AID_STATION_CREATED,
+                aid_station("west").encode().unwrap(),
+            ),
             shared(
                 5,
-                UHS_MODULE,
-                UHS_UPDATED,
-                UhsUpdated {
+                AID_STATION_MODULE,
+                AID_STATION_UPDATED,
+                AidStationUpdated {
                     id: "nord".into(),
                     organisation: Some("DRK".into()),
                     service: Some("medical".into()),
@@ -1957,9 +2006,9 @@ mod tests {
             ),
             shared(
                 6,
-                UHS_MODULE,
-                UHS_UPDATED,
-                UhsUpdated {
+                AID_STATION_MODULE,
+                AID_STATION_UPDATED,
+                AidStationUpdated {
                     id: "sued".into(),
                     staff: Some(vec!["ben".into(), "clara".into()]),
                     ..Default::default()
@@ -2004,13 +2053,19 @@ mod tests {
             strength_on_scene(&units, &both).people.several(),
             vec![(
                 "Ben".to_owned(),
-                vec![ordo_units::Post::unit("RTW 1"), uhs_post("sued", "sued")]
+                vec![
+                    ordo_units::Post::unit("RTW 1"),
+                    aid_station_post("sued", "sued")
+                ]
             )]
         );
-        assert_eq!(uhs_of_post(&uhs_post("sued", "Süd")), Some("sued"));
+        assert_eq!(
+            aid_station_of_post(&aid_station_post("sued", "Süd")),
+            Some("sued")
+        );
         assert!(ordo_units::same_person(" Ben", "ben"));
         // A strength set and cleared falls back to the staff list.
-        let cleared = UhsUpdated {
+        let cleared = AidStationUpdated {
             id: "nord".into(),
             strength: Some(None),
             ..Default::default()
@@ -2018,12 +2073,12 @@ mod tests {
         let mut later = events.clone();
         later.push(shared(
             7,
-            UHS_MODULE,
-            UHS_UPDATED,
+            AID_STATION_MODULE,
+            AID_STATION_UPDATED,
             cleared.encode().unwrap(),
         ));
         assert_eq!(
-            uhs_details(&later)["nord"].strength_on_scene(),
+            aid_station_details(&later)["nord"].strength_on_scene(),
             Some(ordo_units::Strength {
                 crew: 1,
                 ..Default::default()
@@ -2038,7 +2093,7 @@ mod tests {
             tag: "DE-0001".into(),
             place: Some("p1".into()),
         };
-        let area = Holder::Uhs("treatment-area".into());
+        let area = Holder::AidStation("treatment-area".into());
         let events = vec![
             registered(1, "DE-0001", TriageCategory::Immediate),
             event(2, "anna", PLACE_ASSIGNED, place.encode().unwrap()),
@@ -2047,12 +2102,12 @@ mod tests {
         ];
         let register = PatientRegister::from_events(&events);
         let p = register.patient("DE-0001").unwrap();
-        assert_eq!(p.uhs, "treatment-area");
+        assert_eq!(p.aid_station, "treatment-area");
         assert_eq!(p.place, None, "the place in the old unit is free");
         assert!(p.is_present(), "a handover is no discharge");
         let counts = register.counts();
         assert!(
-            !counts.contains_key("uhs-1"),
+            !counts.contains_key("aid-station-1"),
             "counted where the patient is"
         );
         assert_eq!(counts["treatment-area"].immediate, 1);
@@ -2111,28 +2166,28 @@ mod tests {
     // [utest->dsn~patient-holder~1]
     // [utest->dsn~patient-handover~1]
     #[test]
-    fn a_crew_registers_hands_over_and_the_uhs_takes_the_patient() {
+    fn a_crew_registers_hands_over_and_the_aid_station_takes_the_patient() {
         let crew = Registered {
             unit: Some("SanTrp 1".into()),
-            uhs: String::new(),
+            aid_station: String::new(),
             ..match codec::from_cbor(&registered(1, "DE-0001", TriageCategory::Urgent).payload) {
                 Ok(r) => r,
                 Err(e) => panic!("{e}"),
             }
         };
         let unit = Holder::Unit("SanTrp 1".into());
-        let uhs = Holder::Uhs("uhs-1".into());
+        let aid_station = Holder::AidStation("aid-station-1".into());
         let mut events = vec![
             event(1, "max", REGISTERED, crew.encode().unwrap()),
-            handed_over(2, "max", "h1", Some(uhs.clone()), None),
+            handed_over(2, "max", "h1", Some(aid_station.clone()), None),
         ];
         let register = PatientRegister::from_events(&events);
         let p = register.patient("DE-0001").unwrap();
         assert_eq!(p.holder(), unit, "still with the crew until taken");
-        assert_eq!(p.uhs, "", "no UHS while a crew holds the patient");
+        assert_eq!(p.aid_station, "", "no UHS while a crew holds the patient");
         assert_eq!(
             p.handover.as_ref().map(|h| (h.id.as_str(), h.to.clone())),
-            Some(("h1", Some(uhs.clone())))
+            Some(("h1", Some(aid_station.clone())))
         );
         assert_eq!(
             register.counts()[""].urgent,
@@ -2140,41 +2195,41 @@ mod tests {
             "counted with the units' crews"
         );
 
-        events.push(taken(3, "anna", "h1", uhs.clone()));
+        events.push(taken(3, "anna", "h1", aid_station.clone()));
         let register = PatientRegister::from_events(&events);
         let p = register.patient("DE-0001").unwrap();
-        assert_eq!(p.holder(), uhs);
+        assert_eq!(p.holder(), aid_station);
         assert_eq!(p.handover, None, "taken: no longer open");
         assert_eq!(
             p.stay.iter().map(|e| &e.change).collect::<Vec<_>>(),
             [
                 &Stay::Admitted,
                 &Stay::HandedOver {
-                    to: Some(uhs.clone()),
+                    to: Some(aid_station.clone()),
                     note: Some("Blutzucker kontrollieren".into())
                 },
                 &Stay::Taken {
                     from: unit.clone(),
-                    to: uhs.clone()
+                    to: aid_station.clone()
                 },
             ]
         );
         let counts = register.counts();
-        assert_eq!(counts["uhs-1"].urgent, 1, "now counted at the UHS");
+        assert_eq!(counts["aid-station-1"].urgent, 1, "now counted at the UHS");
         assert!(!counts.contains_key(""), "none left with a crew");
 
         // A quick handover taken before it arrives (clocks of two offline devices) does
         // not open again.
         let events = vec![
             event(1, "max", REGISTERED, crew.encode().unwrap()),
-            taken(3, "anna", "h2", uhs.clone()),
+            taken(3, "anna", "h2", aid_station.clone()),
             handed_over(4, "max", "h2", None, None),
         ];
         let p = PatientRegister::from_events(&events)
             .patient("DE-0001")
             .cloned()
             .unwrap();
-        assert_eq!((p.holder(), p.handover), (uhs.clone(), None));
+        assert_eq!((p.holder(), p.handover), (aid_station.clone(), None));
 
         // Outside ORDO the patient leaves at once, as at a discharge.
         let events = vec![
@@ -2193,7 +2248,7 @@ mod tests {
     // [utest->dsn~server-derived-connectors~2]
     #[test]
     fn a_unit_whose_last_patient_left_is_counted_again_with_zero() {
-        let to = Holder::Uhs("uhs-2".into());
+        let to = Holder::AidStation("aid-station-2".into());
         let mut deriver = PatientCountsDeriver::default();
         deriver.on_event(&registered(1, "DE-0001", TriageCategory::Minor));
         deriver.on_event(&handed_over(2, "anna", "h1", Some(to.clone()), None));
@@ -2203,7 +2258,15 @@ mod tests {
             .map(|d| codec::from_cbor(&d.payload).unwrap())
             .collect();
         assert_eq!(counts.len(), 2, "both units: {counts:?}");
-        assert!(counts.iter().any(|c| c.uhs == "uhs-1" && c.minor == 0));
-        assert!(counts.iter().any(|c| c.uhs == "uhs-2" && c.minor == 1));
+        assert!(
+            counts
+                .iter()
+                .any(|c| c.aid_station == "aid-station-1" && c.minor == 0)
+        );
+        assert!(
+            counts
+                .iter()
+                .any(|c| c.aid_station == "aid-station-2" && c.minor == 1)
+        );
     }
 }

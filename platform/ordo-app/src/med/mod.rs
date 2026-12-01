@@ -1,6 +1,7 @@
 //! The Med package's views (ADR-0019): patients and their records, orders, transports,
 //! treatment places, staff requests, and the UHS the incident command sets up.
 
+pub(crate) mod aid_station;
 pub(crate) mod commands;
 pub(crate) mod document;
 pub(crate) mod flow;
@@ -16,15 +17,14 @@ pub(crate) mod staffing;
 pub(crate) mod text;
 pub(crate) mod transports;
 pub(crate) mod triage;
-pub(crate) mod uhs;
 
 use crate::shell::nav;
 
 /// The workspaces of this part, in launcher order (ADR-0011, ADR-0061).
 pub(crate) const WORKSPACES: &[nav::Workspace] = &[nav::Workspace {
-    id: "med.uhs",
+    id: "med.stations",
     package: || crate::med::text::tab_med(),
-    label: crate::med::text::ws_uhs,
+    label: crate::med::text::ws_aid_station,
     requires: &["incident", "med.clinical"],
     permission: None,
     or_organisation: &[],
@@ -58,7 +58,7 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[nav::Workspace {
         nav::view(
             "places",
             crate::med::text::places,
-            "treatment places overview uhs free full",
+            "treatment places overview aid_station free full",
             "tent",
         ),
     ],
@@ -91,11 +91,11 @@ pub(crate) const PACKAGE: Package = Package {
     // [impl->dsn~resource-kinds~1]
     // The UHS among the Einsatzmittel (ADR-0105).
     resource_kinds: &[crate::shell::registry::ResourceKind {
-        key: "uhs",
-        label: || crate::med::text::uhs_kind(),
-        count: uhs::uhs_count,
-        items: uhs::uhs_items,
-        create: uhs::uhs_create,
+        key: "aid_station",
+        label: || crate::med::text::aid_station_kind(),
+        count: aid_station::aid_station_count,
+        items: aid_station::aid_station_items,
+        create: aid_station::aid_station_create,
     }],
 };
 
@@ -107,14 +107,13 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
         record,
     } = *a;
     match (workspace, view) {
-        ("med.uhs", "orders") => vec![(
+        ("med.stations", "orders") => vec![(
             0,
             view! { <orders::OrdersView core revision nav /> }.into_any(),
         )],
         // [impl->dsn~uhs-overview~3]
-        // The places of every UHS; *UHS verwalten* is gone (ADR-0086), its old links land
-        // here.
-        ("med.uhs", "places" | "overview" | "uhs") => {
+        // The places of every UHS (ADR-0086).
+        ("med.stations", "places") => {
             vec![(
                 0,
                 view! { <overview::OverviewView core revision /> }.into_any(),
@@ -127,7 +126,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
             view! { <patients::PatientsView core revision nav record=Signal::from(record) scope=patients::Scope::Crew /> }
                 .into_any(),
         )],
-        ("med.uhs", _) => vec![(
+        ("med.stations", _) => vec![(
             0,
             view! { <patients::PatientsView core revision nav record=Signal::from(record) /> }
                 .into_any(),
@@ -162,7 +161,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
         ("command.lead", "transports") => transports::transport_sections(core, revision),
         // [impl->dsn~profile-page~2]
         // The triage aid of this device, for those who triage (PAT-11, ADR-0100).
-        ("person.devices", "profile") if crate::core::granted(core, ordo_med_patients::COMPARTMENT) => {
+        ("person.profile", "profile") if crate::core::granted(core, ordo_med_patients::COMPARTMENT) => {
             vec![(
                 30,
                 view! {

@@ -38,7 +38,7 @@ pub trait WriteGuard: Send {
     fn observes(&self, compartment: &CompartmentId) -> bool;
 
     /// Whether `event` (decrypted, not yet ordered) may be accepted from its author, who
-    /// has `permissions` in the incident (as in the welcome, e.g. `all_uhs`).
+    /// has `permissions` in the incident (as in the welcome, e.g. `all_aid_stations`).
     fn allows(&self, event: &AppliedEvent, permissions: &[String]) -> bool;
 
     /// Learns from an ordered event of an observed compartment.
@@ -46,7 +46,7 @@ pub trait WriteGuard: Send {
 
     // [impl->dsn~assignment-access~1]
     /// Where `user` works in `incident` now, as the package knows it, e.g. `crew:RTW 1` or
-    /// `uhs:<ID>` (ADR-0101): the policies see these with the roles.
+    /// `aid_station:<ID>` (ADR-0101): the policies see these with the roles.
     fn assignments(
         &self,
         _incident: &ordo_core::IncidentId,

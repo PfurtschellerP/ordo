@@ -21,16 +21,16 @@ use wasm_bindgen::JsCast;
 
 use crate::attachments::Availability;
 use crate::core::{self, Handle};
+use crate::med::aid_station::aid_station_list;
 use crate::med::text;
 use crate::med::triage::{CATEGORIES, TriageBadge};
-use crate::med::uhs::uhs_list;
 use crate::shell::nav::Route;
 use crate::shell::ui::{
     Action, Actions, Column, Icon, IncidentPeople, Part, Parts, RadioChips, Suggestions, TabsMode,
 };
 use crate::shell::views::{Nav, after_render, focus};
 
-pub(crate) const WORKSPACE: &str = "med.uhs";
+pub(crate) const WORKSPACE: &str = "med.stations";
 /// Patient photos: longest edge and JPEG quality, tried in this order (ADR-0028).
 /// Full photo: longest side and JPEG quality, tried in order until it fits.
 const PHOTO_STEPS: [(f64, f64); 4] = [(1600.0, 0.8), (1280.0, 0.75), (1024.0, 0.7), (800.0, 0.6)];
@@ -171,22 +171,24 @@ pub fn PatientsView(
     let on_list = move || {
         core.with_value(|c| {
             let me = c.replica.user().to_string();
-            med::uhs_details(&c.events(med::UHS_COMPARTMENT))
+            med::aid_station_details(&c.events(med::AID_STATION_COMPARTMENT))
                 .into_iter()
                 .find(|(_, d)| d.staff.iter().any(|s| s.trim().eq_ignore_ascii_case(&me)))
                 .map(|(id, _)| id)
                 .unwrap_or_default()
         })
     };
-    let working = WorkingUhs(RwSignal::new(
-        core::preference(WORKING_UHS_KEY).unwrap_or_else(on_list),
+    let working = WorkingAidStation(RwSignal::new(
+        core::preference(WORKING_AID_STATION_KEY).unwrap_or_else(on_list),
     ));
     // [impl->dsn~uhs-staff~3]
     // Until the person chooses, it follows the staff list as it arrives: the command puts
     // people on it (ADR-0086), often before their device has the incident's events.
     Effect::new(move || {
         revision.track();
-        if core::preference(WORKING_UHS_KEY).is_none() && working.0.get_untracked().is_empty() {
+        if core::preference(WORKING_AID_STATION_KEY).is_none()
+            && working.0.get_untracked().is_empty()
+        {
             let found = on_list();
             if !found.is_empty() {
                 working.0.set(found);
@@ -226,7 +228,7 @@ pub fn PatientsView(
     // taken, it closes (least knowledge). A memo, so the record is rebuilt only then.
     let visible = Memo::new(move |_| {
         revision.track();
-        scope == Scope::Uhs
+        scope == Scope::AidStation
             || record.get().is_some_and(|tag| {
                 register.with(|r| {
                     r.patient(&tag)
@@ -239,7 +241,7 @@ pub fn PatientsView(
     // 2026-11-22), the list first. They are declared with the view (ADR-0103) and shown
     // here, in the list column beside the record; the shell keeps the chosen one.
     let workspace = match scope {
-        Scope::Uhs => "med.uhs",
+        Scope::AidStation => "med.stations",
         Scope::Crew => "units.crew",
     };
     let part = use_context::<crate::shell::ui::PageTabs>()
@@ -256,8 +258,8 @@ pub fn PatientsView(
                 .into_any(),
                 "register" => view! { <RegisterForm core revision nav register /> }.into_any(),
                 // [impl->dsn~uhs-staff-request~2]
-                "staff" if scope == Scope::Uhs => view! {
-                    <crate::med::staffing::StaffRequestPanel core revision uhs=Signal::from(working.0) />
+                "staff" if scope == Scope::AidStation => view! {
+                    <crate::med::staffing::StaffRequestPanel core revision aid_station=Signal::from(working.0) />
                 }
                 .into_any(),
                 _ => return None,
@@ -282,7 +284,7 @@ pub fn PatientsView(
                 // [impl->dsn~compact-navigation~4]
                 // Which UHS and scanning a handover in one row above the list (ADR-0103).
                 <div class="list-toolbar">
-                    {(scope == Scope::Uhs).then(|| view! { <UhsChooser core revision working /> })}
+                    {(scope == Scope::AidStation).then(|| view! { <AidStationChooser core revision working /> })}
                     <crate::med::handover::ScanHandover taking />
                 </div>
                 <crate::med::handover::IncomingHandovers core revision nav register />
@@ -308,7 +310,7 @@ const LIST_PART: &str = "list";
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Scope {
     #[default]
-    Uhs,
+    AidStation,
     Crew,
 }
 
@@ -316,7 +318,7 @@ impl Scope {
     /// The workspace the page is in.
     pub fn workspace(self) -> &'static str {
         match self {
-            Self::Uhs => WORKSPACE,
+            Self::AidStation => WORKSPACE,
             Self::Crew => CREW_WORKSPACE,
         }
     }
@@ -334,27 +336,27 @@ fn crew_units(core: Handle) -> Vec<String> {
 }
 
 /// Where the device keeps the UHS its person works at (UHS-9); empty: all.
-const WORKING_UHS_KEY: &str = "ordo.working-uhs";
+const WORKING_AID_STATION_KEY: &str = "ordo.working-aid-station";
 
-/// Makes `uhs` the one this person works at on this device, e.g. opened from the map.
-pub fn work_at(uhs: &str) {
-    core::set_preference(WORKING_UHS_KEY, Some(uhs));
+/// Makes `aid_station` the one this person works at on this device, e.g. opened from the map.
+pub fn work_at(aid_station: &str) {
+    core::set_preference(WORKING_AID_STATION_KEY, Some(aid_station));
 }
 
 /// The UHS the person works at (UHS-9): its ID, or empty for all of them.
 #[derive(Clone, Copy)]
-pub struct WorkingUhs(pub RwSignal<String>);
+pub struct WorkingAidStation(pub RwSignal<String>);
 
 // [impl->dsn~uhs-staff~3]
 /// The UHS this person may write (UHS-10, ADR-0086): those whose staff list names them, or
 /// all for roles allowed at every UHS. The server decides again for every event.
-pub fn writable_uhs(core: Handle) -> Vec<String> {
+pub fn writable_aid_station(core: Handle) -> Vec<String> {
     core.with_value(|c| {
         let me = c.replica.user().to_string();
-        let everywhere = c.may(core::permission::ALL_UHS);
-        let events = c.events(med::UHS_COMPARTMENT);
-        let details = med::uhs_details(&events);
-        med::uhs_list(&events)
+        let everywhere = c.may(core::permission::ALL_AID_STATIONS);
+        let events = c.events(med::AID_STATION_COMPARTMENT);
+        let details = med::aid_station_details(&events);
+        med::aid_station_list(&events)
             .into_iter()
             .filter(|u| {
                 everywhere
@@ -371,11 +373,11 @@ pub fn writable_uhs(core: Handle) -> Vec<String> {
 /// Where this person may hold patients (ADR-0087): the UHS they may write, then the units
 /// whose crew names them, with their names. The server decides again for every event.
 pub fn writable_holders(core: Handle) -> Vec<(Holder, String)> {
-    let writable = writable_uhs(core);
-    uhs_list(core)
+    let writable = writable_aid_station(core);
+    aid_station_list(core)
         .into_iter()
         .filter(|u| writable.contains(&u.id))
-        .map(|u| (Holder::Uhs(u.id), u.name))
+        .map(|u| (Holder::AidStation(u.id), u.name))
         .chain(
             crate::shared::crew::my_units(core)
                 .into_iter()
@@ -390,11 +392,11 @@ pub fn writable_holders(core: Handle) -> Vec<(Holder, String)> {
 pub fn assigned_holders(core: Handle) -> Vec<Holder> {
     let me = core.with_value(|c| c.replica.user().to_string());
     let staffed: Vec<Holder> = core.with_value(|c| {
-        let events = c.events(med::UHS_COMPARTMENT);
-        med::uhs_details(&events)
+        let events = c.events(med::AID_STATION_COMPARTMENT);
+        med::aid_station_details(&events)
             .into_iter()
             .filter(|(_, d)| d.staff.iter().any(|s| s.trim().eq_ignore_ascii_case(&me)))
-            .map(|(id, _)| Holder::Uhs(id))
+            .map(|(id, _)| Holder::AidStation(id))
             .collect()
     });
     staffed
@@ -410,9 +412,9 @@ pub fn assigned_holders(core: Handle) -> Vec<Holder> {
 /// Whether this person writes the patients of `holder`.
 pub fn may_write(core: Handle, holder: &Holder) -> bool {
     match holder {
-        Holder::Uhs(id) => writable_uhs(core).contains(id),
+        Holder::AidStation(id) => writable_aid_station(core).contains(id),
         Holder::Unit(_) => {
-            core.with_value(|c| c.may(core::permission::ALL_UHS))
+            core.with_value(|c| c.may(core::permission::ALL_AID_STATIONS))
                 || writable_holders(core).iter().any(|(h, _)| h == holder)
         }
     }
@@ -421,7 +423,7 @@ pub fn may_write(core: Handle, holder: &Holder) -> bool {
 /// A holder as the value of a choice: a UHS by its ID, a unit as `unit:` and its call sign.
 pub fn holder_key(holder: &Holder) -> String {
     match holder {
-        Holder::Uhs(id) => id.clone(),
+        Holder::AidStation(id) => id.clone(),
         Holder::Unit(unit) => format!("unit:{unit}"),
     }
 }
@@ -430,7 +432,7 @@ pub fn holder_key(holder: &Holder) -> String {
 pub fn holder_of_key(key: &str) -> Option<Holder> {
     match key.strip_prefix("unit:") {
         Some(unit) => Some(Holder::Unit(unit.to_owned())),
-        None => (!key.is_empty()).then(|| Holder::Uhs(key.to_owned())),
+        None => (!key.is_empty()).then(|| Holder::AidStation(key.to_owned())),
     }
 }
 
@@ -438,28 +440,32 @@ pub fn holder_of_key(key: &str) -> Option<Holder> {
 /// "Meine UHS" at the top of the UHS module (UHS-9): the person chooses where they work;
 /// registration and the patient list follow. The device remembers the choice.
 #[component]
-fn UhsChooser(core: Handle, revision: RwSignal<u64>, working: WorkingUhs) -> impl IntoView {
+fn AidStationChooser(
+    core: Handle,
+    revision: RwSignal<u64>,
+    working: WorkingAidStation,
+) -> impl IntoView {
     let list = Memo::new(move |_| {
         revision.track();
-        uhs_list(core)
+        aid_station_list(core)
     });
     let writable = Memo::new(move |_| {
         revision.track();
-        writable_uhs(core)
+        writable_aid_station(core)
     });
     view! {
-        <div class="uhs-chooser">
-            <label for="working-uhs"><crate::shell::ui::Icon name="tent" /> {text::working_uhs()}</label>
-            <select id="working-uhs" on:change=move |ev| {
+        <div class="aid-station-chooser">
+            <label for="working-aid-station"><crate::shell::ui::Icon name="tent" /> {text::working_aid_station()}</label>
+            <select id="working-aid-station" on:change=move |ev| {
                 let value = event_target_value(&ev);
-                core::set_preference(WORKING_UHS_KEY, Some(&value));
+                core::set_preference(WORKING_AID_STATION_KEY, Some(&value));
                 working.0.set(value);
             }>
-                <option value="" selected=move || working.0.get().is_empty()>{text::all_uhs()}</option>
+                <option value="" selected=move || working.0.get().is_empty()>{text::all_aid_stations()}</option>
                 {move || list.get().into_iter().map(|u| {
                     let id = u.id.clone();
                     let chosen = u.id.clone();
-                    let name = if writable.with(|w| w.contains(&u.id)) { u.name } else { text::read_only_uhs(&u.name) };
+                    let name = if writable.with(|w| w.contains(&u.id)) { u.name } else { text::read_only_aid_station(&u.name) };
                     view! { <option value=id selected=move || working.0.get() == chosen>{name}</option> }
                 }).collect_view()}
             </select>
@@ -472,15 +478,17 @@ pub(crate) fn holder_options(
     list: Vec<(Holder, String)>,
     chosen: RwSignal<String>,
 ) -> impl IntoView {
-    let (uhs, units): (Vec<_>, Vec<_>) = list.into_iter().partition(|(h, _)| h.uhs().is_some());
+    let (aid_station, units): (Vec<_>, Vec<_>) = list
+        .into_iter()
+        .partition(|(h, _)| h.aid_station().is_some());
     let option = move |(holder, name): (Holder, String)| {
         let key = holder_key(&holder);
         let value = key.clone();
         view! { <option value=value selected=move || chosen.get() == key>{name}</option> }
     };
     view! {
-        {(!uhs.is_empty()).then(|| view! {
-            <optgroup label=text::holders_uhs()>{uhs.into_iter().map(option).collect_view()}</optgroup>
+        {(!aid_station.is_empty()).then(|| view! {
+            <optgroup label=text::holders_aid_station()>{aid_station.into_iter().map(option).collect_view()}</optgroup>
         })}
         {(!units.is_empty()).then(|| view! {
             <optgroup label=text::holders_units()>{units.into_iter().map(option).collect_view()}</optgroup>
@@ -497,14 +505,14 @@ fn RegisterForm(
 ) -> impl IntoView {
     let tag = RwSignal::new(String::new());
     // Remembered between registrations: a device usually works at one UHS.
-    let uhs = RwSignal::new(String::new());
+    let aid_station = RwSignal::new(String::new());
     // No preselection: a forgotten choice must not become a wrong triage category.
     let category = RwSignal::new(None::<TriageCategory>);
     let error = RwSignal::new(None::<String>);
     let last = RwSignal::new(None::<String>);
     // [impl->dsn~patient-holder~1]
     // Only where this person may write (UHS-10): their UHS, then the units whose crew
-    // names them (ADR-0087), starting with the working UHS (UHS-9). `uhs` holds the
+    // names them (ADR-0087), starting with the working UHS (UHS-9). `aid_station` holds the
     // choice's value (`holder_key`).
     // A crew registers only with its own units (ADR-0093).
     let crew = use_context::<Scope>() == Some(Scope::Crew);
@@ -517,12 +525,12 @@ fn RegisterForm(
     });
     let offers =
         move |key: &str| list.with_untracked(|l| l.iter().any(|(h, _)| holder_key(h) == key));
-    if let Some(working) = use_context::<WorkingUhs>() {
+    if let Some(working) = use_context::<WorkingAidStation>() {
         Effect::new(move || {
             let chosen = working.0.get();
             list.track();
             if offers(&chosen) {
-                uhs.set(chosen);
+                aid_station.set(chosen);
             }
         });
     }
@@ -536,11 +544,14 @@ fn RegisterForm(
             list.track();
             let own = holder_key(&Holder::Unit(c.unit.clone()));
             let offered = Some(own).filter(|k| offers(k)).or_else(|| {
-                crate::shared::reports::unit_uhs(&crate::shared::command::structure(core), &c.unit)
-                    .filter(|id| offers(id))
+                crate::shared::reports::unit_aid_station(
+                    &crate::shared::command::structure(core),
+                    &c.unit,
+                )
+                .filter(|id| offers(id))
             });
             if let Some(key) = offered {
-                uhs.set(key);
+                aid_station.set(key);
             }
         });
     }
@@ -549,7 +560,7 @@ fn RegisterForm(
     let place = RwSignal::new(String::new());
     let free_places = Memo::new(move |_| {
         revision.track();
-        let holder = holder_of_key(&uhs.get());
+        let holder = holder_of_key(&aid_station.get());
         register.with(|r| free_places(core, r, holder.as_ref()))
     });
     Effect::new(move || {
@@ -589,7 +600,7 @@ fn RegisterForm(
         }
         let value = tag.get().trim().to_owned();
         let Some(chosen) = category.get() else { return };
-        let Some(holder) = holder_of_key(&uhs.get()) else {
+        let Some(holder) = holder_of_key(&aid_station.get()) else {
             return;
         };
         if value.is_empty() {
@@ -626,7 +637,7 @@ fn RegisterForm(
             <h2 id="register-title">{text::register_title()}</h2>
             {move || {
                 if list.with(Vec::is_empty) {
-                    return view! { <p class="notice">{text::no_uhs()}</p> }.into_any();
+                    return view! { <p class="notice">{text::no_aid_station()}</p> }.into_any();
                 }
                 view! {
                     <form on:submit=submit class="form">
@@ -678,10 +689,10 @@ fn RegisterForm(
                                 .collect_view()}
                         </fieldset>
                         <TriageAid id="triage-algorithm" />
-                        <label for="uhs">{text::register_uhs()}</label>
-                        <select id="uhs" required on:change=move |ev| uhs.set(event_target_value(&ev)) prop:value=move || uhs.get()>
-                            <option value="" selected=move || uhs.get().is_empty()>{text::uhs_choose()}</option>
-                            {holder_options(list.get(), uhs)}
+                        <label for="aid_station">{text::register_aid_station()}</label>
+                        <select id="aid_station" required on:change=move |ev| aid_station.set(event_target_value(&ev)) prop:value=move || aid_station.get()>
+                            <option value="" selected=move || aid_station.get().is_empty()>{text::aid_station_choose()}</option>
+                            {holder_options(list.get(), aid_station)}
                         </select>
                         <PlaceSelect id="register-place" free=free_places place hint=text::register_place_hint() />
                         <p role="alert" class="error">{move || error.get()}</p>
@@ -717,16 +728,16 @@ pub(crate) fn free_places(
     register: &PatientRegister,
     holder: Option<&Holder>,
 ) -> Vec<med::Place> {
-    let Some(Holder::Uhs(uhs)) = holder else {
+    let Some(Holder::AidStation(aid_station)) = holder else {
         return Vec::new();
     };
     let places = core
-        .with_value(|c| med::places(&c.events(med::UHS_COMPARTMENT)))
-        .remove(uhs)
+        .with_value(|c| med::places(&c.events(med::AID_STATION_COMPARTMENT)))
+        .remove(aid_station)
         .unwrap_or_default();
     let taken: Vec<&String> = register
         .patients()
-        .filter(|p| &p.uhs == uhs && p.is_present())
+        .filter(|p| &p.aid_station == aid_station && p.is_present())
         .filter_map(|p| p.place.as_ref())
         .collect();
     places
@@ -813,7 +824,7 @@ fn person_name(records: &Records, tag: &str) -> Option<String> {
 struct Card {
     tag: String,
     category: TriageCategory,
-    uhs: String,
+    aid_station: String,
     triages: usize,
     name: Option<String>,
     pending: bool,
@@ -833,7 +844,7 @@ pub(crate) fn gallery_cards() -> AnyView {
     let card = |tag: &str, category, name: Option<&str>| Card {
         tag: tag.to_owned(),
         category,
-        uhs: "UHS Bühne Nord".to_owned(),
+        aid_station: "UHS Bühne Nord".to_owned(),
         triages: 1,
         name: name.map(str::to_owned),
         pending: false,
@@ -925,7 +936,7 @@ fn PatientLink(card: Card, nav: Nav, selected: Signal<Option<String>>) -> impl I
                 })}
                 <span class="patient-card__meta">
                     {place.map(|p| view! { <span class="patient-card__place">{p}</span> " · " })}
-                    {card.uhs} " · " {text::triage_count(card.triages)} " · "
+                    {card.aid_station} " · " {text::triage_count(card.triages)} " · "
                     <span class="patient-card__state">{if card.pending { text::not_sent() } else { text::sent_label() }}</span>
                 </span>
             </a>
@@ -947,12 +958,14 @@ fn PatientList(
     records: Memo<Records>,
     selected: Signal<Option<String>>,
 ) -> impl IntoView {
-    let working = use_context::<WorkingUhs>();
+    let working = use_context::<WorkingAidStation>();
     let cards = Memo::new(move |_| {
         revision.track();
-        let names: HashMap<String, String> =
-            uhs_list(core).into_iter().map(|u| (u.id, u.name)).collect();
-        let places = core.with_value(|c| med::places(&c.events(med::UHS_COMPARTMENT)));
+        let names: HashMap<String, String> = aid_station_list(core)
+            .into_iter()
+            .map(|u| (u.id, u.name))
+            .collect();
+        let places = core.with_value(|c| med::places(&c.events(med::AID_STATION_COMPARTMENT)));
         // Patients with changes that are still in the outbox.
         let pending: Vec<String> = core.with_value(|c| {
             c.events(med::COMPARTMENT)
@@ -962,7 +975,7 @@ fn PatientList(
                 .collect()
         });
         let working = working.map(|w| w.0.get()).unwrap_or_default();
-        let here = Holder::Uhs(working.clone());
+        let here = Holder::AidStation(working.clone());
         // [impl->dsn~crew-patients~1]
         let crew = (use_context::<Scope>() == Some(Scope::Crew)).then(|| crew_units(core));
         register.with(|r| {
@@ -974,7 +987,7 @@ fn PatientList(
                     .filter(|p| {
                         crew.is_some()
                             || working.is_empty()
-                            || p.uhs == working
+                            || p.aid_station == working
                             || p.handover
                                 .as_ref()
                                 .is_some_and(|h| h.to.as_ref() == Some(&here))
@@ -982,9 +995,12 @@ fn PatientList(
                     .map(|p| Card {
                         tag: p.tag.clone(),
                         category: p.category(),
-                        uhs: match &p.unit {
+                        aid_station: match &p.unit {
                             Some(unit) => unit.clone(),
-                            None => names.get(&p.uhs).cloned().unwrap_or_else(|| p.uhs.clone()),
+                            None => names
+                                .get(&p.aid_station)
+                                .cloned()
+                                .unwrap_or_else(|| p.aid_station.clone()),
                         },
                         handover: p.handover.as_ref().map(|h| match &h.to {
                             Some(to) => text::handover_open_to(core::holder_name(core, to)),
@@ -999,7 +1015,7 @@ fn PatientList(
                             .map(priority_label),
                         place: p.place.as_ref().and_then(|id| {
                             places
-                                .get(&p.uhs)?
+                                .get(&p.aid_station)?
                                 .iter()
                                 .find(|pl| &pl.id == id)
                                 .map(|pl| pl.label.clone())
@@ -1030,13 +1046,13 @@ fn PatientList(
     // The places of the working UHS, if it has any, with the patient on each.
     let board = Memo::new(move |_| {
         revision.track();
-        let uhs = working.map(|w| w.0.get()).unwrap_or_default();
-        if uhs.is_empty() {
+        let aid_station = working.map(|w| w.0.get()).unwrap_or_default();
+        if aid_station.is_empty() {
             return None;
         }
         let places = core
-            .with_value(|c| med::places(&c.events(med::UHS_COMPARTMENT)))
-            .remove(&uhs)
+            .with_value(|c| med::places(&c.events(med::AID_STATION_COMPARTMENT)))
+            .remove(&aid_station)
             .filter(|p| !p.is_empty())?;
         let present = present.get();
         let mut zones: Vec<Zone> = Vec::new();
@@ -1064,7 +1080,11 @@ fn PatientList(
             .cloned()
             .collect();
         waiting.sort_by(|a, b| (a.category, &a.tag).cmp(&(b.category, &b.tag)));
-        Some((zones, waiting, writable_uhs(core).contains(&uhs)))
+        Some((
+            zones,
+            waiting,
+            writable_aid_station(core).contains(&aid_station),
+        ))
     });
     // The free place whose list of patients without a place is open.
     let filling = RwSignal::new(None::<String>);
@@ -1256,8 +1276,9 @@ fn PatientRecord(
         let tag = tag.clone();
         move || {
             register.with(|r| {
-                r.patient(&tag)
-                    .is_some_and(|p| scope == Scope::Uhs || p.seen_by_crew(&crew_units(core)))
+                r.patient(&tag).is_some_and(|p| {
+                    scope == Scope::AidStation || p.seen_by_crew(&crew_units(core))
+                })
             })
         }
     };
@@ -1329,8 +1350,8 @@ fn PatientRecord(
             <div class="record__sheet">
             <header class="record__header">
                 <crate::med::record::RecordHeader core revision tag=t_header register records />
-                {move || read_only.get().map(|uhs| view! {
-                    <p class="notice record__read-only" role="note">{text::record_read_only(&uhs)}</p>
+                {move || read_only.get().map(|aid_station| view! {
+                    <p class="notice record__read-only" role="note">{text::record_read_only(&aid_station)}</p>
                 })}
                 <crate::med::handover::HandoverNotice core revision tag=t_notice register />
             </header>
@@ -1868,8 +1889,8 @@ fn PlaceChoice(core: Handle, revision: RwSignal<u64>, tag: String) -> impl IntoV
             core.with_value(|c| {
                 let register = PatientRegister::from_events(&c.events(med::COMPARTMENT));
                 let patient = register.patient(&tag)?;
-                let places = med::places(&c.events(med::UHS_COMPARTMENT))
-                    .remove(&patient.uhs)
+                let places = med::places(&c.events(med::AID_STATION_COMPARTMENT))
+                    .remove(&patient.aid_station)
                     .unwrap_or_default();
                 let options: Vec<PlaceOption> = places
                     .into_iter()
@@ -1878,7 +1899,7 @@ fn PlaceChoice(core: Handle, revision: RwSignal<u64>, tag: String) -> impl IntoV
                             .patients()
                             .find(|o| {
                                 o.tag != tag
-                                    && o.uhs == patient.uhs
+                                    && o.aid_station == patient.aid_station
                                     && o.place.as_deref() == Some(&p.id)
                             })
                             .map(|o| o.tag.clone());

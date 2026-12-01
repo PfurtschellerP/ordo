@@ -33,7 +33,7 @@ pub(crate) const PARTS: &[Part] = &[Part {
         Example {
             id: "status-group",
             name: "Status group",
-            code: "shared::lage::GroupLabel",
+            code: "shared::situation_page::GroupLabel",
             usage: "What the command needs to know of a unit (UNIT-10): einsatzbereit, im Auftrag, Transport, nicht einsatzbereit, from the profile's status codes. On Lage and the overview's tile Einsatzmittel. Icons support the word, never stand alone; shapes stay with the triage categories.",
             access: "The word is the text; the icon is hidden from screen readers.",
             show: status_groups,
@@ -42,7 +42,7 @@ pub(crate) const PARTS: &[Part] = &[Part {
 }];
 
 fn status_groups() -> AnyView {
-    use crate::shared::lage::GroupLabel;
+    use crate::shared::situation_page::GroupLabel;
     view! {
         <ul class="tile__groups">
             {ordo_units::StatusGroup::ALL.into_iter().map(|g| view! {

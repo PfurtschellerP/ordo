@@ -25,14 +25,14 @@ pub struct PlaceRow {
     /// A further line, e.g. its open orders and transports.
     pub more: Option<String>,
     /// What *Führung – Lage* shows more (UHS-16); none elsewhere.
-    pub lage: Option<UhsMore>,
+    pub situation: Option<AidStationMore>,
 }
 
 // [impl->dsn~command-treatment-places~2]
 /// What the tab *Behandlungsplätze* of *Lage* shows more of a UHS (UHS-16, ADR-0099), from
 /// the shared compartment only.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct UhsMore {
+pub struct AidStationMore {
     /// Patients waiting for a transport: open, not yet on their way.
     pub waiting: usize,
     /// Of them, those without a unit yet.
@@ -70,7 +70,7 @@ pub fn TreatmentPlaces(
             {move || {
                 let rows = rows.get();
                 if rows.is_empty() {
-                    return view! { <p class="hint">{text::uhs_empty()}</p> }.into_any();
+                    return view! { <p class="hint">{text::aid_station_empty()}</p> }.into_any();
                 }
                 let all = (rows.len() > 1).then(|| {
                     let mut sum = Occupancy::default();
@@ -189,7 +189,7 @@ fn UnitRow(row: PlaceRow, level: Level) -> impl IntoView {
         }
         .into_any(),
         None => view! {
-            <p class="places__figure">{text::uhs_load(row.load.0, row.load.1)}</p>
+            <p class="places__figure">{text::aid_station_load(row.load.0, row.load.1)}</p>
         }
         .into_any(),
     };
@@ -202,18 +202,18 @@ fn UnitRow(row: PlaceRow, level: Level) -> impl IntoView {
         .into_any(),
         None => view! { <p class="hint places__strips">{text::places_none()}</p> }.into_any(),
     };
-    let lage = row
-        .lage
-        .map(|more| view! { <UhsMoreView id=row.id.clone() name=row.name.clone() more /> });
+    let situation = row
+        .situation
+        .map(|more| view! { <AidStationMoreView id=row.id.clone() name=row.name.clone() more /> });
     view! {
-        <li class="places__unit" data-uhs=row.id>
+        <li class="places__unit" data-aid-station=row.id>
             <div class="places__head">
                 {name}
                 {head}
                 {row.more.map(|m| view! { <p class="hint places__more">{m}</p> })}
             </div>
             {strips}
-            {lage}
+            {situation}
         </li>
     }
 }
@@ -222,7 +222,7 @@ fn UnitRow(row: PlaceRow, level: Level) -> impl IntoView {
 /// The more of a UHS on *Lage*: open staff requests, those waiting for a transport, its
 /// staff by qualification, its discharged patients, and the ways on.
 #[component]
-fn UhsMoreView(id: String, name: String, more: UhsMore) -> impl IntoView {
+fn AidStationMoreView(id: String, name: String, more: AidStationMore) -> impl IntoView {
     let transports = crate::shell::nav::Route::view("command.lead", "transports");
     let dispatch = crate::shell::nav::Route::view("command.lead", "dispatch");
     let requests = (!more.requests.is_empty()).then(|| {
@@ -247,12 +247,12 @@ fn UhsMoreView(id: String, name: String, more: UhsMore) -> impl IntoView {
             {requests}
             <p class="places__more">{line}</p>
             <div class="places__staff">
-                <span>{text::uhs_staff_count(more.staff_total)}</span>
+                <span>{text::aid_station_staff_count(more.staff_total)}</span>
                 <crate::shared::units::QualificationChips chips=more.staff />
             </div>
             <div class="row places__actions">
                 {more.placed.then(|| view! {
-                    <crate::shared::situation::ShowOnMap object=ordo_map::ObjectKind::Uhs.object_id(&id) name=name.clone() />
+                    <crate::shared::situation::ShowOnMap object=ordo_map::ObjectKind::AidStation.object_id(&id) name=name.clone() />
                 })}
                 <a class="button button--small" href=transports.to_path()
                     on:click=crate::shell::views::follow_route(transports.clone())>{crate::shared::text::transports()}</a>
@@ -268,38 +268,38 @@ fn UhsMoreView(id: String, name: String, more: UhsMore) -> impl IntoView {
 
 // [impl->dsn~command-treatment-places~2]
 /// The UHS as the command sees them, from the shared compartment only: places, counts, the
-/// open transports from each, and, for *Lage*, the rest of [`UhsMore`].
-pub fn place_rows(core: crate::core::Handle, lage: bool) -> Vec<PlaceRow> {
+/// open transports from each, and, for *Lage*, the rest of [`AidStationMore`].
+pub fn place_rows(core: crate::core::Handle, situation: bool) -> Vec<PlaceRow> {
     use ordo_med_patients as med;
     use ordo_med_patients::transport::{TransportBoard, TransportStatus};
     let (counts, mut occupancies, details, requests, board) = core.with_value(|c| {
-        let incident = c.events(med::UHS_COMPARTMENT);
+        let incident = c.events(med::AID_STATION_COMPARTMENT);
         (
             med::latest_counts(&incident),
             med::overview::occupancies(&incident),
-            med::uhs_details(&incident),
+            med::aid_station_details(&incident),
             med::staffing::StaffRequests::from_events(&c.events(med::staffing::COMPARTMENT)),
             TransportBoard::from_events(&c.events(med::transport::COMPARTMENT)),
         )
     });
-    let placed = if lage {
+    let placed = if situation {
         crate::shared::situation::placed_objects(core)
     } else {
         Default::default()
     };
-    let helpers = lage
+    let helpers = situation
         .then(|| crate::shared::helpers::register(core))
         .flatten();
-    crate::med::uhs::uhs_list(core)
+    crate::med::aid_station::aid_station_list(core)
         .into_iter()
         .map(|u| {
             let c = counts.get(&u.id).cloned().unwrap_or_default();
             let from_here: Vec<_> = board
                 .transports
                 .values()
-                .filter(|t| t.status.is_open() && t.request.uhs == u.id)
+                .filter(|t| t.status.is_open() && t.request.aid_station == u.id)
                 .collect();
-            let more = if lage {
+            let more = if situation {
                 None
             } else {
                 let mut more = crate::shared::text::transports_open(from_here.len());
@@ -311,7 +311,7 @@ pub fn place_rows(core: crate::core::Handle, lage: bool) -> Vec<PlaceRow> {
                 }
                 Some(more)
             };
-            let extra = lage.then(|| {
+            let extra = situation.then(|| {
                 let waiting: Vec<_> = from_here
                     .iter()
                     .filter(|t| t.status <= TransportStatus::Loading && t.request.planned.is_none())
@@ -325,7 +325,7 @@ pub fn place_rows(core: crate::core::Handle, lage: bool) -> Vec<PlaceRow> {
                     .filter_map(|entry| helpers.as_ref()?.of_account(entry))
                     .flat_map(|h| h.fields.qualifications.clone().unwrap_or_default())
                     .collect();
-                UhsMore {
+                AidStationMore {
                     waiting: waiting.len(),
                     waiting_no_unit: waiting
                         .iter()
@@ -338,11 +338,11 @@ pub fn place_rows(core: crate::core::Handle, lage: bool) -> Vec<PlaceRow> {
                     requests: requests
                         .open()
                         .into_iter()
-                        .filter(|r| r.requested.uhs == u.id)
+                        .filter(|r| r.requested.aid_station == u.id)
                         .map(|r| text::staff_need(r.requested.need))
                         .collect(),
                     discharged: c.discharged,
-                    placed: placed.contains(&ordo_map::ObjectKind::Uhs.object_id(&u.id)),
+                    placed: placed.contains(&ordo_map::ObjectKind::AidStation.object_id(&u.id)),
                 }
             });
             PlaceRow {
@@ -355,7 +355,7 @@ pub fn place_rows(core: crate::core::Handle, lage: bool) -> Vec<PlaceRow> {
                     u.capacity,
                 ),
                 more,
-                lage: extra,
+                situation: extra,
                 id: u.id,
                 name: u.name,
             }
@@ -366,15 +366,15 @@ pub fn place_rows(core: crate::core::Handle, lage: bool) -> Vec<PlaceRow> {
 // [impl->dsn~unit-overview~3]
 /// The UHS for the tab *Einsatzmittel* of *Lage*: ID, name, free places of all (or the
 /// load where it has no places), and how many are on its staff list.
-pub fn uhs_glance(core: crate::core::Handle) -> Vec<(String, String, String, usize)> {
+pub fn aid_station_glance(core: crate::core::Handle) -> Vec<(String, String, String, usize)> {
     place_rows(core, true)
         .into_iter()
         .map(|r| {
             let places = match &r.occupancy {
                 Some(o) => text::places_free(o.free(), o.total()),
-                None => text::uhs_load(r.load.0, r.load.1),
+                None => text::aid_station_load(r.load.0, r.load.1),
             };
-            let staff = r.lage.map_or(0, |m| m.staff_total);
+            let staff = r.situation.map_or(0, |m| m.staff_total);
             (r.id, r.name, places, staff)
         })
         .collect()
@@ -395,13 +395,13 @@ pub fn PlacesAtGlance(core: crate::core::Handle, revision: RwSignal<u64>) -> imp
         rows.with(|rows| {
             let waiting: usize = rows
                 .iter()
-                .filter_map(|r| r.lage.as_ref())
+                .filter_map(|r| r.situation.as_ref())
                 .map(|m| m.waiting)
                 .sum();
             let here: u32 = rows.iter().map(|r| r.load.0).sum();
             let discharged: u32 = rows
                 .iter()
-                .filter_map(|r| r.lage.as_ref())
+                .filter_map(|r| r.situation.as_ref())
                 .map(|m| m.discharged)
                 .sum();
             let without: u32 = rows
@@ -419,8 +419,8 @@ pub fn PlacesAtGlance(core: crate::core::Handle, revision: RwSignal<u64>) -> imp
         })
     };
     view! {
-        <section class="card lage-places" aria-labelledby="lage-places-title">
-            <h2 id="lage-places-title">{crate::shared::text::places()}</h2>
+        <section class="card situation-places" aria-labelledby="situation-places-title">
+            <h2 id="situation-places-title">{crate::shared::text::places()}</h2>
             {totals}
             <TreatmentPlaces rows=Signal::from(rows) level=Level::H3 />
         </section>

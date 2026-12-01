@@ -7,10 +7,10 @@ use leptos::prelude::*;
 use ordo_med_patients::{self as med, overview};
 
 use crate::core::Handle;
+use crate::med::aid_station::aid_station_list;
 use crate::med::places::{Level, PlaceRow, TreatmentPlaces};
 use crate::med::text;
 use crate::med::triage::CATEGORIES;
-use crate::med::uhs::uhs_list;
 
 // [impl->dsn~crew-places~1]
 /// *Freie Behandlungsplätze* for crews (UHS-19): every UHS's strips, from the shared
@@ -20,13 +20,13 @@ pub fn CrewPlaces(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     let rows = Memo::new(move |_| {
         revision.track();
         let (counts, mut occupancies) = core.with_value(|c| {
-            let incident = c.events(med::UHS_COMPARTMENT);
+            let incident = c.events(med::AID_STATION_COMPARTMENT);
             (
                 med::latest_counts(&incident),
                 overview::occupancies(&incident),
             )
         });
-        uhs_list(core)
+        aid_station_list(core)
             .into_iter()
             .map(|u| {
                 let c = counts.get(&u.id).cloned().unwrap_or_default();
@@ -34,7 +34,7 @@ pub fn CrewPlaces(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                     occupancy: occupancies.remove(&u.id),
                     load: (CATEGORIES.iter().map(|k| c.get(*k)).sum(), u.capacity),
                     more: None,
-                    lage: None,
+                    situation: None,
                     id: u.id,
                     name: u.name,
                 }
@@ -57,9 +57,12 @@ pub fn OverviewView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
     let rows = Memo::new(move |_| {
         revision.track();
         let summaries = core.with_value(|c| {
-            overview::summaries(&c.events(med::COMPARTMENT), &c.events(med::UHS_COMPARTMENT))
+            overview::summaries(
+                &c.events(med::COMPARTMENT),
+                &c.events(med::AID_STATION_COMPARTMENT),
+            )
         });
-        uhs_list(core)
+        aid_station_list(core)
             .into_iter()
             .map(|u| {
                 let s = summaries.get(&u.id).cloned().unwrap_or_default();
@@ -71,7 +74,7 @@ pub fn OverviewView(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                         text::transports_count(s.transports_open, s.transports_planned)
                     )),
                     occupancy: s.occupancy,
-                    lage: None,
+                    situation: None,
                     load: (patients, u.capacity),
                     id: u.id,
                     name: u.name,

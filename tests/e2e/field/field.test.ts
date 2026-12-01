@@ -2,7 +2,7 @@
 // and an iPad (WebKit), each a browser in its own container on the bundle's network. Run
 // by field/run.sh, which starts everything and sets FIELD_WORK.
 import { expect, test } from "@playwright/test";
-import { addUhsStaff, createUhs, grantRole, loginPair, openIncident, openView, openWorkspace, register, status } from "../support/app";
+import { addAidStationStaff, createAidStation, grantRole, loginPair, openIncident, openView, openWorkspace, register, status } from "../support/app";
 import { arrival, budgets, connect, container, device, docker, jsHeap, mb, note, serverMemory, SITE, wasmMemory, WORK } from "./common";
 
 const INCIDENT = "Feldtest";
@@ -32,8 +32,8 @@ test("two tablets and the Compose bundle, as in the field", async () => {
   await expect(dora.locator("#incident-state")).toHaveText("Laufend");
   // The incident command sets up the UHS and its staff (ADR-0086).
   await openView(dora, "Einsatzmittel");
-  await createUhs(dora, UHS, 20);
-  await addUhsStaff(dora, UHS, ["anna@ordo.internal", "ben@ordo.internal"]);
+  await createAidStation(dora, UHS, 20);
+  await addAidStationStaff(dora, UHS, ["anna@ordo.internal", "ben@ordo.internal"]);
   await expect.poll(() => status(dora), { message: "the UHS is sent" }).toContain("Alles gesendet");
   await dora.context().close();
 

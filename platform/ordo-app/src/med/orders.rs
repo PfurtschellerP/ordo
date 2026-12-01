@@ -200,7 +200,7 @@ fn OrderItem(
     });
     view! {
         <li class="order-card" data-order=id.clone() data-status=format!("{:?}", order.status).to_lowercase()>
-            {patient.map(|(tag, uhs)| {
+            {patient.map(|(tag, aid_station)| {
                 let route = record_route(&tag);
                 view! {
                     <p class="order-card__patient">
@@ -213,7 +213,7 @@ fn OrderItem(
                         }>
                             <span class="code">{tag.clone()}</span>
                         </a>
-                        " · " {uhs}
+                        " · " {aid_station}
                     </p>
                 }
             })}
@@ -488,11 +488,11 @@ pub fn OrdersView(core: Handle, revision: RwSignal<u64>, nav: Nav) -> impl IntoV
                 .open()
                 .into_iter()
                 .map(|o| {
-                    let uhs = register
+                    let aid_station = register
                         .patient(&o.given.tag)
-                        .map(|p| p.uhs.clone())
+                        .map(|p| p.aid_station.clone())
                         .unwrap_or_default();
-                    (o.clone(), uhs)
+                    (o.clone(), aid_station)
                 })
                 .collect::<Vec<_>>()
         })
@@ -509,8 +509,8 @@ pub fn OrdersView(core: Handle, revision: RwSignal<u64>, nav: Nav) -> impl IntoV
                     <ul class="order-list" data-keys="list">
                         {list
                             .into_iter()
-                            .map(|(order, uhs)| {
-                                let patient = (order.given.tag.clone(), core::uhs_name(core, &uhs));
+                            .map(|(order, aid_station)| {
+                                let patient = (order.given.tag.clone(), core::aid_station_name(core, &aid_station));
                                 view! { <OrderItem core revision order patient nav /> }
                             })
                             .collect_view()}

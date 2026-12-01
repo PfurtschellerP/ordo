@@ -15,13 +15,13 @@ use ordo_sync::{AppliedEvent, WriteGuard};
 use serde::Deserialize;
 
 use crate::{
-    COMPARTMENT, DISCHARGED, HANDED_OVER, HandedOver, Holder, READMITTED, REGISTERED, TAKEN, Taken,
-    UHS_CLOSED, UHS_COMPARTMENT, UHS_CREATED, UHS_PLACES, UHS_UPDATED, UhsClosed, UhsCreated,
-    UhsUpdated,
+    AID_STATION_CLOSED, AID_STATION_COMPARTMENT, AID_STATION_CREATED, AID_STATION_PLACES,
+    AID_STATION_UPDATED, AidStationClosed, AidStationCreated, AidStationUpdated, COMPARTMENT,
+    DISCHARGED, HANDED_OVER, HandedOver, Holder, READMITTED, REGISTERED, TAKEN, Taken,
 };
 
-/// The permission of roles allowed at every UHS (Cedar action `all_uhs`).
-pub const ALL_UHS: &str = "all_uhs";
+/// The permission of roles allowed at every UHS (Cedar action `all_aid_stations`).
+pub const ALL_AID_STATIONS: &str = "all_aid_stations";
 /// The permission of those who manage the incident's resources; they set up every UHS and
 /// assign its staff (UHS-1, UHS-11, ADR-0086), without writing clinical data.
 pub const EDIT_UNITS: &str = "edit_units";
@@ -34,7 +34,7 @@ struct Refers {
     #[serde(default)]
     order: Option<String>,
     #[serde(default)]
-    uhs: Option<String>,
+    aid_station: Option<String>,
     #[serde(default)]
     unit: Option<String>,
 }
@@ -42,9 +42,9 @@ struct Refers {
 impl Refers {
     /// The holder a registration names.
     fn holder(&self) -> Option<Holder> {
-        match (&self.unit, &self.uhs) {
+        match (&self.unit, &self.aid_station) {
             (Some(unit), _) => Some(Holder::Unit(unit.clone())),
-            (None, Some(uhs)) => Some(Holder::Uhs(uhs.clone())),
+            (None, Some(aid_station)) => Some(Holder::AidStation(aid_station.clone())),
             (None, None) => None,
         }
     }
@@ -86,10 +86,10 @@ struct Incident {
 }
 
 impl Incident {
-    /// Whether the guard knows `uhs`: created or given staff. One it does not know yet
+    /// Whether the guard knows `aid_station`: created or given staff. One it does not know yet
     /// (recorded offline, or by a client that skipped it) cannot be judged.
-    fn knows(&self, uhs: &str) -> bool {
-        self.created.contains(uhs) || self.staff.contains_key(uhs)
+    fn knows(&self, aid_station: &str) -> bool {
+        self.created.contains(aid_station) || self.staff.contains_key(aid_station)
     }
 
     /// Whether `user` may write the patients of `holder` at `when`: on the UHS's staff list
@@ -97,7 +97,9 @@ impl Incident {
     /// unit's crew (ADR-0087). A unit whose crew is not known yet cannot be judged.
     fn may(&self, holder: &Holder, user: &str, when: Hlc) -> bool {
         match holder {
-            Holder::Uhs(uhs) => !self.knows(uhs) || self.on_list(uhs, user, when),
+            Holder::AidStation(aid_station) => {
+                !self.knows(aid_station) || self.on_list(aid_station, user, when)
+            }
             Holder::Unit(unit) => self.crews.get(unit).is_none_or(|h| {
                 at(h, when)
                     .is_some_and(|crew| crew.iter().any(|m| ordo_units::same_person(m, user)))
@@ -105,24 +107,24 @@ impl Incident {
         }
     }
 
-    /// Whether `user` is on the staff list of `uhs` at `when` (an empty list names nobody).
-    fn on_list(&self, uhs: &str, user: &str, when: Hlc) -> bool {
+    /// Whether `user` is on the staff list of `aid_station` at `when` (an empty list names nobody).
+    fn on_list(&self, aid_station: &str, user: &str, when: Hlc) -> bool {
         self.staff
-            .get(uhs)
+            .get(aid_station)
             .and_then(|h| at(h, when))
             .is_some_and(|list| list.iter().any(|s| s.trim().eq_ignore_ascii_case(user)))
     }
 
     // [impl->dsn~uhs-closing~1]
-    /// Whether `uhs` is closed at `when`.
-    fn closed_at(&self, uhs: &str, when: Hlc) -> bool {
-        self.closed.get(uhs).is_some_and(|c| *c <= when)
+    /// Whether `aid_station` is closed at `when`.
+    fn closed_at(&self, aid_station: &str, when: Hlc) -> bool {
+        self.closed.get(aid_station).is_some_and(|c| *c <= when)
     }
 
-    /// Whether a patient not discharged is in `uhs` at `when`.
-    fn holds(&self, uhs: &str, when: Hlc) -> bool {
+    /// Whether a patient not discharged is in `aid_station` at `when`.
+    fn holds(&self, aid_station: &str, when: Hlc) -> bool {
         self.patients.iter().any(|(tag, h)| {
-            at(h, when).is_some_and(|u| u.uhs() == Some(uhs))
+            at(h, when).is_some_and(|u| u.aid_station() == Some(aid_station))
                 && !self
                     .discharged
                     .get(tag)
@@ -172,11 +174,11 @@ impl Incident {
 // [impl->dsn~uhs-staff~3]
 /// The Med write guard (ADR-0056).
 #[derive(Default)]
-pub struct UhsStaffGuard {
+pub struct AidStationStaffGuard {
     incidents: BTreeMap<String, Incident>,
 }
 
-impl UhsStaffGuard {
+impl AidStationStaffGuard {
     fn incident(&self, e: &AppliedEvent) -> Option<&Incident> {
         self.incidents.get(&e.body.incident.to_string())
     }
@@ -196,17 +198,17 @@ impl Incident {
         let staff = self
             .staff
             .iter()
-            .filter(|(uhs, _)| !self.closed.contains_key(*uhs))
-            .filter_map(|(uhs, h)| {
+            .filter(|(aid_station, _)| !self.closed.contains_key(*aid_station))
+            .filter_map(|(aid_station, h)| {
                 latest(h)
                     .filter(|list| list.iter().any(|s| s.trim().eq_ignore_ascii_case(user)))
-                    .map(|_| format!("uhs:{uhs}"))
+                    .map(|_| format!("aidStation:{aid_station}"))
             });
         crews.chain(staff).collect()
     }
 }
 
-impl WriteGuard for UhsStaffGuard {
+impl WriteGuard for AidStationStaffGuard {
     fn assignments(
         &self,
         incident: &ordo_core::IncidentId,
@@ -220,7 +222,7 @@ impl WriteGuard for UhsStaffGuard {
 
     fn observes(&self, compartment: &CompartmentId) -> bool {
         // The units' crews live in the incident compartment too.
-        compartment.as_str() == COMPARTMENT || compartment.as_str() == UHS_COMPARTMENT
+        compartment.as_str() == COMPARTMENT || compartment.as_str() == AID_STATION_COMPARTMENT
     }
 
     fn allows(&self, e: &AppliedEvent, permissions: &[String]) -> bool {
@@ -230,21 +232,21 @@ impl WriteGuard for UhsStaffGuard {
             let user = e.body.author.user.to_string();
             return codec::from_cbor::<crate::staffing::Requested>(&e.payload).is_ok_and(|r| {
                 self.incident(e)
-                    .is_some_and(|i| i.on_list(&r.uhs, &user, e.body.hlc))
+                    .is_some_and(|i| i.on_list(&r.aid_station, &user, e.body.hlc))
             });
         }
         // Shared data: a UHS is set up and changed only by those who manage the incident's
         // resources (ADR-0086); the Med policy keeps medical roles off the module too.
         if e.body.compartment.as_str() != COMPARTMENT {
             return match e.body.event_type.as_str() {
-                UHS_CREATED | UHS_UPDATED | UHS_PLACES => {
+                AID_STATION_CREATED | AID_STATION_UPDATED | AID_STATION_PLACES => {
                     permissions.iter().any(|p| p == EDIT_UNITS)
                 }
                 // [impl->dsn~uhs-closing~1]
                 // A UHS is closed only while it holds no patient.
-                UHS_CLOSED => {
+                AID_STATION_CLOSED => {
                     permissions.iter().any(|p| p == EDIT_UNITS)
-                        && codec::from_cbor::<UhsClosed>(&e.payload).is_ok_and(|c| {
+                        && codec::from_cbor::<AidStationClosed>(&e.payload).is_ok_and(|c| {
                             self.incident(e).is_none_or(|i| !i.holds(&c.id, e.body.hlc))
                         })
                 }
@@ -255,18 +257,18 @@ impl WriteGuard for UhsStaffGuard {
         let into = match e.body.event_type.as_str() {
             REGISTERED => codec::from_cbor::<Refers>(&e.payload)
                 .ok()
-                .and_then(|r| r.uhs),
+                .and_then(|r| r.aid_station),
             TAKEN => codec::from_cbor::<Taken>(&e.payload)
                 .ok()
-                .and_then(|t| t.holder.uhs().map(str::to_owned)),
+                .and_then(|t| t.holder.aid_station().map(str::to_owned)),
             _ => None,
         };
-        if let (Some(incident), Some(uhs)) = (self.incident(e), into)
-            && incident.closed_at(&uhs, e.body.hlc)
+        if let (Some(incident), Some(aid_station)) = (self.incident(e), into)
+            && incident.closed_at(&aid_station, e.body.hlc)
         {
             return false;
         }
-        if permissions.iter().any(|p| p == ALL_UHS) {
+        if permissions.iter().any(|p| p == ALL_AID_STATIONS) {
             return true;
         }
         let Some(incident) = self.incident(e) else {
@@ -303,13 +305,13 @@ impl WriteGuard for UhsStaffGuard {
             .or_default();
         let when = e.body.hlc;
         match e.body.event_type.as_str() {
-            UHS_CREATED => {
-                if let Ok(UhsCreated { id, .. }) = codec::from_cbor(&e.payload) {
+            AID_STATION_CREATED => {
+                if let Ok(AidStationCreated { id, .. }) = codec::from_cbor(&e.payload) {
                     incident.created.insert(id);
                 }
             }
-            UHS_UPDATED => {
-                if let Ok(UhsUpdated {
+            AID_STATION_UPDATED => {
+                if let Ok(AidStationUpdated {
                     id,
                     staff: Some(staff),
                     ..
@@ -369,8 +371,8 @@ impl WriteGuard for UhsStaffGuard {
                     insert(incident.crews.entry(crew.unit).or_default(), when, people);
                 }
             }
-            UHS_CLOSED => {
-                if let Ok(UhsClosed { id }) = codec::from_cbor(&e.payload) {
+            AID_STATION_CLOSED => {
+                if let Ok(AidStationClosed { id }) = codec::from_cbor(&e.payload) {
                     let c = incident.closed.entry(id).or_insert(when);
                     *c = (*c).min(when);
                 }
@@ -403,11 +405,11 @@ impl WriteGuard for UhsStaffGuard {
 mod tests {
     use super::*;
     use crate::testing::event;
-    use crate::{PlacesSet, Registered, Retriaged, TriageCategory, UHS_MODULE};
+    use crate::{AID_STATION_MODULE, PlacesSet, Registered, Retriaged, TriageCategory};
 
-    fn staff(n: u64, by: &str, uhs: &str, people: &[&str]) -> AppliedEvent {
-        let update = UhsUpdated {
-            id: uhs.into(),
+    fn staff(n: u64, by: &str, aid_station: &str, people: &[&str]) -> AppliedEvent {
+        let update = AidStationUpdated {
+            id: aid_station.into(),
             name: None,
             location: None,
             capacity: None,
@@ -422,20 +424,20 @@ mod tests {
         event(
             n,
             by,
-            UHS_MODULE,
-            UHS_COMPARTMENT,
-            UHS_UPDATED,
+            AID_STATION_MODULE,
+            AID_STATION_COMPARTMENT,
+            AID_STATION_UPDATED,
             update.encode().unwrap(),
         )
     }
 
-    fn registered(n: u64, by: &str, tag: &str, uhs: &str) -> AppliedEvent {
+    fn registered(n: u64, by: &str, tag: &str, aid_station: &str) -> AppliedEvent {
         let r = Registered {
             unit: None,
             task: None,
             tag: tag.into(),
             category: TriageCategory::Minor,
-            uhs: uhs.into(),
+            aid_station: aid_station.into(),
             algorithm: None,
         };
         event(
@@ -464,26 +466,26 @@ mod tests {
         )
     }
 
-    fn created(n: u64, by: &str, uhs: &str) -> AppliedEvent {
-        let c = UhsCreated {
-            id: uhs.into(),
-            name: uhs.into(),
-            kind: crate::UhsKind::Uhs,
+    fn created(n: u64, by: &str, aid_station: &str) -> AppliedEvent {
+        let c = AidStationCreated {
+            id: aid_station.into(),
+            name: aid_station.into(),
+            kind: crate::AidStationKind::AidStation,
             capacity: 10,
         };
         event(
             n,
             by,
-            UHS_MODULE,
-            UHS_COMPARTMENT,
-            UHS_CREATED,
+            AID_STATION_MODULE,
+            AID_STATION_COMPARTMENT,
+            AID_STATION_CREATED,
             c.encode().unwrap(),
         )
     }
 
     /// Feeds ordered events and returns the guard.
-    fn guard(events: &[AppliedEvent]) -> UhsStaffGuard {
-        let mut g = UhsStaffGuard::default();
+    fn guard(events: &[AppliedEvent]) -> AidStationStaffGuard {
+        let mut g = AidStationStaffGuard::default();
         for e in events {
             g.observe(e);
         }
@@ -502,7 +504,10 @@ mod tests {
             !g.allows(&registered(2, "dora", "DE-1", "nord"), &[]),
             "its creator neither (ADR-0086)"
         );
-        assert!(g.allows(&registered(2, "anna", "DE-1", "nord"), &[ALL_UHS.into()]));
+        assert!(g.allows(
+            &registered(2, "anna", "DE-1", "nord"),
+            &[ALL_AID_STATIONS.into()]
+        ));
         let g = guard(&[
             created(1, "dora", "nord"),
             staff(2, "dora", "nord", &["anna"]),
@@ -517,18 +522,18 @@ mod tests {
 
     // [utest->dsn~uhs-staff~3]
     #[test]
-    fn only_the_command_sets_up_a_uhs_and_changes_it() {
+    fn only_the_command_sets_up_an_aid_station_and_changes_it() {
         let places = |n, by: &str| {
             let p = PlacesSet {
-                uhs: "nord".into(),
+                aid_station: "nord".into(),
                 places: Vec::new(),
             };
             event(
                 n,
                 by,
-                UHS_MODULE,
-                UHS_COMPARTMENT,
-                UHS_PLACES,
+                AID_STATION_MODULE,
+                AID_STATION_COMPARTMENT,
+                AID_STATION_PLACES,
                 codec::to_cbor(&p).unwrap(),
             )
         };
@@ -552,7 +557,7 @@ mod tests {
             "nor its staff list"
         );
         assert!(
-            !g.allows(&places(3, "petra"), &[ALL_UHS.into()]),
+            !g.allows(&places(3, "petra"), &[ALL_AID_STATIONS.into()]),
             "nor roles allowed at every UHS"
         );
     }
@@ -564,15 +569,15 @@ mod tests {
     // [utest->dsn~uhs-staff~3]
     // [utest->dsn~uhs-closing~1]
     #[test]
-    fn a_uhs_is_closed_only_without_patients_and_takes_none_afterwards() {
+    fn an_aid_station_is_closed_only_without_patients_and_takes_none_afterwards() {
         let closed = |n, by: &str| {
             event(
                 n,
                 by,
-                UHS_MODULE,
-                UHS_COMPARTMENT,
-                UHS_CLOSED,
-                UhsClosed { id: "nord".into() }.encode().unwrap(),
+                AID_STATION_MODULE,
+                AID_STATION_COMPARTMENT,
+                AID_STATION_CLOSED,
+                AidStationClosed { id: "nord".into() }.encode().unwrap(),
             )
         };
         let discharged = |n, tag: &str| {
@@ -615,7 +620,10 @@ mod tests {
         );
         g.observe(&closed(6, "dora"));
         assert!(
-            !g.allows(&registered(7, "anna", "DE-2", "nord"), &[ALL_UHS.into()]),
+            !g.allows(
+                &registered(7, "anna", "DE-2", "nord"),
+                &[ALL_AID_STATIONS.into()]
+            ),
             "nobody registers into a closed UHS"
         );
         assert!(
@@ -650,7 +658,10 @@ mod tests {
             "a UHS without a list"
         );
         assert!(
-            g.allows(&registered(8, "carl", "DE-2", "nord"), &[ALL_UHS.into()]),
+            g.allows(
+                &registered(8, "carl", "DE-2", "nord"),
+                &[ALL_AID_STATIONS.into()]
+            ),
             "roles allowed everywhere"
         );
         assert!(
@@ -665,8 +676,8 @@ mod tests {
 
     // [utest->dsn~uhs-staff~3]
     #[test]
-    fn a_handover_is_judged_by_the_uhs_left_and_staff_lists_by_their_staff() {
-        let sued = Holder::Uhs("sued".into());
+    fn a_handover_is_judged_by_the_aid_station_left_and_staff_lists_by_their_staff() {
+        let sued = Holder::AidStation("sued".into());
         let g = guard(&[
             created(1, "dora", "sued"),
             staff(1, "dora", "nord", &["anna"]),
@@ -743,11 +754,11 @@ mod tests {
 
     // [utest->dsn~uhs-staff-request~2]
     #[test]
-    fn only_a_uhss_staff_asks_for_staff() {
-        let ask = |n, by: &str, uhs: &str| {
+    fn only_an_aid_stations_staff_asks_for_staff() {
+        let ask = |n, by: &str, aid_station: &str| {
             let r = crate::staffing::Requested {
                 request: format!("r{n}"),
-                uhs: uhs.into(),
+                aid_station: aid_station.into(),
                 need: crate::staffing::Need::Physician,
             };
             event(
@@ -769,7 +780,7 @@ mod tests {
         assert!(
             !g.allows(
                 &ask(3, "carl", "nord"),
-                &[ALL_UHS.into(), EDIT_UNITS.into()]
+                &[ALL_AID_STATIONS.into(), EDIT_UNITS.into()]
             ),
             "not even the command or roles allowed everywhere"
         );
@@ -808,7 +819,7 @@ mod tests {
             task: None,
             tag: tag.into(),
             category: TriageCategory::Minor,
-            uhs: String::new(),
+            aid_station: String::new(),
             algorithm: None,
         };
         event(
@@ -859,8 +870,11 @@ mod tests {
     // [utest->dsn~patient-holder~1]
     // [utest->dsn~patient-handover~1]
     #[test]
-    fn a_crew_writes_its_patient_until_the_uhs_named_takes_it() {
-        let (unit, nord) = (Holder::Unit("SanTrp 1".into()), Holder::Uhs("nord".into()));
+    fn a_crew_writes_its_patient_until_the_aid_station_named_takes_it() {
+        let (unit, nord) = (
+            Holder::Unit("SanTrp 1".into()),
+            Holder::AidStation("nord".into()),
+        );
         let start = [
             created(1, "dora", "nord"),
             staff(2, "dora", "nord", &["anna"]),
@@ -894,7 +908,10 @@ mod tests {
             "the crew does not take it for the UHS"
         );
         assert!(
-            !g.allows(&take(6, "anna", "h1", Holder::Uhs("sued".into())), &[]),
+            !g.allows(
+                &take(6, "anna", "h1", Holder::AidStation("sued".into())),
+                &[]
+            ),
             "nor anyone for another holder"
         );
         assert!(
@@ -933,7 +950,7 @@ mod tests {
     // [utest->dsn~assignment-access~1]
     #[test]
     fn a_person_is_assigned_where_the_latest_crew_or_staff_list_names_them() {
-        let mut g = UhsStaffGuard::default();
+        let mut g = AidStationStaffGuard::default();
         let ev = staff(1, "dora", "nord", &["anna", "ben"]);
         let incident = ev.body.incident.clone();
         let user = |name: &str| -> ordo_core::UserId {
@@ -953,7 +970,7 @@ mod tests {
             ["crew:RTW 1"],
             "taken off the staff list"
         );
-        assert_eq!(g.assignments(&incident, &user("ben")), ["uhs:nord"]);
+        assert_eq!(g.assignments(&incident, &user("ben")), ["aidStation:nord"]);
         assert_eq!(g.assignments(&incident, &user("jonas")), ["crew:RTW 1"]);
         assert!(g.assignments(&incident, &user("eva")).is_empty(), "nowhere");
     }

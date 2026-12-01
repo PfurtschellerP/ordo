@@ -29,13 +29,13 @@ pub enum TriageCategory {
 /// `med.patientCounts.v1`: number of patients per triage category in one on-site care
 /// unit, and which of its treatment places are taken and how many of its
 /// patients have none. Published by the Med package into the shared `incident` compartment.
-/// A place ID names a place, never who lies on it. An empty `uhs` counts the patients with
+/// A place ID names a place, never who lies on it. An empty `aid_station` counts the patients with
 /// units' crews (ADR-0087), without naming the units.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PatientCountsV1 {
     /// The on-site care unit (UHS, treatment area, collection point); empty for the
     /// patients with units' crews.
-    pub uhs: String,
+    pub aid_station: String,
     /// Patients in category immediate.
     pub immediate: u32,
     /// Patients in category urgent.
@@ -130,7 +130,7 @@ mod tests {
         // Counts without the optional fields.
         #[derive(Serialize)]
         struct Bare {
-            uhs: String,
+            aid_station: String,
             immediate: u32,
             urgent: u32,
             minor: u32,
@@ -139,7 +139,7 @@ mod tests {
         }
         let mut bytes = Vec::new();
         let old = Bare {
-            uhs: "UHS 1".into(),
+            aid_station: "UHS 1".into(),
             immediate: 1,
             urgent: 0,
             minor: 2,

@@ -55,7 +55,7 @@ pub struct SymbolCatalogue {
     pub units: UnitRules,
     /// UHS kind (e.g. `treatmentArea`) → symbol ID.
     #[serde(default)]
-    pub uhs: BTreeMap<String, String>,
+    pub aid_station: BTreeMap<String, String>,
     /// Position kind of the command structure (e.g. `sector`) → symbol ID.
     #[serde(default)]
     pub positions: BTreeMap<String, String>,
@@ -87,8 +87,8 @@ impl SymbolCatalogue {
     }
 
     /// A UHS's symbol by its kind.
-    pub fn for_uhs(&self, kind: &str) -> Option<&Symbol> {
-        self.uhs.get(kind).and_then(|id| self.symbol(id))
+    pub fn for_aid_station(&self, kind: &str) -> Option<&Symbol> {
+        self.aid_station.get(kind).and_then(|id| self.symbol(id))
     }
 
     /// A position's symbol by its kind.
@@ -164,7 +164,7 @@ impl SymbolCatalogue {
             .by_type
             .iter()
             .chain(&self.units.by_service)
-            .chain(&self.uhs)
+            .chain(&self.aid_station)
             .chain(&self.positions)
             .chain(&self.reports)
             .map(|(from, id)| (from.as_str(), id.as_str()))
@@ -238,7 +238,7 @@ mod tests {
                 { "id": "persons", "label": "Personen" }
               ],
               "units": { "by_type": { "RTW": "rtw" }, "by_service": { "rescue": "rescue-vehicle" } },
-              "uhs": { "treatmentArea": "treatment-area" },
+              "aid_station": { "treatmentArea": "treatment-area" },
               "positions": { "sector": "sector-command", "sub-sector": "sector-command" },
               "incident": "incident"
             }"#,
@@ -264,8 +264,11 @@ mod tests {
         );
         assert_eq!(id(c.for_unit("GW-San", Some("police"))), None);
         assert_eq!(id(c.for_unit("GW-San", None)), None);
-        assert_eq!(id(c.for_uhs("treatmentArea")), Some("treatment-area"));
-        assert_eq!(id(c.for_uhs("uhs")), None);
+        assert_eq!(
+            id(c.for_aid_station("treatmentArea")),
+            Some("treatment-area")
+        );
+        assert_eq!(id(c.for_aid_station("aidStation")), None);
         assert_eq!(id(c.for_position("sub-sector")), Some("sector-command"));
         assert_eq!(id(c.for_position("s1")), None);
         assert_eq!(id(c.for_incident()), Some("incident"));

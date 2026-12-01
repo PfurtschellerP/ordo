@@ -42,7 +42,7 @@ pub const INCIDENT_PERMISSIONS: [&str; 7] = [
     "view_situation",
     "edit_units",
     "give_orders",
-    "all_uhs",
+    "all_aid_stations",
     "manage_map",
     ordo_sync::BLOCK_DEVICES,
     "crew_work",
@@ -305,7 +305,7 @@ impl RolePolicy {
             }
         }
         let on = |prefix: &str| assignments.iter().any(|a| a.starts_with(prefix));
-        let (on_crew, on_staff) = (on("crew:"), on("uhs:"));
+        let (on_crew, on_staff) = (on("crew:"), on("aidStation:"));
         let context = Context::from_pairs([
             (
                 "roles".to_owned(),
@@ -480,7 +480,7 @@ mod tests {
         let roles = Roles::new([
             (user("anna"), vec!["medic".to_owned()]),
             (user("ben"), vec!["commander".to_owned()]),
-            (user("clara"), vec!["uhs_lead".to_owned()]),
+            (user("clara"), vec!["aid_station_lead".to_owned()]),
         ]);
         RolePolicy::new(roles, extra)
     }
@@ -495,13 +495,13 @@ mod tests {
             compartment("med.clinical"),
         );
         // [utest->dsn~assignment-access~1]
-        let at_uhs = ["assigned:uhs:nord".to_owned()];
+        let at_aid_station = ["assigned:aidStation:nord".to_owned()];
         assert!(
             !p.can_read(&user("anna"), &incident, &clinical, &[]),
             "a medic working nowhere reads no clinical data (ADR-0101)"
         );
         assert!(
-            p.can_read(&user("anna"), &incident, &clinical, &at_uhs),
+            p.can_read(&user("anna"), &incident, &clinical, &at_aid_station),
             "medics read clinical data where they work"
         );
         assert!(p.can_write(&user("anna"), &incident, &shared, "", "", &[]));
@@ -561,9 +561,9 @@ mod tests {
             !p.can_read(&erik, &incident, &clinical, &[]),
             "no role in the incident: nothing"
         );
-        let medic_at_uhs = ["medic".to_owned(), "assigned:uhs:nord".to_owned()];
+        let medic_at_aid_station = ["medic".to_owned(), "assigned:aidStation:nord".to_owned()];
         assert!(
-            p.can_read(&erik, &incident, &clinical, &medic_at_uhs),
+            p.can_read(&erik, &incident, &clinical, &medic_at_aid_station),
             "a medic in this incident reads its clinical data where they work"
         );
         assert!(!p.can_assign_roles(&erik, &incident, &medic));
@@ -596,7 +596,7 @@ mod tests {
         let erik = user("erik");
         let blocks = |roles: &[&str]| {
             let mut roles: Vec<String> = roles.iter().map(|r| (*r).to_owned()).collect();
-            roles.push("assigned:uhs:nord".to_owned());
+            roles.push("assigned:aidStation:nord".to_owned());
             p.incident_permissions(&erik, &incident, &roles)
                 .contains(&"block_devices".to_owned())
         };
@@ -683,20 +683,27 @@ mod tests {
         );
         assert_eq!(
             p.incident_permissions(&erik, &incident, &["physician".to_owned()]),
-            ["give_orders", "all_uhs"],
+            ["give_orders", "all_aid_stations"],
             "physicians give orders and work at every UHS; a crew's workspace only on a crew"
         );
         // [utest->dsn~uhs-staff~3]
         assert!(
-            !p.can_write(&erik, &incident, &shared, "med.uhs", "uhs.created", &medic),
+            !p.can_write(
+                &erik,
+                &incident,
+                &shared,
+                "med.stations",
+                "aidStation.created",
+                &medic
+            ),
             "the command sets up UHS, not the medics (ADR-0086)"
         );
         assert!(p.can_write(
             &erik,
             &incident,
             &shared,
-            "med.uhs",
-            "uhs.created",
+            "med.stations",
+            "aidStation.created",
             &commander
         ));
         assert!(
@@ -837,10 +844,10 @@ mod tests {
     #[test]
     fn organisations_add_roles_without_code() {
         let custom = r#"
-            @id("uhs-lead")
+            @id("aid-station-lead")
             permit (principal, action == Action::"read", resource)
             when {
-              context.roles.contains("uhs_lead") &&
+              context.roles.contains("aid_station_lead") &&
               [Compartment::"incident", Compartment::"med.clinical"].contains(resource)
             };
         "#;
@@ -915,7 +922,7 @@ mod tests {
         let erik = user("erik");
         let write = |roles: &[&str], event_type: &str| {
             let mut roles: Vec<String> = roles.iter().map(|r| (*r).to_owned()).collect();
-            roles.push("assigned:uhs:nord".to_owned());
+            roles.push("assigned:aidStation:nord".to_owned());
             p.can_write(
                 &erik,
                 &incident,
@@ -936,7 +943,7 @@ mod tests {
         assert!(write(&["medic", "physician"], "orders.given"));
         assert!(!write(&[], "orders.updated"));
         for role in ["physician", "paramedic"] {
-            let roles = [role.to_owned(), "assigned:uhs:nord".to_owned()];
+            let roles = [role.to_owned(), "assigned:aidStation:nord".to_owned()];
             assert!(
                 p.can_read(&erik, &incident, &clinical, &roles),
                 "{role} reads clinical data"
@@ -962,7 +969,7 @@ mod tests {
         let (incident, clinical) = (incident(), compartment("med.clinical"));
         let write = |roles: &[&str], event_type: &str| {
             let mut roles: Vec<String> = roles.iter().map(|r| (*r).to_owned()).collect();
-            roles.push("assigned:uhs:nord".to_owned());
+            roles.push("assigned:aidStation:nord".to_owned());
             p.can_write(
                 &user("erik"),
                 &incident,

@@ -1002,15 +1002,15 @@ mod tests {
                 .elsewhere("Ben", None, &Post::unit("RTW 1"))
                 .is_empty()
         );
-        let uhs = Post {
-            id: "uhs:u1".into(),
+        let aid_station = Post {
+            id: "aidStation:u1".into(),
             label: "UHS Nord".into(),
         };
-        people.add("ben", None, &uhs);
-        people.add("ben", None, &uhs);
+        people.add("ben", None, &aid_station);
+        people.add("ben", None, &aid_station);
         assert_eq!(
             people.of("Ben", None),
-            [Post::unit("RTW 1"), uhs],
+            [Post::unit("RTW 1"), aid_station],
             "a post counts once"
         );
         assert_eq!(Post::unit("RTW 1").call_sign(), Some("RTW 1"));
@@ -1066,11 +1066,11 @@ mod tests {
             [Post::unit("KTW 2")]
         );
         // The helper's account on a UHS staff list is the same person (HELP-2).
-        let uhs = Post {
-            id: "uhs:u1".into(),
+        let aid_station = Post {
+            id: "aidStation:u1".into(),
             label: "UHS Nord".into(),
         };
-        people.add("lena@ordo.example.org", None, &uhs);
+        people.add("lena@ordo.example.org", None, &aid_station);
         people.link("lena@ordo.example.org", "h1");
         assert_eq!(people.of("", Some("h1")).len(), 3);
         // A member without a link to the register or an account decodes.

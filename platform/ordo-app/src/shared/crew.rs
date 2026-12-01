@@ -140,7 +140,7 @@ pub fn CrewTransports(core: Handle, revision: RwSignal<u64>) -> impl IntoView {
                                     let shown = t.clone();
                                     view! {
                                         <li class="transport-card" data-request=request>
-                                            <crate::med::transports::TransportDetails core transport=shown show_uhs=true />
+                                            <crate::med::transports::TransportDetails core transport=shown show_aid_station=true />
                                             <crate::med::transports::StepButtons core revision transport=t />
                                         </li>
                                     }

@@ -52,20 +52,20 @@ pub fn action_retriage(category: TriageCategory) -> String {
 }
 
 /// "7 von 10 belegt · 3 frei", or "Patienten" without a capacity.
-pub fn uhs_load(patients: u32, capacity: u32) -> String {
+pub fn aid_station_load(patients: u32, capacity: u32) -> String {
     if capacity == 0 {
-        uhs_load_patients(patients)
+        aid_station_load_patients(patients)
     } else {
-        uhs_load_of(capacity, capacity.saturating_sub(patients))
+        aid_station_load_of(capacity, capacity.saturating_sub(patients))
     }
 }
 
 /// How a UHS's capacity is split, as typed.
-pub fn uhs_places_split(kept: u32, total: u32) -> String {
+pub fn aid_station_places_split(kept: u32, total: u32) -> String {
     if kept > total {
-        uhs_places_over(kept, total)
+        aid_station_places_over(kept, total)
     } else {
-        uhs_places_within(kept, total - kept)
+        aid_station_places_within(kept, total - kept)
     }
 }
 
@@ -167,23 +167,28 @@ pub fn staff_request_button(need: ordo_med_patients::staffing::Need) -> String {
     staff_request_of(staff_need(need))
 }
 
-pub fn staff_requested(uhs: &str, need: ordo_med_patients::staffing::Need) -> String {
-    staff_requested_of(uhs, staff_need(need))
+pub fn staff_requested(aid_station: &str, need: ordo_med_patients::staffing::Need) -> String {
+    staff_requested_of(aid_station, staff_need(need))
 }
 
-pub fn staff_request_label(uhs: &str, need: ordo_med_patients::staffing::Need) -> String {
-    staff_requested(uhs, need)
+pub fn staff_request_label(aid_station: &str, need: ordo_med_patients::staffing::Need) -> String {
+    staff_requested(aid_station, need)
 }
 
 /// The Auftrag of the person sent after a staff request (UHS-15).
-pub fn staff_task(uhs: &str, need: ordo_med_patients::staffing::Need) -> String {
-    staff_task_of(uhs, staff_need(need))
+pub fn staff_task(aid_station: &str, need: ordo_med_patients::staffing::Need) -> String {
+    staff_task_of(aid_station, staff_need(need))
 }
 
 /// "Patientenzahlen UHS Eingang: 5 (SK I 1 · SK III 4), 1 ohne Platz, 2 entlassen".
-pub fn log_counts(uhs: &str, counts: &[(&str, u32)], unplaced: u32, discharged: u32) -> String {
+pub fn log_counts(
+    aid_station: &str,
+    counts: &[(&str, u32)],
+    unplaced: u32,
+    discharged: u32,
+) -> String {
     let total: u32 = counts.iter().map(|(_, n)| n).sum();
-    let mut out = log_counts_total(uhs, total);
+    let mut out = log_counts_total(aid_station, total);
     let parts: Vec<String> = counts
         .iter()
         .filter(|(_, n)| *n > 0)
@@ -229,14 +234,14 @@ mod tests {
         use super::*;
         assert_eq!(triage_count(1usize), "1 Sichtung");
         assert_eq!(triage_count(3usize), "3 Sichtungen");
-        assert_eq!(uhs_load(1, 0), "Patient");
-        assert_eq!(uhs_load(7, 10), "von 10 belegt · 3 frei");
+        assert_eq!(aid_station_load(1, 0), "Patient");
+        assert_eq!(aid_station_load(7, 10), "von 10 belegt · 3 frei");
         assert_eq!(
-            uhs_places_split(11, 5),
+            aid_station_places_split(11, 5),
             "Zurzeit 11 Plätze nach Kategorie: mehr als die Kapazität von 5."
         );
         assert_eq!(
-            uhs_places_split(4, 5),
+            aid_station_places_split(4, 5),
             "Zurzeit 4 nach Kategorie, 1 ohne Kategorie."
         );
         assert_eq!(place_strip("SK II", 4, 4), "SK II: 4 von 4 belegt, voll");
@@ -244,9 +249,12 @@ mod tests {
             open_orders(3, 1),
             "Offene Anordnungen: 3 (1 nicht bestätigt)"
         );
-        assert_eq!(uhs_staff_count(0usize), "Kein Personal eingetragen.");
         assert_eq!(
-            uhs_close_blocked(1u32),
+            aid_station_staff_count(0usize),
+            "Kein Personal eingetragen."
+        );
+        assert_eq!(
+            aid_station_close_blocked(1u32),
             "1 Patient ist noch hier. Erst übergeben oder entlassen, dann auflösen."
         );
         assert_eq!(

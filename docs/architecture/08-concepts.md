@@ -1309,7 +1309,7 @@ Tags: must, m13
 #### Treatment places
 `dsn~treatment-places~3`
 
-A unit's treatment places are a list (`uhs.placesSet`: ID and label per place) in the
+A unit's treatment places are a list (`aidStation.placesSet`: ID and label per place) in the
 shared incident compartment, created with the unit (one per patient it can take) and set
 again when the incident command changes its capacity; the latest list counts.
 Assignments (`patients.placeAssigned`, place or none) are clinical events; the register
@@ -1330,12 +1330,12 @@ Tags: must, m12
 #### UHS capacity by category
 `dsn~uhs-capacity-by-category~2`
 
-`uhs.updated` schema version 4 carries a unit's capacity per triage category (the whole
+`aidStation.updated` schema version 4 carries a unit's capacity per triage category (the whole
 map; zeros left out, an empty map clears it), set in the UHS details panel for every
 category but the deceased. The unit's `capacity` stays the whole: the map's sum must not
 exceed it (the panel refuses to save and says so, and shows the split as typed: "4 nach
 Kategorie, 1 ohne Kategorie"), and the rest are places for any category (feedback of
-2026-11-21; before, the capacity became the map's sum). `uhs.placesSet` schema version 2
+2026-11-21; before, the capacity became the map's sum). `aidStation.placesSet` schema version 2
 gives each place an optional category; the Med package makes the places for a map and a
 capacity (`places_by_category`: per category in its order, IDs like `immediate-1`, then
 the rest as `p1`, `p2`, ...; an existing place keeps its label, so patients keep their

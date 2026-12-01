@@ -84,9 +84,9 @@ pub(crate) const WORKSPACES: &[nav::Workspace] = &[
         accent: "admin",
     },
     // The person's profile and own devices, for everyone (SEC-4, ADR-0100): opened from
-    // the person's menu. The ID stays for the old links to the devices.
+    // the person's menu.
     nav::Workspace {
-        id: "person.devices",
+        id: "person.profile",
         package: || crate::admin::text::tab_person(),
         label: crate::admin::text::ws_person,
         requires: &[],
@@ -164,7 +164,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
         ("admin.access", _) => one(view! { <accounts::AccountsView core revision /> }.into_any()),
         ("admin.info", _) => one(view! { <notices::InfoView /> }.into_any()),
         // [impl->dsn~profile-page~2]
-        ("person.devices", "profile") => vec![
+        ("person.profile", "profile") => vec![
             (
                 0,
                 view! { <crate::shell::views::ProfileMe core revision /> }.into_any(),
@@ -174,7 +174,7 @@ fn sections(a: &PageArgs, workspace: &str, view: &str) -> Vec<Section> {
                 view! { <crate::shell::views::ProfileDevice /> }.into_any(),
             ),
         ],
-        ("person.devices", _) => {
+        ("person.profile", _) => {
             one(view! { <devices::DevicesView core revision mine_only=true /> }.into_any())
         }
         _ => Vec::new(),

@@ -1634,6 +1634,6 @@ mod cache_tests {
         assert!(!is_hashed_asset("/"));
         assert!(!is_hashed_asset("/index.html"));
         assert!(!is_hashed_asset("/sw.js"));
-        assert!(!is_hashed_asset("/med.uhs/patients/DE-0042"));
+        assert!(!is_hashed_asset("/med.stations/patients/DE-0042"));
     }
 }

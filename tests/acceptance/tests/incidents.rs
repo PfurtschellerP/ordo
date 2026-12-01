@@ -50,7 +50,7 @@ fn register(world: &mut World, name: &str, tag: &str) -> Result<(), ordo_sync::S
         task: None,
         tag: tag.into(),
         category: TriageCategory::Urgent,
-        uhs: String::new(),
+        aid_station: String::new(),
         algorithm: None,
     }
     .encode()

@@ -63,12 +63,12 @@ pub fn take_pending_case() -> Option<Case> {
 // [impl->dsn~reports~5]
 /// The UHS to offer first for a unit's patient: one under the unit's position in the command
 /// structure, else under the nearest position above it.
-pub fn unit_uhs(structure: &ordo_command::CommandStructure, unit: &str) -> Option<String> {
+pub fn unit_aid_station(structure: &ordo_command::CommandStructure, unit: &str) -> Option<String> {
     let mut position = structure.unit_positions.get(unit)?;
     for _ in 0..structure.positions.len() {
         let p = structure.positions.get(position)?;
-        if let Some(uhs) = p.uhs.first() {
-            return Some(uhs.clone());
+        if let Some(aid_station) = p.aid_stations.first() {
+            return Some(aid_station.clone());
         }
         position = p.created.parent.as_ref()?;
     }

@@ -132,12 +132,12 @@ mod tests {
         e
     }
 
-    fn registered(n: u64, user: &str, uhs: &str, category: TriageCategory) -> AppliedEvent {
+    fn registered(n: u64, user: &str, aid_station: &str, category: TriageCategory) -> AppliedEvent {
         let r = Registered {
             unit: None,
             task: None,
             tag: "DE-0042".into(),
-            uhs: uhs.into(),
+            aid_station: aid_station.into(),
             category,
             algorithm: None,
         };
@@ -212,10 +212,10 @@ mod tests {
         let first = register.patient("DE-0042").unwrap();
         assert!(first.registered_again.is_empty(), "no duplicate any more");
         assert_eq!(first.category(), TriageCategory::Immediate);
-        assert_eq!(first.uhs, "eingang");
+        assert_eq!(first.aid_station, "eingang");
         let second = register.patient("DE-0099").expect("the new number");
         assert_eq!(second.category(), TriageCategory::Minor);
-        assert_eq!(second.uhs, "nord");
+        assert_eq!(second.aid_station, "nord");
 
         let records = Records::from_events(&events);
         let pulses = |tag: &str| -> Vec<String> {

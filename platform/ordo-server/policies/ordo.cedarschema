@@ -12,7 +12,7 @@ entity Compartment;
 type Request = {
   roles: Set<String>,
   // Where the user works in this incident now (ADR-0101): "crew:<call sign>" for a unit's
-  // crew, "uhs:<ID>" for a UHS's staff list; with `on_crew` and `on_staff` for short.
+  // crew, "aidStation:<ID>" for a UHS's staff list; with `on_crew` and `on_staff` for short.
   assignments: Set<String>,
   on_crew: Bool,
   on_staff: Bool,
@@ -38,10 +38,10 @@ action read, write appliesTo {
 //   view_situation: the incident command's situation view (counts per UHS, units, roster)
 //   edit_units: add units and set their status
 //   give_orders: give medical orders (the server still checks every `orders.given`)
-//   all_uhs: work at every on-site care unit, whatever its staff list (ADR-0056)
+//   all_aid_stations: work at every on-site care unit, whatever its staff list (ADR-0056)
 //   manage_map: cut the incident's map region (MAP-8, ADR-0062)
 //   block_devices: see and block the devices used in the incident (ORG-12)
-action view_situation, edit_units, give_orders, all_uhs, manage_map, block_devices, crew_work appliesTo {
+action view_situation, edit_units, give_orders, all_aid_stations, manage_map, block_devices, crew_work appliesTo {
   principal: [User],
   resource: [Compartment],
   context: Request,

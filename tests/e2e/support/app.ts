@@ -149,24 +149,24 @@ export async function openView(page: Page, label: string): Promise<void> {
 }
 
 /** Sets up a UHS on *Vorbereitung – Einsatzmittel*, as the incident command (ADR-0086). */
-export async function createUhs(page: Page, name: string, capacity: number): Promise<void> {
+export async function createAidStation(page: Page, name: string, capacity: number): Promise<void> {
   await page.locator("#add-unit-open").click(); // one "+" for every kind (ADR-0105)
   await page.locator("#add-unit-dialog").getByLabel("UHS", { exact: true }).check();
-  await page.locator("#uhs-name").fill(name);
-  await page.locator("#uhs-capacity").fill(String(capacity));
+  await page.locator("#aid-station-name").fill(name);
+  await page.locator("#aid-station-capacity").fill(String(capacity));
   await page.locator("#add-unit-dialog").getByRole("button", { name: "UHS anlegen" }).click();
-  await expect(page.locator(".uhs-card__name", { hasText: name })).toBeVisible();
+  await expect(page.locator(".aid-station-card__name", { hasText: name })).toBeVisible();
 }
 
 /** Puts `people` (account names) on a UHS's staff list in its dialog, as the incident command (UHS-10). */
-export async function addUhsStaff(page: Page, name: string, people: string[]): Promise<void> {
+export async function addAidStationStaff(page: Page, name: string, people: string[]): Promise<void> {
   await page.getByRole("button", { name: `Ort und Personal von ${name}` }).click();
-  const details = page.locator("#uhs-details-dialog");
+  const details = page.locator("#aid-station-details-dialog");
   for (const person of people) {
     await details.getByLabel("Name", { exact: true }).fill(person);
     await details.getByRole("button", { name: "Zum Personal hinzufügen" }).click();
   }
-  await expect(page.locator(".uhs-card", { hasText: name }).locator(".uhs-card__staff")).toHaveText(`Personal: ${people.length} ${people.length === 1 ? "Person" : "Personen"}`);
+  await expect(page.locator(".aid-station-card", { hasText: name }).locator(".aid-station-card__staff")).toHaveText(`Personal: ${people.length} ${people.length === 1 ? "Person" : "Personen"}`);
   await page.keyboard.press("Escape");
 }
 
@@ -177,9 +177,9 @@ export async function patientsPart(page: Page, part: "list" | "register" | "staf
   if (await tab.isVisible()) await tab.click();
 }
 
-export async function register(page: Page, tag: string, category?: number, uhs?: string, place?: string): Promise<void> {
+export async function register(page: Page, tag: string, category?: number, aidStation?: string, place?: string): Promise<void> {
   await patientsPart(page, "register");
-  if (uhs) await page.locator("#uhs").selectOption({ label: uhs });
+  if (aidStation) await page.locator("#aid_station").selectOption({ label: aidStation });
   await page.locator("#tag").fill(tag);
   if (category !== undefined) await page.locator("input[name=category]").nth(category).check();
   const places = page.locator("#register-place");

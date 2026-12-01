@@ -155,7 +155,7 @@ pub struct Assigned {
     pub unit: Option<String>,
     /// A UHS (its ID).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uhs: Option<String>,
+    pub aid_station: Option<String>,
     /// The position; none takes it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<String>,
@@ -213,7 +213,7 @@ pub struct Position {
     /// Units under it (call signs), sorted.
     pub units: Vec<String>,
     /// UHS under it (IDs), sorted.
-    pub uhs: Vec<String>,
+    pub aid_stations: Vec<String>,
     /// Open positions reporting to it, in order of creation.
     pub children: Vec<String>,
 }
@@ -226,7 +226,7 @@ impl Position {
 
     /// Direct subordinates: positions, units and UHS.
     pub fn subordinates(&self) -> usize {
-        self.children.len() + self.units.len() + self.uhs.len()
+        self.children.len() + self.units.len() + self.aid_stations.len()
     }
 
     /// Whether it leads more direct subordinates than the doctrine suggests; shown, never
@@ -254,7 +254,7 @@ pub struct CommandStructure {
     /// The position of each assigned unit.
     pub unit_positions: BTreeMap<String, String>,
     /// The position of each assigned UHS.
-    pub uhs_positions: BTreeMap<String, String>,
+    pub aid_station_positions: BTreeMap<String, String>,
 }
 
 impl CommandStructure {
@@ -295,7 +295,7 @@ impl CommandStructure {
                                 open: true,
                                 leaders: Vec::new(),
                                 units: Vec::new(),
-                                uhs: Vec::new(),
+                                aid_stations: Vec::new(),
                                 children: Vec::new(),
                             },
                         );
@@ -342,7 +342,7 @@ impl CommandStructure {
                         .filter(|id| s.positions.get(id).is_some_and(|p| p.open));
                     for (key, map) in [
                         (a.unit, &mut s.unit_positions),
-                        (a.uhs, &mut s.uhs_positions),
+                        (a.aid_station, &mut s.aid_station_positions),
                     ] {
                         if let Some(key) = key {
                             match &target {
@@ -363,15 +363,16 @@ impl CommandStructure {
             positions.get(id).is_some_and(|p| p.open)
         };
         s.unit_positions.retain(|_, id| open(id, &s.positions));
-        s.uhs_positions.retain(|_, id| open(id, &s.positions));
+        s.aid_station_positions
+            .retain(|_, id| open(id, &s.positions));
         for (unit, id) in &s.unit_positions {
             if let Some(p) = s.positions.get_mut(id) {
                 p.units.push(unit.clone());
             }
         }
-        for (uhs, id) in &s.uhs_positions {
+        for (aid_station, id) in &s.aid_station_positions {
             if let Some(p) = s.positions.get_mut(id) {
-                p.uhs.push(uhs.clone());
+                p.aid_stations.push(aid_station.clone());
             }
         }
         for id in order {
@@ -533,7 +534,7 @@ mod tests {
     fn assign(n: u64, unit: &str, position: Option<&str>) -> AppliedEvent {
         let a = Assigned {
             unit: Some(unit.into()),
-            uhs: None,
+            aid_station: None,
             position: position.map(Into::into),
         };
         event(n, ASSIGNED, a.encode().unwrap())

@@ -189,9 +189,9 @@ pub struct Events<'a> {
 }
 
 /// A holder as the document names it: a UHS by its name, a unit by its call sign.
-fn holder_name(uhs: &[med::UhsCreated], holder: &Holder) -> String {
+fn holder_name(aid_station: &[med::AidStationCreated], holder: &Holder) -> String {
     match holder {
-        Holder::Uhs(id) => uhs
+        Holder::AidStation(id) => aid_station
             .iter()
             .find(|u| &u.id == id)
             .map_or_else(|| id.clone(), |u| u.name.clone()),
@@ -290,14 +290,14 @@ fn forms(forms: &FormCatalogue, record: Option<&Record>, naming: &Naming) -> Vec
         .collect()
 }
 
-fn way(patient: &Patient, uhs: &[med::UhsCreated], naming: &Naming) -> Vec<Step> {
+fn way(patient: &Patient, aid_station: &[med::AidStationCreated], naming: &Naming) -> Vec<Step> {
     let mut holder = first_holder(patient);
     patient
         .stay
         .iter()
         .enumerate()
         .map(|(i, e)| {
-            let name = |h: &Holder| Some(holder_name(uhs, h));
+            let name = |h: &Holder| Some(holder_name(aid_station, h));
             let (kind, named, outcome) = match &e.change {
                 Stay::Admitted if i == 0 => ("registered", name(&holder), None),
                 Stay::Admitted => ("readmitted", name(&holder), None),
@@ -341,7 +341,7 @@ fn first_holder(patient: &Patient) -> Holder {
 fn handover(
     clinical: &[AppliedEvent],
     patient: &Patient,
-    uhs: &[med::UhsCreated],
+    aid_station: &[med::AidStationCreated],
     naming: &Naming,
 ) -> Option<Handover> {
     let latest = clinical
@@ -367,13 +367,13 @@ fn handover(
         .unwrap_or_else(|| patient.holder());
     let to = match (&h.outside, &h.to) {
         (Some(receiver), _) => receiver.clone(),
-        (None, Some(to)) => holder_name(uhs, to),
+        (None, Some(to)) => holder_name(aid_station, to),
         (None, None) => String::new(),
     };
     Some(Handover {
         at: naming.moment(at.wall_ms),
         by: naming.person(&event.body.author.user),
-        from: holder_name(uhs, &from),
+        from: holder_name(aid_station, &from),
         to,
         note: h.note,
     })
@@ -429,7 +429,7 @@ pub fn gather(
 ) -> Option<Data> {
     let register = PatientRegister::from_events(events.clinical);
     let patient = register.patient(tag)?;
-    let uhs = med::uhs_list(events.incident);
+    let aid_station = med::aid_station_list(events.incident);
     let records = med::record::Records::from_events(events.clinical);
     let record = records.get(tag);
     let facts = catalogue
@@ -460,8 +460,8 @@ pub fn gather(
             })
             .collect(),
         facts,
-        handover: handover(events.clinical, patient, &uhs, naming),
-        way: way(patient, &uhs, naming),
+        handover: handover(events.clinical, patient, &aid_station, naming),
+        way: way(patient, &aid_station, naming),
         forms: forms(catalogue, record, naming),
         orders: orders(events.clinical, routes, tag, naming),
         photo: record

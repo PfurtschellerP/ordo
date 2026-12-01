@@ -14,7 +14,7 @@ use crate::shell::ui::Icon;
 /// What a station is, for its icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
-    Uhs,
+    AidStation,
     Unit,
     /// Left the incident: discharged, or handed over outside ORDO.
     Left,
@@ -23,14 +23,14 @@ pub(crate) enum Kind {
 impl Kind {
     fn of(holder: &Holder) -> Self {
         match holder {
-            Holder::Uhs(_) => Self::Uhs,
+            Holder::AidStation(_) => Self::AidStation,
             Holder::Unit(_) => Self::Unit,
         }
     }
 
     fn icon(self) -> &'static str {
         match self {
-            Self::Uhs => "tent",
+            Self::AidStation => "tent",
             Self::Unit => "truck",
             Self::Left => "log-out",
         }
@@ -177,7 +177,7 @@ pub(crate) fn stations(
     }
     if let Some((since, to)) = pending {
         out.push(Station {
-            kind: to.as_ref().map_or(Kind::Uhs, Kind::of),
+            kind: to.as_ref().map_or(Kind::AidStation, Kind::of),
             title: to.as_ref().map_or_else(
                 || text::flow_quick_receiver().to_owned(),
                 |h| (names.holder)(h),
@@ -309,7 +309,7 @@ mod tests {
     fn names() -> (impl Fn(&Holder) -> String, impl Fn(u64) -> String) {
         (
             |h: &Holder| match h {
-                Holder::Uhs(id) => format!("UHS {id}"),
+                Holder::AidStation(id) => format!("UHS {id}"),
                 Holder::Unit(u) => u.clone(),
             },
             |t: u64| format!("{t}:00"),
@@ -325,7 +325,7 @@ mod tests {
             clock: &clock,
         };
         let crew = Holder::Unit("SanTrp 1".into());
-        let nord = Holder::Uhs("nord".into());
+        let nord = Holder::AidStation("nord".into());
         let changes = [
             Stay::Admitted,
             Stay::HandedOver {
@@ -337,7 +337,7 @@ mod tests {
                 to: nord.clone(),
             },
             Stay::HandedOver {
-                to: Some(Holder::Uhs("süd".into())),
+                to: Some(Holder::AidStation("süd".into())),
                 note: None,
             },
             Stay::Taken {
@@ -407,7 +407,7 @@ mod tests {
             .enumerate()
             .map(|(i, c)| (10 + i as u64, c))
             .collect();
-        let s = stations(&stay, &Holder::Uhs("nord".into()), &[], &names);
+        let s = stations(&stay, &Holder::AidStation("nord".into()), &[], &names);
         assert_eq!(s.len(), 2);
         assert_eq!(s[1].kind, Kind::Left);
         assert_eq!(s[1].title, "Klinikum Mitte");

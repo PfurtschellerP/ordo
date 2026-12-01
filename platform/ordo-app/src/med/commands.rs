@@ -8,10 +8,10 @@ use ordo_med_patients::record::FormKind;
 use ordo_med_patients::{self as med, PatientRegister};
 
 use crate::core::{self, Handle};
+use crate::med::aid_station::aid_station_list;
 use crate::med::patients::{FORMS, record_route};
 use crate::med::text;
 use crate::med::triage::CATEGORIES;
-use crate::med::uhs::uhs_list;
 use crate::shell::nav::{self, Route};
 use crate::shell::palette::{Action, Command, Item, PalettePart, Record, RecordPage, item};
 use crate::shell::views::access;
@@ -36,16 +36,16 @@ fn actions(core: Handle) -> Vec<Item> {
         (
             text::action_register(),
             "register patient",
-            Route::view("med.uhs", "patients"),
+            Route::view("med.stations", "patients"),
             "tag",
-            workspace_access(core, "med.uhs"),
+            workspace_access(core, "med.stations"),
         ),
         (
-            text::action_create_uhs(),
-            "create uhs",
+            text::action_create_aid_station(),
+            "create aid_station",
             // Set up by the incident command (ADR-0086).
             Route::view("command.prepare", "units"),
-            "uhs-name",
+            "aid-station-name",
             workspace_access(core, "command.prepare"),
         ),
     ]
@@ -64,18 +64,20 @@ fn actions(core: Handle) -> Vec<Item> {
 }
 
 fn records(core: Handle) -> Vec<Item> {
-    if workspace_access(core, "med.uhs").is_err() {
+    if workspace_access(core, "med.stations").is_err() {
         return Vec::new();
     }
-    let names: std::collections::HashMap<String, String> =
-        uhs_list(core).into_iter().map(|u| (u.id, u.name)).collect();
+    let names: std::collections::HashMap<String, String> = aid_station_list(core)
+        .into_iter()
+        .map(|u| (u.id, u.name))
+        .collect();
     let register = core.with_value(|c| PatientRegister::from_events(&c.events(med::COMPARTMENT)));
     register
         .patients()
         .map(|p| {
-            let uhs = names.get(&p.uhs).unwrap_or(&p.uhs);
+            let aid_station = names.get(&p.aid_station).unwrap_or(&p.aid_station);
             Item {
-                detail: format!("{} · {uhs}", text::label(p.category())),
+                detail: format!("{} · {aid_station}", text::label(p.category())),
                 ..item(
                     text::group_patients(),
                     p.tag.clone(),
@@ -118,7 +120,7 @@ fn record(core: Handle, record: &Record) -> RecordPage {
     let patient = core.with_value(|c| {
         PatientRegister::from_events(&c.events(med::COMPARTMENT))
             .patient(tag)
-            .map(|p| (p.category(), p.uhs.clone()))
+            .map(|p| (p.category(), p.aid_station.clone()))
     });
     let current = patient.as_ref().map(|(c, _)| *c);
     let group = text::group_patients();
@@ -132,8 +134,9 @@ fn record(core: Handle, record: &Record) -> RecordPage {
     ];
     // [impl->dsn~uhs-staff~3]
     // Where the person may only read the patient (UHS-10), only opening is offered.
-    let writable =
-        patient.is_some_and(|(_, uhs)| crate::med::patients::writable_uhs(core).contains(&uhs));
+    let writable = patient.is_some_and(|(_, aid_station)| {
+        crate::med::patients::writable_aid_station(core).contains(&aid_station)
+    });
     if writable {
         list.push(
             item(

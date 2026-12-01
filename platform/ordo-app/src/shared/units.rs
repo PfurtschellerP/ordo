@@ -305,7 +305,7 @@ fn StrengthOnScene(
 ) -> impl IntoView {
     let summary = Memo::new(move |_| {
         revision.track();
-        let events = core.with_value(|c| c.events(ordo_med_patients::UHS_COMPARTMENT));
+        let events = core.with_value(|c| c.events(ordo_med_patients::AID_STATION_COMPARTMENT));
         register.with(|r| on_scene(core, r, &events))
     });
     view! {
@@ -429,11 +429,11 @@ impl Who {
 
 /// Takes `who` off the crews and UHS staff lists of `from`, to assign them elsewhere.
 pub(crate) fn move_away(core: Handle, revision: RwSignal<u64>, who: &Who, from: &[Post]) {
-    let (register, uhs) = core.with_value(|c| {
+    let (register, aid_station) = core.with_value(|c| {
         let events = c.events(ordo_units::COMPARTMENT);
         (
             UnitRegister::from_events(&events),
-            ordo_med_patients::uhs_details(&events),
+            ordo_med_patients::aid_station_details(&events),
         )
     });
     for post in from {
@@ -445,8 +445,8 @@ pub(crate) fn move_away(core: Handle, revision: RwSignal<u64>, who: &Who, from: 
                 .cloned()
                 .collect();
             let _ = core::set_crew(core, revision, &unit.unit, crew);
-        } else if let Some(id) = ordo_med_patients::uhs_of_post(post) {
-            let staff = uhs
+        } else if let Some(id) = ordo_med_patients::aid_station_of_post(post) {
+            let staff = aid_station
                 .get(id)
                 .map(|d| {
                     d.staff
@@ -456,12 +456,12 @@ pub(crate) fn move_away(core: Handle, revision: RwSignal<u64>, who: &Who, from: 
                         .collect()
                 })
                 .unwrap_or_default();
-            let update = ordo_med_patients::UhsUpdated {
+            let update = ordo_med_patients::AidStationUpdated {
                 id: id.to_owned(),
                 staff: Some(staff),
                 ..Default::default()
             };
-            let _ = core::update_uhs(core, revision, &update);
+            let _ = core::update_aid_station(core, revision, &update);
         }
     }
 }
@@ -826,7 +826,7 @@ fn UnitCard(
                         let id = event_target_value(&ev);
                         let a = ordo_command::Assigned {
                             unit: Some(name.clone()),
-                            uhs: None,
+                            aid_station: None,
                             position: (!id.is_empty()).then_some(id),
                         };
                         let _ = core::command_event(core, revision, ordo_command::kinds::ASSIGNED, &a.encode().unwrap_or_default());

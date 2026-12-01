@@ -22,8 +22,8 @@ tab-resources = Einsatzmittel
 tab-hospitals = Kliniken
 tab-free-units = Freie Transportmittel
 tab-free-units-short = Freie Mittel
-uhs-title = Unfallhilfsstellen
-uhs-choose = UHS wählen
+aid-station-title = Unfallhilfsstellen
+aid-station-choose = UHS wählen
 units-title = Einsatzmittel
 units-empty = Noch keine Einsatzmittel.
 unit-call-sign = Funkrufname
@@ -196,7 +196,7 @@ card-open-task = Auftrag öffnen
 card-current-task = Auftrag
 card-edit = Bearbeiten
 card-patients = Patienten nach Sichtungskategorie
-card-open-uhs = UHS öffnen
+card-open-aid-station = UHS öffnen
 qualifications-short = Qualifikationen
 # "Anna Schmidt entfernt."
 removed = { $what } entfernt.
@@ -240,10 +240,10 @@ position-close = Auflösen
 no-position = ohne Zuordnung
 leader-label = Leitung
 leader-set = Leitung festlegen oder übergeben
-uhs-assign = UHS zuordnen
+aid-station-assign = UHS zuordnen
 leader = { leader-label }: { $name }
 # What a member of a position is, under its name in the org chart.
-member-uhs = UHS
+member-aid-station = UHS
 # Shown, never enforced (ADR-0031).
 span-of-control = { $n } direkt unterstellt: mehr als 5, Führungsspanne beachten.
 position-close-label = { $title } auflösen
@@ -517,7 +517,7 @@ countdown-now = jetzt
 countdown-left = noch { $minutes }:{ $seconds } min
 # "Übergabe: Dr. M. → Dr. K."
 handover-from-to = Übergabe: { $from } → { $to }
-map-kind-uhs = UHS
+map-kind-aid-station = UHS
 map-kind-drawing = Zeichnung
 map-saved-size = Kartengrundlage auf diesem Gerät gespeichert ({ $megabytes } MB), auch ohne Netz nutzbar.
 # "Bei Einsatzmitteln: 2 (SK I 1 · SK II 1)"
@@ -563,7 +563,7 @@ diet-count = { $n } × { $diet }
 helper-edit-of = { $edit }: { $name }
 
 ## Führung – Lage (ADR-0099): the map beside the units and the treatment places.
-lage = Lage
+situation = Lage
 # The groups the command sees its units in (UNIT-10); the profile gives each status its group.
 group-available = Einsatzbereit
 group-task = Im Auftrag
@@ -575,7 +575,7 @@ filter-all = Alle
 units-filter = Typ
 units-only-available = Nur einsatzbereite
 units-glance-empty = Kein Einsatzmittel passt zur Auswahl.
-open-lage = Zur Lage
+open-situation = Zur Lage
 # "4 von 14 einsatzbereit", the first number large.
 units-available-of = von { $total } einsatzbereit
 col-type = Typ
@@ -586,11 +586,11 @@ col-all = gesamt
 position-new = Funktion
 leader-set-label = Leitung festlegen: { $title }
 position-sub-label = Unterfunktion anlegen: { $title }
-uhs-assign-label = UHS zuordnen: { $title }
+aid-station-assign-label = UHS zuordnen: { $title }
 ## A position's actions, all behind its "⋯" (ADR-0106).
 position-action-lead = Leitung festlegen
 position-action-sub = Unterfunktion anlegen
-position-action-uhs = UHS zuordnen
+position-action-aid-station = UHS zuordnen
 position-action-map-set = Auf der Karte setzen
 position-action-map-change = Auf der Karte verschieben
 position-more-label = Aktionen: { $title }

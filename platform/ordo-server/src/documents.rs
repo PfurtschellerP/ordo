@@ -94,7 +94,7 @@ fn compartments() -> (CompartmentId, CompartmentId) {
         ordo_med_patients::COMPARTMENT
             .parse()
             .expect("valid compartment"),
-        ordo_med_patients::UHS_COMPARTMENT
+        ordo_med_patients::AID_STATION_COMPARTMENT
             .parse()
             .expect("valid compartment"),
     )

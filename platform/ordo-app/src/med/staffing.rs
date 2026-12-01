@@ -5,7 +5,7 @@
 
 use leptos::prelude::*;
 use ordo_med_patients::staffing::{self, Closed, Need, Requested, StaffRequests};
-use ordo_med_patients::{self as med, UhsUpdated};
+use ordo_med_patients::{self as med, AidStationUpdated};
 
 use crate::core::{self, Handle};
 use crate::med::text;
@@ -15,22 +15,22 @@ pub fn list(core: Handle) -> StaffRequests {
     core.with_value(|c| StaffRequests::from_events(&c.events(staffing::COMPARTMENT)))
 }
 
-/// Whether this person is on the staff list of `uhs`: only they ask for it (UHS-15).
-fn on_staff(core: Handle, uhs: &str) -> bool {
+/// Whether this person is on the staff list of `aid_station`: only they ask for it (UHS-15).
+fn on_staff(core: Handle, aid_station: &str) -> bool {
     core.with_value(|c| {
         let me = c.replica.user().to_string();
-        med::uhs_details(&c.events(med::UHS_COMPARTMENT))
-            .get(uhs)
+        med::aid_station_details(&c.events(med::AID_STATION_COMPARTMENT))
+            .get(aid_station)
             .is_some_and(|d| d.staff.iter().any(|s| s.trim().eq_ignore_ascii_case(&me)))
     })
 }
 
-/// Records a request of `uhs` for `need`.
-fn request(core: Handle, revision: RwSignal<u64>, uhs: &str, need: Need) {
+/// Records a request of `aid_station` for `need`.
+fn request(core: Handle, revision: RwSignal<u64>, aid_station: &str, need: Need) {
     let Some(id) = core::new_ulid() else { return };
     let payload = Requested {
         request: id.to_string(),
-        uhs: uhs.to_owned(),
+        aid_station: aid_station.to_owned(),
         need,
     }
     .encode();
@@ -40,7 +40,7 @@ fn request(core: Handle, revision: RwSignal<u64>, uhs: &str, need: Need) {
             revision,
             staffing::kinds::REQUESTED,
             &payload,
-            text::staff_requested(&core::uhs_name(core, uhs), need),
+            text::staff_requested(&core::aid_station_name(core, aid_station), need),
         );
     }
 }
@@ -70,13 +70,13 @@ fn close(core: Handle, revision: RwSignal<u64>, request: &str, person: Option<St
 pub fn StaffRequestPanel(
     core: Handle,
     revision: RwSignal<u64>,
-    uhs: Signal<String>,
+    aid_station: Signal<String>,
 ) -> impl IntoView {
     let requests = Memo::new(move |_| {
         revision.track();
-        let uhs = uhs.get();
+        let aid_station = aid_station.get();
         list(core)
-            .of_uhs(&uhs)
+            .of_aid_station(&aid_station)
             .into_iter()
             .take(3)
             .map(|r| {
@@ -99,17 +99,17 @@ pub fn StaffRequestPanel(
     // staff list, the buttons are off and the hint says why (product owner, 2026-11-18).
     let allowed = Memo::new(move |_| {
         revision.track();
-        let uhs = uhs.get();
-        !uhs.is_empty() && on_staff(core, &uhs)
+        let aid_station = aid_station.get();
+        !aid_station.is_empty() && on_staff(core, &aid_station)
     });
     let hint = move || {
-        let chosen = uhs.get();
+        let chosen = aid_station.get();
         if chosen.is_empty() {
-            text::staff_request_choose_uhs().to_owned()
+            text::staff_request_choose_aid_station().to_owned()
         } else if allowed.get() {
-            text::staff_request_for(core::uhs_name(core, &chosen))
+            text::staff_request_for(core::aid_station_name(core, &chosen))
         } else {
-            text::staff_request_not_staff(core::uhs_name(core, &chosen))
+            text::staff_request_not_staff(core::aid_station_name(core, &chosen))
         }
     };
     view! {
@@ -119,7 +119,7 @@ pub fn StaffRequestPanel(
                 <div class="row">
                     {[Need::Physician, Need::Paramedic].into_iter().map(|need| view! {
                         <button type="button" class="button" disabled=move || !allowed.get() aria-describedby="staff-requests-hint"
-                            on:click=move |_| request(core, revision, &uhs.get_untracked(), need)>
+                            on:click=move |_| request(core, revision, &aid_station.get_untracked(), need)>
                             {text::staff_request_button(need)}
                         </button>
                     }).collect_view()}
@@ -157,12 +157,12 @@ pub fn StaffRequestsBoard(core: Handle, revision: RwSignal<u64>) -> impl IntoVie
                 <ul class="report-list">
                     {move || open.get().into_iter().map(|r| {
                         let id = r.requested.request.clone();
-                        let uhs_id = r.requested.uhs.clone();
-                        let uhs = core::uhs_name(core, &uhs_id);
+                        let aid_station_id = r.requested.aid_station.clone();
+                        let aid_station = core::aid_station_name(core, &aid_station_id);
                         let need = r.requested.need;
                         let field = format!("staff-{id}");
                         let person = RwSignal::new(String::new());
-                        let label = text::staff_request_label(&uhs, need);
+                        let label = text::staff_request_label(&aid_station, need);
                         let (send_id, drop_id) = (id.clone(), id.clone());
                         let send = move |ev: leptos::ev::SubmitEvent| {
                             ev.prevent_default();
@@ -172,21 +172,21 @@ pub fn StaffRequestsBoard(core: Handle, revision: RwSignal<u64>) -> impl IntoVie
                             }
                             // On the staff list, kept once; then the request is met.
                             let mut staff = core.with_value(|c| {
-                                med::uhs_details(&c.events(med::UHS_COMPARTMENT))
-                                    .remove(&uhs_id)
+                                med::aid_station_details(&c.events(med::AID_STATION_COMPARTMENT))
+                                    .remove(&aid_station_id)
                                     .map(|d| d.staff)
                                     .unwrap_or_default()
                             });
                             staff.retain(|s| !ordo_units::same_person(s, &who));
                             staff.push(who.clone());
-                            let update = UhsUpdated { id: uhs_id.clone(), staff: Some(staff), ..Default::default() };
-                            if core::update_uhs(core, revision, &update).is_ok() {
+                            let update = AidStationUpdated { id: aid_station_id.clone(), staff: Some(staff), ..Default::default() };
+                            if core::update_aid_station(core, revision, &update).is_ok() {
                                 // The person sees where to go (product owner, 2026-11-18).
-                                let uhs = core::uhs_name(core, &uhs_id);
+                                let aid_station = core::aid_station_name(core, &aid_station_id);
                                 let task = ordo_tasks::TaskGiven {
                                     person: Some(who.clone()),
-                                    place: Some(uhs.clone()),
-                                    text: text::staff_task(&uhs, need),
+                                    place: Some(aid_station.clone()),
+                                    text: text::staff_task(&aid_station, need),
                                     ..ordo_tasks::TaskGiven::default()
                                 };
                                 let _ = core::give_task(core, revision, task);
@@ -233,7 +233,7 @@ pub(crate) fn bell(core: Handle) -> Vec<crate::shell::attention::Notice> {
                 format!("staff:{}", r.requested.request),
                 crate::shell::attention::Severity::Attention,
                 text::staff_requested(
-                    &crate::core::uhs_name(core, &r.requested.uhs),
+                    &crate::core::aid_station_name(core, &r.requested.aid_station),
                     r.requested.need,
                 ),
             )

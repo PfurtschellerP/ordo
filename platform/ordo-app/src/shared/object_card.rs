@@ -129,8 +129,9 @@ pub fn ObjectCard(
                 view! { <UnitPart core revision unit=reference editable=editable.get() /> }
                     .into_any()
             }
-            ObjectKind::Uhs => {
-                view! { <UhsPart core uhs=reference editable=editable.get() /> }.into_any()
+            ObjectKind::AidStation => {
+                view! { <AidStationPart core aid_station=reference editable=editable.get() /> }
+                    .into_any()
             }
             kind => view! { <p>{text::map_kind(kind)}</p> }.into_any(),
         }
@@ -264,20 +265,23 @@ fn UnitPart(core: Handle, revision: RwSignal<u64>, unit: String, editable: bool)
 /// A UHS: its patients per triage category, in words and numbers, the way there for those
 /// who work with patients, and to its place and staff for the incident command.
 #[component]
-fn UhsPart(core: Handle, uhs: String, editable: bool) -> impl IntoView {
+fn AidStationPart(core: Handle, aid_station: String, editable: bool) -> impl IntoView {
     let counts = core
         .with_value(|c| {
-            ordo_med_patients::latest_counts(&c.events(ordo_med_patients::UHS_COMPARTMENT))
+            ordo_med_patients::latest_counts(&c.events(ordo_med_patients::AID_STATION_COMPARTMENT))
         })
-        .remove(&uhs)
+        .remove(&aid_station)
         .unwrap_or_default();
     let clinical = core::granted(core, ordo_med_patients::COMPARTMENT);
-    let route = Route::view("med.uhs", "patients");
+    let route = Route::view("med.stations", "patients");
     let follow = crate::shell::views::follow_route(route.clone());
-    let edit_selector = format!(".uhs-card[data-uhs={}]", quoted(&uhs));
+    let edit_selector = format!(
+        ".aid-station-card[data-aid-station={}]",
+        quoted(&aid_station)
+    );
     let edit_route = Route::view("command.prepare", "units");
     let follow_edit = crate::shell::views::follow_route(edit_route.clone());
-    let name = core::uhs_name(core, &uhs);
+    let name = core::aid_station_name(core, &aid_station);
     view! {
         <ul class="object-card__chips" aria-label=text::card_patients()>
             {crate::med::triage::CATEGORIES.into_iter().map(|k| view! {
@@ -294,7 +298,7 @@ fn UhsPart(core: Handle, uhs: String, editable: bool) -> impl IntoView {
             })}
             {clinical.then(|| view! {
                 <a class="button button--small" href=route.to_path()
-                    on:click=move |ev| { crate::med::patients::work_at(&uhs); follow(ev) }>{text::card_open_uhs()}</a>
+                    on:click=move |ev| { crate::med::patients::work_at(&aid_station); follow(ev) }>{text::card_open_aid_station()}</a>
             })}
         </div>
     }

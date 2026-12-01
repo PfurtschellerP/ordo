@@ -191,8 +191,8 @@ impl TransportCatalogue {
 pub struct TransportRequested {
     /// New request ID (a ULID).
     pub request: String,
-    /// The requesting on-site care unit ([`crate::UhsCreated::id`]).
-    pub uhs: String,
+    /// The requesting on-site care unit ([`crate::AidStationCreated::id`]).
+    pub aid_station: String,
     /// Transport type ID from the catalogue.
     pub transport_type: String,
     /// Priority ID from the catalogue.
@@ -799,7 +799,7 @@ mod tests {
     fn request(n: u64, id: &str, priority: &str) -> AppliedEvent {
         let r = TransportRequested {
             request: id.into(),
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
             transport_type: "rtw".into(),
             priority: priority.into(),
             needs: vec!["infectious".into()],
@@ -811,7 +811,7 @@ mod tests {
     fn planned(n: u64, id: &str, at: u64) -> AppliedEvent {
         let r = TransportRequested {
             request: id.into(),
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
             transport_type: "ktw".into(),
             priority: "normal".into(),
             needs: Vec::new(),
@@ -845,14 +845,14 @@ mod tests {
         #[derive(Serialize)]
         struct V1 {
             request: String,
-            uhs: String,
+            aid_station: String,
             transport_type: String,
             priority: String,
             needs: Vec<String>,
         }
         let v1 = codec::to_cbor(&V1 {
             request: "old".into(),
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
             transport_type: "rtw".into(),
             priority: "normal".into(),
             needs: Vec::new(),
@@ -1055,7 +1055,7 @@ mod tests {
         assert_eq!(c.check(), Ok(()));
         let mut r = TransportRequested {
             request: "r".into(),
-            uhs: "uhs-1".into(),
+            aid_station: "aid-station-1".into(),
             transport_type: "rtw".into(),
             priority: "normal".into(),
             needs: vec!["child".into()],
@@ -1109,7 +1109,13 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            vec!["request", "uhs", "transport_type", "priority", "needs"]
+            vec![
+                "request",
+                "aid_station",
+                "transport_type",
+                "priority",
+                "needs"
+            ]
         );
     }
 }

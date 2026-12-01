@@ -17,7 +17,7 @@ use crate::shared::text;
 use crate::shell::registry::PACKAGES;
 
 /// What other entries of the log say about the things an entry names, by kind and ID:
-/// names of UHS (`uhs`), positions, hospitals and places, task texts, the patient of an
+/// names of UHS (`aid_station`), positions, hospitals and places, task texts, the patient of an
 /// order. Every package fills in the kinds it knows and reads any.
 #[derive(Default)]
 pub(crate) struct Names {
@@ -294,7 +294,7 @@ const DESCRIBE: &[(&str, Describe)] = &[
             let what = p
                 .unit
                 .as_deref()
-                .or(p.uhs.as_deref().map(|u| c.get("uhs", u)))
+                .or(p.aid_station.as_deref().map(|u| c.get("aid_station", u)))
                 .unwrap_or_default();
             text::log_assigned(what, p.position.as_deref().map(|p| c.get("position", p))).into()
         })

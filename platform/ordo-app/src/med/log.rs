@@ -17,22 +17,22 @@ pub(crate) const PART: LogPart = LogPart {
 
 fn learn(e: &AppliedEvent, c: &mut Names) {
     match e.body.event_type.as_str() {
-        med::UHS_CREATED => {
-            if let Some(p) = decode::<med::UhsCreated>(e) {
-                c.set("uhs", p.id, p.name);
+        med::AID_STATION_CREATED => {
+            if let Some(p) = decode::<med::AidStationCreated>(e) {
+                c.set("aid_station", p.id, p.name);
             }
         }
-        med::UHS_UPDATED => {
-            if let Some(med::UhsUpdated {
+        med::AID_STATION_UPDATED => {
+            if let Some(med::AidStationUpdated {
                 id,
                 name: Some(name),
                 ..
             }) = decode(e)
             {
-                c.set("uhs", id, name);
+                c.set("aid_station", id, name);
             }
         }
-        med::UHS_PLACES => {
+        med::AID_STATION_PLACES => {
             if let Some(p) = decode::<med::PlacesSet>(e) {
                 for place in p.places {
                     c.set("place", place.id, place.label);
@@ -52,7 +52,7 @@ fn learn(e: &AppliedEvent, c: &mut Names) {
         med::transport::REQUESTED => {
             if let Some(p) = decode::<med::transport::TransportRequested>(e) {
                 c.set("transport.type", p.request.clone(), p.transport_type);
-                c.set("transport.uhs", p.request, p.uhs);
+                c.set("transport.aidStation", p.request, p.aid_station);
             }
         }
         med::hospitals::SET => {
@@ -70,13 +70,16 @@ fn transport(c: &Names, id: &str) -> String {
     if kind == id {
         return id.to_owned();
     }
-    text::log_transport(kind, c.get("uhs", c.get("transport.uhs", id)))
+    text::log_transport(
+        kind,
+        c.get("aid_station", c.get("transport.aidStation", id)),
+    )
 }
 
 /// A patient's holder as the log names it: the UHS's name, or the unit's call sign.
 fn holder(c: &Names, h: &med::Holder) -> String {
     match h {
-        med::Holder::Uhs(id) => c.get("uhs", id).to_owned(),
+        med::Holder::AidStation(id) => c.get("aid_station", id).to_owned(),
         med::Holder::Unit(unit) => unit.clone(),
     }
 }
@@ -105,7 +108,7 @@ const DESCRIBE: &[(&str, Describe)] = &[
     (med::staffing::REQUESTED, |e, c, _| {
         Some({
             let p = decode::<med::staffing::Requested>(e)?;
-            text::staff_requested(c.get("uhs", &p.uhs), p.need).into()
+            text::staff_requested(c.get("aid_station", &p.aid_station), p.need).into()
         })
     }),
     (med::staffing::CLOSED, |e, _, name| {
@@ -117,25 +120,28 @@ const DESCRIBE: &[(&str, Describe)] = &[
             }
         })
     }),
-    (med::UHS_CREATED, |e, _, _| {
-        Some(text::uhs_created(&decode::<med::UhsCreated>(e)?.name).into())
+    (med::AID_STATION_CREATED, |e, _, _| {
+        Some(text::aid_station_created(&decode::<med::AidStationCreated>(e)?.name).into())
     }),
-    (med::UHS_UPDATED, |e, c, _| {
+    (med::AID_STATION_UPDATED, |e, c, _| {
         Some({
-            let p = decode::<med::UhsUpdated>(e)?;
+            let p = decode::<med::AidStationUpdated>(e)?;
             match p.name {
-                Some(name) => text::uhs_renamed(&name).into(),
-                None => text::uhs_updated(c.get("uhs", &p.id)).into(),
+                Some(name) => text::aid_station_renamed(&name).into(),
+                None => text::aid_station_updated(c.get("aid_station", &p.id)).into(),
             }
         })
     }),
-    (med::UHS_CLOSED, |e, c, _| {
-        Some(text::uhs_closed(c.get("uhs", &decode::<med::UhsClosed>(e)?.id)).into())
+    (med::AID_STATION_CLOSED, |e, c, _| {
+        Some(
+            text::aid_station_closed(c.get("aid_station", &decode::<med::AidStationClosed>(e)?.id))
+                .into(),
+        )
     }),
-    (med::UHS_PLACES, |e, c, _| {
+    (med::AID_STATION_PLACES, |e, c, _| {
         Some({
             let p = decode::<med::PlacesSet>(e)?;
-            text::log_places(c.get("uhs", &p.uhs), p.places.len()).into()
+            text::log_places(c.get("aid_station", &p.aid_station), p.places.len()).into()
         })
     }),
     (med::REGISTERED, |e, c, _| {
@@ -251,7 +257,13 @@ const DESCRIBE: &[(&str, Describe)] = &[
         Some({
             let p = decode::<ordo_contracts::PatientCountsV1>(e)?;
             let counts = crate::med::triage::CATEGORIES.map(|k| (text::label(k), p.get(k)));
-            text::log_counts(c.get("uhs", &p.uhs), &counts, p.without_place, p.discharged).into()
+            text::log_counts(
+                c.get("aid_station", &p.aid_station),
+                &counts,
+                p.without_place,
+                p.discharged,
+            )
+            .into()
         })
     }),
 ];

@@ -32,7 +32,7 @@ fn register(world: &mut World, user: &str, tag: &str, category: TriageCategory) 
         task: None,
         tag: tag.into(),
         category,
-        uhs: "UHS 1".into(),
+        aid_station: "UHS 1".into(),
         algorithm: None,
     }
     .encode()
@@ -686,17 +686,20 @@ fn damaged_saved_state_is_rejected() {
 /// Several on-site care units and units (vehicles, teams) in one incident.
 // [itest->dsn~uhs-registry~2]
 #[test]
-fn several_uhs_and_units_in_one_incident() {
-    use ordo_med_patients::{UhsCreated, UhsKind};
+fn several_aid_stations_and_units_in_one_incident() {
+    use ordo_med_patients::{AidStationCreated, AidStationKind};
     use ordo_units::{UnitAdded, UnitRegister};
     let mut world = World::new();
     world.sync();
     let incident = world.incident.clone();
-    for (id, name, capacity) in [("uhs-a", "UHS Bühne Nord", 10), ("uhs-b", "UHS Eingang", 5)] {
-        let payload = UhsCreated {
+    for (id, name, capacity) in [
+        ("aid-station-a", "UHS Bühne Nord", 10),
+        ("aid-station-b", "UHS Eingang", 5),
+    ] {
+        let payload = AidStationCreated {
             id: id.into(),
             name: name.into(),
-            kind: UhsKind::Uhs,
+            kind: AidStationKind::AidStation,
             capacity,
         }
         .encode()
@@ -707,8 +710,8 @@ fn several_uhs_and_units_in_one_incident() {
             .record(
                 &incident,
                 "incident",
-                patients::UHS_MODULE,
-                patients::UHS_CREATED,
+                patients::AID_STATION_MODULE,
+                patients::AID_STATION_CREATED,
                 1,
                 &payload,
                 now,
@@ -744,17 +747,17 @@ fn several_uhs_and_units_in_one_incident() {
     };
     add(&mut world, "ben", "RTW 1", "RTW");
     add(&mut world, "ben", "San-Trupp 2", "Sanitätstrupp");
-    for (tag, category, uhs) in [
-        ("DE-0042", Immediate, "uhs-a"),
-        ("DE-0043", Urgent, "uhs-b"),
-        ("DE-0044", Minor, "uhs-b"),
+    for (tag, category, aid_station) in [
+        ("DE-0042", Immediate, "aid-station-a"),
+        ("DE-0043", Urgent, "aid-station-b"),
+        ("DE-0044", Minor, "aid-station-b"),
     ] {
         let payload = Registered {
             unit: None,
             task: None,
             tag: tag.into(),
             category,
-            uhs: uhs.into(),
+            aid_station: aid_station.into(),
             algorithm: None,
         }
         .encode()
@@ -779,7 +782,7 @@ fn several_uhs_and_units_in_one_incident() {
 
     // Command sees both UHS with names and capacity, and counts per UHS.
     let events = world.replica("ben").events(&incident, "incident").unwrap();
-    let list = patients::uhs_list(&events);
+    let list = patients::aid_station_list(&events);
     assert_eq!(
         list.iter()
             .map(|u| (u.name.as_str(), u.capacity))
@@ -789,9 +792,9 @@ fn several_uhs_and_units_in_one_incident() {
     let counts = patients::latest_counts(&events);
     assert_eq!(
         (
-            counts["uhs-a"].immediate,
-            counts["uhs-b"].urgent,
-            counts["uhs-b"].minor
+            counts["aid-station-a"].immediate,
+            counts["aid-station-b"].urgent,
+            counts["aid-station-b"].minor
         ),
         (1, 1, 1)
     );
@@ -1053,7 +1056,7 @@ fn patients_are_assigned_to_treatment_places() {
     world.sync();
     let (incident, now) = (world.incident.clone(), world.now);
     let places = patients::PlacesSet {
-        uhs: "UHS 1".into(),
+        aid_station: "UHS 1".into(),
         places: (1..=3)
             .map(|i| patients::Place {
                 id: format!("p{i}"),
@@ -1068,9 +1071,9 @@ fn patients_are_assigned_to_treatment_places() {
         .replica("anna")
         .record(
             &incident,
-            patients::UHS_COMPARTMENT,
-            patients::UHS_MODULE,
-            patients::UHS_PLACES,
+            patients::AID_STATION_COMPARTMENT,
+            patients::AID_STATION_MODULE,
+            patients::AID_STATION_PLACES,
             1,
             &places,
             now,
@@ -1109,7 +1112,7 @@ fn patients_are_assigned_to_treatment_places() {
     );
     let shared = world
         .replica("ben")
-        .events(&incident, patients::UHS_COMPARTMENT)
+        .events(&incident, patients::AID_STATION_COMPARTMENT)
         .unwrap();
     assert_eq!(
         patients::places(&shared)["UHS 1"].len(),
@@ -1431,7 +1434,7 @@ fn the_command_structure_reaches_every_device_the_same() {
     }
     let a = Assigned {
         unit: Some("RTW 1".into()),
-        uhs: None,
+        aid_station: None,
         position: Some("sanel".into()),
     };
     record(&mut world, command::ASSIGNED, a.encode().unwrap());

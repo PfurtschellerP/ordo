@@ -82,7 +82,7 @@ fn places() -> AnyView {
             }),
             load: (6, 10),
             more: Some("1 Transport offen".into()),
-            lage: None,
+            situation: None,
         },
         PlaceRow {
             id: "gallery-eingang".into(),
@@ -93,7 +93,7 @@ fn places() -> AnyView {
             }),
             load: (1, 4),
             more: None,
-            lage: None,
+            situation: None,
         },
     ];
     view! { <TreatmentPlaces rows=Signal::stored(rows) level=Level::H4 /> }.into_any()
@@ -115,14 +115,14 @@ fn flow() -> AnyView {
             state: State::Past,
         },
         Station {
-            kind: Kind::Uhs,
+            kind: Kind::AidStation,
             title: "UHS Bühne Nord".into(),
             lines: vec!["Platz 2".into()],
             edge: edge("Übergeben", "14:12"),
             state: State::Now,
         },
         Station {
-            kind: Kind::Uhs,
+            kind: Kind::AidStation,
             title: "UHS Eingang".into(),
             lines: Vec::new(),
             edge: edge("Übergabe offen", "14:30"),
