@@ -672,6 +672,13 @@
   .place-tile__fill { justify-self: start; display: inline-flex; align-items: center; gap: var(--ordo-space-1); }
   .place-tile__choices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ordo-space-1); }
   .place-tile__choice { inline-size: 100%; display: inline-flex; align-items: center; gap: var(--ordo-space-2); color: var(--ordo-color-text-primary); }
+  /* "Neuer Patient" first among the choices of a free place, as the action it is (ADR-0123). */
+  .place-tile__new { color: var(--ordo-color-text-link); font-weight: var(--ordo-font-weight-bold); }
+  /* Registration (ADR-0123): where the patient goes as one line with "ändern"; both ways
+     to finish side by side, wrapping on phones. */
+  .register-at { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ordo-space-1) var(--ordo-space-2); margin: 0; }
+  .register-where { display: grid; gap: var(--ordo-space-2); }
+  .register-ends { flex-wrap: wrap; }
   .patient-card__place { font-weight: var(--ordo-font-weight-bold); color: var(--ordo-color-text-primary); }
   .unit-list, .device-list { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); }
   .patient-card {
@@ -2081,7 +2088,8 @@
    where the full ones still do not fit (measured by the app: .tabs--short). */
 @layer components {
   .record--file { gap: 0; }
-  .record--file > .back-link { justify-self: start; margin-block-end: var(--ordo-space-3); }
+  /* Back to the list and "+ Patient" for the next one (ADR-0123). */
+  .record--file > .record__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ordo-space-2); margin-block-end: var(--ordo-space-3); }
   .tabs--file {
     display: flex; align-items: flex-end; gap: var(--ordo-space-1);
     padding-inline: var(--ordo-space-3); overflow: visible;

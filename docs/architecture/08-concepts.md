@@ -1352,7 +1352,7 @@ Needs: impl, utest, itest
 Tags: should, m57
 
 #### Place plan
-`dsn~place-plan~3`
+`dsn~place-plan~4`
 
 The view *Patienten* of the Med workspace is one list (feedback of 2026-11-19). When one UHS
 with places is chosen as the working UHS, its patients stand on their places: one zone per
@@ -1366,15 +1366,24 @@ It is computed from the places (shared) and the assignments (clinical), so only 
 read clinical data see it.
 
 The plan is where patients get their places (feedback of 2026-11-19); the record keeps its
-choice of place for moves:
+choice of place for moves. Registering starts there too
+([ADR-0123](../adr/0123-register-a-patient-from-where-you-are.md)):
 
-* For those who write the UHS (ADR-0082), a free tile is a button *Platz … belegen*; it
-  opens the list of patients without a place, and choosing one sends
-  `patients.placeAssigned`.
-* The registration form of a UHS with places has a field *Behandlungsplatz* with its free
-  places. Choosing a triage category proposes the first free place kept for it (or for no
-  category); the person can change it or choose *Kein Platz*. This is an organisational
-  proposal from the documented category, not a triage decision.
+* "+ Patient" at the head of *Patienten* and beside *Alle Patienten* above an open record
+  opens the registration in the edit dialog, the number field focused.
+* For those who write the UHS (ADR-0082), a free tile is a button *Platz … belegen*. It
+  lists *Neuer Patient* first, then the patients without a place; choosing one of them
+  sends `patients.placeAssigned`. With nobody waiting it opens the registration at once.
+  From a free place, the registration has that place and its category set.
+* The registration asks for the card's number and the triage category. Where the patient
+  goes stands filled in as one line ("Bei UHS Eingang · Platz 3") with *ändern*: the
+  working UHS, else the holder the device registered with last, else the only one the
+  person may write. *ändern* shows the choice of holder and the field *Behandlungsplatz*
+  with the free places. Choosing a triage category proposes the first free place kept for
+  it (or for no category); the person can change it or choose *Kein Platz*. This is an
+  organisational proposal from the documented category, not a triage decision.
+* *Registrieren und Akte öffnen* comes first and opens the record with the profile's first
+  form ready for input; *Registrieren, nächster Patient* keeps the dialog open and empty.
 * A patient's card shows the place first, also in the list of all UHS.
 
 Covers:
@@ -1671,7 +1680,7 @@ them:
 - **Tabs** break up a page in three cases (feedback of 2026-11-22 and 2026-11-27; [Page tabs](05-building-block-view.md#page-tabs)):
   1. *Separate tasks*, used one at a time: tabs on every screen. *Personal* (Helfende ·
      Geräte), *Einsatzmittel* (Einsatzmittel · Kliniken), the patient list (Patienten ·
-     Registrieren · Personal), the record.
+     Personal; registering is a dialog, ADR-0123), the record.
   2. *Parts used together*, such as a list and what its items are assigned to: columns
      side by side where the page is wide enough (60rem; 84rem where a part needs 40rem,
      like the org chart), tabs where it is narrower. *Struktur* (Struktur · Karte ·

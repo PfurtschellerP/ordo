@@ -158,7 +158,7 @@ pub fn PatientsView(
     scope: Scope,
 ) -> impl IntoView {
     provide_context(scope);
-    // [impl->dsn~page-tabs~6]
+    // [impl->dsn~page-tabs~7]
     // A tab's key in the path opens the page on that tab (as for every page), not a record.
     let record = Signal::derive(move || {
         record
@@ -209,11 +209,15 @@ pub fn PatientsView(
         core::incident_people(core)
     });
     provide_context(IncidentPeople(people.into(), core));
+    // [impl->dsn~place-plan~4]
+    // One registration dialog for the list's head, the place plan and the record (ADR-0123).
+    let registering = Registering::new();
+    provide_context(registering);
     // [impl->dsn~reports~5]
-    // A patient case the registration fills in (REP-3).
+    // A patient case the registration fills in (REP-3): the dialog opens with it.
     let pending = crate::shared::reports::take_pending_case();
     if pending.is_some() {
-        request_animation_frame(|| focus("tag"));
+        registering.start(REGISTER_OPEN, None);
     }
     provide_context(crate::shared::reports::ActiveCase(RwSignal::new(pending)));
     // [impl->dsn~quick-handover~1]
@@ -236,10 +240,11 @@ pub fn PatientsView(
                 })
             })
     });
-    // [impl->dsn~page-tabs~6]
-    // The list, registering and staff requests are separate tasks: tabs (feedback of
-    // 2026-11-22), the list first. They are declared with the view (ADR-0103) and shown
-    // here, in the list column beside the record; the shell keeps the chosen one.
+    // [impl->dsn~page-tabs~7]
+    // The list and staff requests are separate tasks: tabs (feedback of 2026-11-22), the
+    // list first; registering is a dialog (ADR-0123). They are declared with the view
+    // (ADR-0103) and shown here, in the list column beside the record; the shell keeps the
+    // chosen one. A single part (the crew's list) needs no tab.
     let workspace = match scope {
         Scope::AidStation => "med.stations",
         Scope::Crew => "units.crew",
@@ -256,7 +261,6 @@ pub fn PatientsView(
                     {(scope == Scope::Crew).then(|| view! { <crate::med::overview::CrewPlaces core revision /> })}
                 }
                 .into_any(),
-                "register" => view! { <RegisterForm core revision nav register /> }.into_any(),
                 // [impl->dsn~uhs-staff-request~2]
                 "staff" if scope == Scope::AidStation => view! {
                     <crate::med::staffing::StaffRequestPanel core revision aid_station=Signal::from(working.0) />
@@ -276,8 +280,19 @@ pub fn PatientsView(
     if !master_parts.iter().any(|p| p.key == part.get_untracked()) {
         part.set(LIST_PART);
     }
+    let parts = if master_parts.len() == 1 {
+        master_parts
+            .into_iter()
+            .map(|p| p.content)
+            .collect_view()
+            .into_any()
+    } else {
+        view! { <Parts id="patients-parts" label=crate::text::page_tabs() parts=master_parts chosen=part mode=TabsMode::Always /> }
+            .into_any()
+    };
     view! {
         <crate::med::handover::TakeDialog core revision nav register taking />
+        <RegisterDialog core revision nav register registering />
         <div class="master-detail" data-open=move || record.get().is_some().to_string()>
             <div class="master">
                 // What needs attention stays above the tabs (chapter 8.6.5, *Tabs*).
@@ -288,7 +303,7 @@ pub fn PatientsView(
                     <crate::med::handover::ScanHandover taking />
                 </div>
                 <crate::med::handover::IncomingHandovers core revision nav register />
-                <Parts id="patients-parts" label=crate::text::page_tabs() parts=master_parts chosen=part mode=TabsMode::Always />
+                {parts}
             </div>
             <div class="detail">
                 {move || match (record.get(), visible.get()) {
@@ -496,12 +511,101 @@ pub(crate) fn holder_options(
     }
 }
 
+/// The ID of "+ Patient" at the patient list's head.
+const REGISTER_OPEN: &str = "register-open";
+
+/// Where the device keeps the holder it registered a patient with last (ADR-0123).
+const LAST_HOLDER_KEY: &str = "ordo.register-holder";
+
+// [impl->dsn~place-plan~4]
+/// Registering a patient (ADR-0123): one dialog for the page, opened by "+ Patient" at the
+/// list's head and above an open record, and by a free place of the plan, which sets the
+/// place and its category.
+#[derive(Clone, Copy)]
+pub(crate) struct Registering {
+    open: RwSignal<bool>,
+    /// The free place it was opened from, if any.
+    place: RwSignal<Option<med::Place>>,
+    /// The button that opened it, for the focus once it closes.
+    back: RwSignal<String>,
+}
+
+impl Registering {
+    fn new() -> Self {
+        Self {
+            open: RwSignal::new(false),
+            place: RwSignal::new(None),
+            back: RwSignal::new(REGISTER_OPEN.to_owned()),
+        }
+    }
+
+    /// Opens the dialog from the button `from`, for the free `place` if given.
+    fn start(self, from: &str, place: Option<med::Place>) {
+        self.place.set(place);
+        self.back.set(from.to_owned());
+        self.open.set(true);
+    }
+}
+
+// [impl->dsn~place-plan~4]
+/// "+ Patient": opens the registration dialog (ADR-0102, ADR-0123).
+#[component]
+fn RegisterButton(id: &'static str) -> impl IntoView {
+    use_context::<Registering>().map(|registering| {
+        view! {
+            <button id=id type="button" class="button button--small" aria-label=text::register_title()
+                on:click=move |_| registering.start(id, None)>
+                <Icon name="plus" />{text::register_new_word()}
+            </button>
+        }
+    })
+}
+
+#[component]
+fn RegisterDialog(
+    core: Handle,
+    revision: RwSignal<u64>,
+    nav: Nav,
+    register: Memo<PatientRegister>,
+    registering: Registering,
+) -> impl IntoView {
+    view! {
+        <crate::shell::ui::EditDialog id="register" open=Signal::derive(move || registering.open.get())
+            on_close=Callback::new(move |()| registering.open.set(false))
+            title=Signal::derive(|| text::register_title().to_owned())
+            back=Signal::derive(move || registering.back.get())>
+            <div class="edit-dialog__part"><RegisterForm core revision nav register registering /></div>
+        </crate::shell::ui::EditDialog>
+    }
+}
+
+/// The button that opens the first form of the profile's record (DE: Personalien), so a new
+/// patient's record starts there (ADR-0123).
+fn first_form_opener() -> Option<String> {
+    FORMS.forms.first().map(|f| match f.kind {
+        FormKind::Snapshot => format!("edit-{}", f.id),
+        FormKind::Series => format!("new-{}", f.id),
+    })
+}
+
+/// Opens the record of `tag` on its first form, ready to type.
+fn open_new_record(nav: Nav, tag: &str) {
+    nav.go(record_route(tag));
+    if let Some(opener) = first_form_opener() {
+        after_render(move || crate::shell::views::click(&opener));
+    }
+}
+
+// [impl->dsn~place-plan~4]
+/// The registration (PAT-1, ADR-0123): the card's number and the triage category to answer;
+/// where the patient goes and their place stand filled in as one line with "ändern".
 #[component]
 fn RegisterForm(
     core: Handle,
     revision: RwSignal<u64>,
     nav: Nav,
     register: Memo<PatientRegister>,
+    registering: Registering,
 ) -> impl IntoView {
     let tag = RwSignal::new(String::new());
     // Remembered between registrations: a device usually works at one UHS.
@@ -510,6 +614,12 @@ fn RegisterForm(
     let category = RwSignal::new(None::<TriageCategory>);
     let error = RwSignal::new(None::<String>);
     let last = RwSignal::new(None::<String>);
+    // Whether the choices of holder and place are shown instead of the line.
+    let changing = RwSignal::new(false);
+    // The free place the dialog was opened from: kept while it stays free.
+    let pinned = RwSignal::new(None::<String>);
+    // Which button sent the form: the record opens next, or the next patient.
+    let then_open = StoredValue::new(true);
     // [impl->dsn~patient-holder~1]
     // Only where this person may write (UHS-10): their UHS, then the units whose crew
     // names them (ADR-0087), starting with the working UHS (UHS-9). `aid_station` holds the
@@ -525,15 +635,27 @@ fn RegisterForm(
     });
     let offers =
         move |key: &str| list.with_untracked(|l| l.iter().any(|(h, _)| holder_key(h) == key));
-    if let Some(working) = use_context::<WorkingAidStation>() {
-        Effect::new(move || {
-            let chosen = working.0.get();
-            list.with(|_| ()); // read: a memo only tracked is never computed
-            if offers(&chosen) {
-                aid_station.set(chosen);
-            }
-        });
-    }
+    let working = use_context::<WorkingAidStation>();
+    // The working UHS; else what is chosen still holds; else the holder used last on this
+    // device; else the only one (ADR-0123).
+    Effect::new(move || {
+        let chosen = working.map(|w| w.0.get()).unwrap_or_default();
+        list.with(|_| ()); // read: a memo only tracked is never computed
+        if offers(&chosen) {
+            aid_station.set(chosen);
+            return;
+        }
+        if offers(&aid_station.get_untracked()) {
+            return;
+        }
+        let only = list.with_untracked(|l| (l.len() == 1).then(|| holder_key(&l[0].0)));
+        if let Some(key) = core::preference(LAST_HOLDER_KEY)
+            .filter(|k| offers(k))
+            .or(only)
+        {
+            aid_station.set(key);
+        }
+    });
     // [impl->dsn~reports~5]
     // From a patient case: the crew's own unit, which then hands the patient over
     // (ADR-0087); else the unit's UHS, where the command structure names one.
@@ -555,8 +677,30 @@ fn RegisterForm(
             }
         });
     }
-    // [impl->dsn~place-plan~3]
-    // The free places of the chosen UHS; a category proposes the first one kept for it.
+    // Each opening starts empty, or with the free place it was opened from: its UHS, its
+    // category and the place itself.
+    Effect::new(move |was: Option<bool>| {
+        let now = registering.open.get();
+        if now && was != Some(true) {
+            let from = registering.place.get_untracked();
+            tag.set(String::new());
+            error.set(None);
+            last.set(None);
+            changing.set(false);
+            category.set(from.as_ref().and_then(|p| p.category));
+            if from.is_some()
+                && let Some(w) = working.map(|w| w.0.get_untracked()).filter(|w| offers(w))
+            {
+                aid_station.set(w);
+            }
+            pinned.set(from.map(|p| p.id));
+            after_render(|| focus("tag"));
+        }
+        now
+    });
+    // [impl->dsn~place-plan~4]
+    // The free places of the chosen UHS; a category proposes the first one kept for it,
+    // unless the dialog was opened from a place that is still free.
     let place = RwSignal::new(String::new());
     let free_places = Memo::new(move |_| {
         revision.track();
@@ -564,11 +708,30 @@ fn RegisterForm(
         register.with(|r| free_places(core, r, holder.as_ref()))
     });
     Effect::new(move || {
-        let proposed = category
+        let kept = pinned
             .get()
-            .and_then(|c| free_places.with(|free| propose_place(free, c)));
+            .filter(|id| free_places.with(|f| f.iter().any(|p| &p.id == id)));
+        let proposed = kept.or_else(|| {
+            category
+                .get()
+                .and_then(|c| free_places.with(|free| propose_place(free, c)))
+        });
         place.set(proposed.unwrap_or_default());
     });
+    // The line "Bei UHS Eingang · Platz 3": shown once a holder is chosen, until "ändern".
+    let holder_name = Memo::new(move |_| {
+        let key = aid_station.get();
+        list.with(|l| {
+            l.iter()
+                .find(|(h, _)| holder_key(h) == key)
+                .map(|(_, name)| name.clone())
+        })
+    });
+    let place_label = Memo::new(move |_| {
+        let on = place.get();
+        free_places.with(|f| f.iter().find(|p| p.id == on).map(|p| p.label.clone()))
+    });
+    let as_line = Memo::new(move |_| !changing.get() && holder_name.with(Option::is_some));
     // [impl->dsn~unique-triage-tag~2]
     // A card already registered (also typed differently) is not registered again: its
     // record opens instead (PAT-12).
@@ -610,6 +773,7 @@ fn RegisterForm(
         let from_case = from.as_ref().map(|c| (c.task.as_str(), c.unit.as_str()));
         match core::register(core, revision, &value, chosen, &holder, from_case) {
             Ok(()) => {
+                core::set_preference(LAST_HOLDER_KEY, Some(&holder_key(&holder)));
                 let on = place.get_untracked();
                 let label = free_places
                     .with_untracked(|f| f.iter().find(|p| p.id == on).map(|p| p.label.clone()));
@@ -623,8 +787,14 @@ fn RegisterForm(
                 if let Some(case) = case {
                     case.set(None);
                 }
+                if then_open.get_value() {
+                    registering.open.set(false);
+                    open_new_record(nav, &value);
+                    return;
+                }
                 tag.set(String::new());
                 category.set(None);
+                pinned.set(None);
                 error.set(None);
                 last.set(Some(value));
                 focus("tag");
@@ -632,95 +802,123 @@ fn RegisterForm(
             Err(e) => error.set(Some(e)),
         }
     };
+    // A link to a record from inside the dialog closes it first.
+    let open_record = move |known: String| {
+        let route = record_route(&known);
+        view! {
+            <a href=route.to_path() on:click=move |ev| {
+                ev.prevent_default();
+                registering.open.set(false);
+                nav.go(route.clone());
+                after_render(|| focus("record-title"));
+            }>{text::action_open_record()}</a>
+        }
+    };
     view! {
-        <section aria-labelledby="register-title" class="card">
-            <h2 id="register-title">{text::register_title()}</h2>
-            {move || {
-                if list.with(Vec::is_empty) {
-                    return view! { <p class="notice">{text::no_aid_station()}</p> }.into_any();
-                }
-                view! {
-                    <form on:submit=submit class="form">
-                        {move || case.and_then(|c| c.get()).map(|c| view! {
-                            <div class="notice register-case" role="status">
-                                <p>{text::register_from_case(&c.place, &c.unit)}</p>
-                                <button type="button" class="button button--small button--quiet"
-                                    on:click=move |_| if let Some(case) = case { case.set(None) }>
-                                    {text::case_cancel()}
-                                </button>
-                            </div>
+        {move || {
+            if list.with(Vec::is_empty) {
+                return view! { <p class="notice">{text::no_aid_station()}</p> }.into_any();
+            }
+            view! {
+                <form on:submit=submit class="form register-form">
+                    {move || case.and_then(|c| c.get()).map(|c| view! {
+                        <div class="notice register-case" role="status">
+                            <p>{text::register_from_case(&c.place, &c.unit)}</p>
+                            <button type="button" class="button button--small button--quiet"
+                                on:click=move |_| if let Some(case) = case { case.set(None) }>
+                                {text::case_cancel()}
+                            </button>
+                        </div>
+                    })}
+                    <label for="tag">{text::register_tag()}</label>
+                    <input id="tag" type="text" inputmode="numeric" autocomplete="off" required bind:value=tag class="input--code"
+                        aria-invalid=move || in_use.with(Option::is_some).then_some("true")
+                        aria-describedby="tag-in-use" />
+                    <p id="tag-in-use" class="error" role="status">
+                        {move || in_use.get().map(|(known, words)| view! {
+                            <Icon name="triangle-alert" />
+                            {words} " "
+                            {open_record(known)}
                         })}
-                        <label for="tag">{text::register_tag()}</label>
-                        <input id="tag" type="text" inputmode="numeric" autocomplete="off" required bind:value=tag class="input--code"
-                            aria-invalid=move || in_use.with(Option::is_some).then_some("true")
-                            aria-describedby="tag-in-use" />
-                        <p id="tag-in-use" class="error" role="status">
-                            {move || in_use.get().map(|(known, words)| {
-                                let route = record_route(&known);
+                    </p>
+                    <fieldset class="choices">
+                        <legend>{text::register_category()}</legend>
+                        {CATEGORIES
+                            .into_iter()
+                            .map(|c| {
                                 view! {
-                                    <Icon name="triangle-alert" />
-                                    {words} " "
-                                    <a href=route.to_path() on:click=move |ev| {
-                                        ev.prevent_default();
-                                        nav.go(route.clone());
-                                        after_render(|| focus("record-title"));
-                                    }>{text::action_open_record()}</a>
+                                    <label class="choice">
+                                        <input
+                                            type="radio"
+                                            name="category"
+                                            required
+                                            prop:checked=move || category.get() == Some(c)
+                                            on:change=move |_| category.set(Some(c))
+                                        />
+                                        <TriageBadge category=c />
+                                    </label>
                                 }
-                            })}
-                        </p>
-                        <fieldset class="choices">
-                            <legend>{text::register_category()}</legend>
-                            {CATEGORIES
-                                .into_iter()
-                                .map(|c| {
-                                    view! {
-                                        <label class="choice">
-                                            <input
-                                                type="radio"
-                                                name="category"
-                                                required
-                                                prop:checked=move || category.get() == Some(c)
-                                                on:change=move |_| category.set(Some(c))
-                                            />
-                                            <TriageBadge category=c />
-                                        </label>
-                                    }
-                                })
-                                .collect_view()}
-                        </fieldset>
-                        <TriageAid id="triage-algorithm" />
+                            })
+                            .collect_view()}
+                    </fieldset>
+                    <TriageAid id="triage-algorithm" />
+                    <p id="register-at" class="register-at" hidden=move || !as_line.get()>
+                        <span>{move || {
+                            let holder = holder_name.get().unwrap_or_default();
+                            match place_label.get() {
+                                Some(place) => text::register_at_place(holder, place),
+                                None => text::register_at(holder),
+                            }
+                        }}</span>
+                        " "
+                        <button type="button" id="register-change" class="button button--small button--quiet"
+                            aria-label=text::register_change_label()
+                            on:click=move |_| {
+                                changing.set(true);
+                                after_render(|| focus("aid_station"));
+                            }>
+                            {text::register_change()}
+                        </button>
+                    </p>
+                    <div class="register-where" hidden=move || as_line.get()>
                         <label for="aid_station">{text::register_aid_station()}</label>
-                        <select id="aid_station" required on:change=move |ev| aid_station.set(event_target_value(&ev)) prop:value=move || aid_station.get()>
+                        // A choice made here keeps the choices in view, the place too.
+                        <select id="aid_station" required on:change=move |ev| {
+                            changing.set(true);
+                            aid_station.set(event_target_value(&ev));
+                        } prop:value=move || aid_station.get()>
                             <option value="" selected=move || aid_station.get().is_empty()>{text::aid_station_choose()}</option>
                             {holder_options(list.get(), aid_station)}
                         </select>
                         <PlaceSelect id="register-place" free=free_places place hint=text::register_place_hint() />
-                        <p role="alert" class="error">{move || error.get()}</p>
-                        <button type="submit" class="button button--primary">{text::register_submit()}</button>
-                    </form>
-                }
-                .into_any()
-            }}
-            {move || {
-                last.get().map(|tag| {
-                    let route = record_route(&tag);
-                    view! {
-                        <p class="notice">
-                            {text::patient_title(&tag)} " " {text::registered_word()} " "
-                            <a href=route.to_path() on:click=move |ev| {
-                                ev.prevent_default();
-                                nav.go(route.clone());
-                                after_render(|| focus("record-title"));
-                            }>{text::action_open_record()}</a>
-                        </p>
-                    }
-                })
-            }}
-        </section>
+                    </div>
+                    <p role="alert" class="error">{move || error.get()}</p>
+                    // The usual case first, so Enter opens the record; on phones both
+                    // stand on the thumb's side (ADR-0116).
+                    <div class="row register-ends">
+                        <button type="submit" class="button button--primary" on:click=move |_| then_open.set_value(true)>
+                            {text::register_submit_open()}
+                        </button>
+                        <button type="submit" class="button" on:click=move |_| then_open.set_value(false)>
+                            {text::register_submit_next()}
+                        </button>
+                    </div>
+                </form>
+            }
+            .into_any()
+        }}
+        {move || {
+            last.get().map(|tag| view! {
+                <p id="register-done" class="notice" role="status">
+                    {text::patient_title(&tag)} " " {text::registered_word()} " "
+                    {open_record(tag)}
+                </p>
+            })
+        }}
     }
 }
 
-// [impl->dsn~place-plan~3]
+// [impl->dsn~place-plan~4]
 /// The free treatment places of `holder`, if it is a UHS: its places no present patient
 /// holds.
 pub(crate) fn free_places(
@@ -769,7 +967,7 @@ pub(crate) fn assign_chosen_place(
     }
 }
 
-// [impl->dsn~place-plan~3]
+// [impl->dsn~place-plan~4]
 /// A choice among free treatment places, by the category they are kept for, with "Kein
 /// Platz"; hidden while there are none.
 #[component]
@@ -944,7 +1142,7 @@ fn PatientLink(card: Card, nav: Nav, selected: Signal<Option<String>>) -> impl I
 }
 
 // [impl->dsn~uhs-discharge~1]
-// [impl->dsn~place-plan~3]
+// [impl->dsn~place-plan~4]
 /// *Patienten* (UHS-2, UHS-14): for one UHS with places, its patients on their places, by
 /// the triage category the places are kept for, the free places with "Belegen", and the
 /// patients without a place below, so nobody is lost; otherwise the patients in their units.
@@ -1097,7 +1295,12 @@ fn PatientList(
     };
     view! {
         <section aria-labelledby="board-title" class="card">
-            <h2 id="board-title">{text::patients_title()}</h2>
+            // [impl->dsn~place-plan~4]
+            // "+ Patient" at the head of the list and its place plan (ADR-0123).
+            <div class="section-head">
+                <h2 id="board-title" class="section-head__title">{text::patients_title()}</h2>
+                <div class="section-head__action"><RegisterButton id=REGISTER_OPEN /></div>
+            </div>
             {move || {
                 if cards.with(Vec::is_empty) {
                     return view! { <p>{text::board_empty()}</p> }.into_any();
@@ -1122,8 +1325,8 @@ type Zone = (Option<TriageCategory>, Vec<(med::Place, Option<Card>)>);
 
 /// The patients of one UHS on its places (UHS-14): a zone per triage category the places
 /// are kept for, a place with its patient's card or "frei" (a dashed outline, never colour
-/// alone) and, for those who write the UHS, "Belegen" with the patients without a place;
-/// then those patients' cards under *Ohne Platz*.
+/// alone) and, for those who write the UHS, "Belegen": with a new patient (ADR-0123) or one
+/// of the patients without a place; then those patients' cards under *Ohne Platz*.
 #[component]
 fn PlacesBoard(
     core: Handle,
@@ -1140,7 +1343,7 @@ fn PlacesBoard(
         .map(|(_, l)| l.iter().filter(|(_, c)| c.is_none()).count())
         .sum();
     let total: usize = zones.iter().map(|(_, l)| l.len()).sum();
-    let fillable = writable && !waiting.is_empty();
+    let registering = use_context::<Registering>();
     let choices: Vec<(String, TriageCategory)> = waiting
         .iter()
         .map(|c| (c.tag.clone(), c.category))
@@ -1178,16 +1381,31 @@ fn PlacesBoard(
                                         None => {
                                             let id = place.id.clone();
                                             let label = place.label.clone();
+                                            let opener = format!("fill-{id}-open");
                                             let open = {
                                                 let id = id.clone();
                                                 move || filling.with(|f| f.as_deref() == Some(id.as_str()))
                                             };
                                             let list_id = format!("fill-{id}");
-                                            let fill = fillable.then(|| {
+                                            // [impl->dsn~place-plan~4]
+                                            // Nobody waits: "Belegen" registers a new patient
+                                            // there at once (ADR-0123).
+                                            let fill_new = registering.filter(|_| writable && choices.is_empty()).map(|registering| {
+                                                let (from, free) = (opener.clone(), place.clone());
+                                                view! {
+                                                    <button id=opener.clone() type="button" class="button button--small place-tile__fill"
+                                                        aria-label=text::place_fill(&label)
+                                                        on:click=move |_| registering.start(&from, Some(free.clone()))>
+                                                        <crate::shell::ui::Icon name="plus" />{text::place_fill_label()}
+                                                    </button>
+                                                }
+                                            });
+                                            let fill = (writable && !choices.is_empty()).then(|| {
                                                 let choices = choices.clone();
                                                 let (toggle_id, open_too) = (id.clone(), open.clone());
+                                                let (from, free) = (opener.clone(), place.clone());
                                                 view! {
-                                                    <button type="button" class="button button--small place-tile__fill"
+                                                    <button id=opener.clone() type="button" class="button button--small place-tile__fill"
                                                         aria-expanded=move || open().to_string() aria-controls=list_id.clone()
                                                         aria-label=text::place_fill(&label)
                                                         on:click=move |_| filling.update(|f| {
@@ -1197,6 +1415,17 @@ fn PlacesBoard(
                                                     </button>
                                                     <ul id=list_id.clone() class="place-tile__choices" aria-label=text::place_fill(&label)
                                                         hidden=move || !open_too()>
+                                                        {registering.map(|registering| view! {
+                                                            <li>
+                                                                <button type="button" class="button button--small place-tile__choice place-tile__new"
+                                                                    on:click=move |_| {
+                                                                        filling.set(None);
+                                                                        registering.start(&from, Some(free.clone()));
+                                                                    }>
+                                                                    <crate::shell::ui::Icon name="plus" />{text::place_new_patient()}
+                                                                </button>
+                                                            </li>
+                                                        })}
                                                         {choices.into_iter().map(|(tag, category)| {
                                                             let (id, label, chosen) = (id.clone(), label.clone(), tag.clone());
                                                             view! {
@@ -1219,6 +1448,7 @@ fn PlacesBoard(
                                                 <li class="place-tile place-tile--free" data-place=place.id.clone()>
                                                     <span class="place-tile__label">{place.label.clone()}</span>
                                                     <span class="place-tile__patient">{text::place_free()}</span>
+                                                    {fill_new}
                                                     {fill}
                                                 </li>
                                             }
@@ -1345,7 +1575,12 @@ fn PatientRecord(
     // sheet, which carries the patient's head; two faint sheets behind it.
     view! {
         <article class="record record--file" aria-labelledby="record-title">
-            {back_link}
+            // [impl->dsn~place-plan~4]
+            // The next patient from the open record (ADR-0123).
+            <div class="record__bar">
+                {back_link}
+                <RegisterButton id="register-open-record" />
+            </div>
             <TabList id="record" label=text::record_tabs() tabs=crate::med::record::tabs() chosen file=true />
             <div class="record__sheet">
             <header class="record__header">

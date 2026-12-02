@@ -511,7 +511,7 @@ pub(crate) fn apply_keymap(keymap: &str) {
     apply_setting("data-keymap", crate::shell::keys::KEYMAP_KEY, keymap);
 }
 
-// [impl->dsn~page-tabs~6]
+// [impl->dsn~page-tabs~7]
 /// A page in tabs: the tab list, then a panel per tab with its sections.
 fn page_with_tabs(
     view: &'static str,
@@ -1161,7 +1161,7 @@ fn Workspace(
                     let declared = nav::workspace(workspace)
                         .and_then(|w| w.views.iter().find(|v| v.id == view));
                     let tabs = declared.map_or(&[][..], |v| v.tabs);
-                    // [impl->dsn~page-tabs~6]
+                    // [impl->dsn~page-tabs~7]
                     // The chosen part, for the sections to show another one (a context).
                     // [impl->dsn~command-lage~1]
                     // A page opened with a tab's key as its record starts on that tab.
@@ -1213,7 +1213,7 @@ fn when_shown(id: &str, f: impl Fn(web_sys::HtmlElement) + 'static) {
     };
     let Some(el) = find() else { return };
     // [impl->dsn~record-overview~4]
-    // [impl->dsn~page-tabs~6]
+    // [impl->dsn~page-tabs~7]
     // Inside a hidden part (a tab not chosen): that tab shows first.
     let hidden = el.offset_parent().is_none();
     let tab = el

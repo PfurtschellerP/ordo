@@ -18,7 +18,13 @@ retag-submit = Cambiar número
 retag-in-use = La tarjeta { $tag } ya está registrada. Tome una tarjeta sin usar.
 register-category = Categoría de triaje
 register-aid-station = Paciente en
-register-submit = Registrar
+register-submit-open = Registrar y abrir ficha
+register-submit-next = Registrar, siguiente paciente
+register-new-word = Paciente
+register-at = En { $holder }
+register-at-place = En { $holder } · { $place }
+register-change = cambiar
+register-change-label = Cambiar adónde va el paciente
 board-empty = Aún no hay pacientes registrados.
 col-retriage = Retriaje
 not-sent = aún sin enviar
@@ -94,6 +100,7 @@ place-none-title = Sin puesto
 register-place-hint = Sugerencia: el primer puesto libre de la categoría de triaje elegida.
 # "Fill place 2": the button of a free place.
 place-fill = Ocupar { $label }
+place-new-patient = Nuevo paciente
 
 ## Capacity per triage category (UHS-13)
 aid-station-capacities-legend = Capacidad por categoría de triaje (opcional)

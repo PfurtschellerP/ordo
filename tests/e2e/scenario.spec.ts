@@ -12,6 +12,8 @@ import { audit, settle } from "./support/audit";
 import {
   pageTab,
   patientsPart,
+  openRegister,
+  closeRegister,
   announced,
   createAidStation,
   facts,
@@ -429,7 +431,14 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(anna.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "UHS verwalten" }), "no UHS management in the UHS module").toHaveCount(0);
 
     await openView(anna, "Patienten");
-    await patientsPart(anna, "register");
+    // [itest->dsn~uhs-staff~3]
+    await expect(anna.locator("#working-aid-station option:checked"), "UHS-9: the UHS whose staff list names her").toHaveText("UHS Eingang");
+    await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
+    await expect(anna.locator("#aid_station option"), "UHS-10: she registers only where she is on the staff list").toHaveText(["UHS wählen", "UHS Eingang"]);
+    // [itest->dsn~place-plan~4]
+    // ADR-0123: "+ Patient" at the list's head opens the registration, the number first.
+    await anna.locator("#register-open").click();
+    await expect(anna.locator("#tag"), "the number first").toBeFocused();
     // [itest->dsn~triage-reference~1]
     await anna.getByRole("button", { name: "Sichtungshilfe" }).click();
     const aid = anna.locator("#triage-algorithm-help-panel");
@@ -438,16 +447,26 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(aid, "the person decides the category").toContainText("ORDO schlägt keine vor");
     await anna.getByRole("button", { name: "Sichtungshilfe" }).click();
     await anna.locator("#triage-algorithm").selectOption({ label: "PRIOR (Vorsichtung)" });
-    // [itest->dsn~uhs-staff~3]
-    await expect(anna.locator("#working-aid-station option:checked"), "UHS-9: the UHS whose staff list names her").toHaveText("UHS Eingang");
-    await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
-    await expect(anna.locator("#aid_station option"), "UHS-10: she registers only where she is on the staff list").toHaveText(["UHS wählen", "UHS Eingang"]);
-    await register(anna, "DE-0044", 1, "UHS Eingang");
-    // [itest->dsn~page-tabs~6]
-    // The list, registering and staff requests are tabs; registering stays on its tab, for
-    // the next patient.
-    await expect.poll(() => anna.locator(".master .parts").getByRole("tab").allInnerTexts(), { message: "separate tasks, the list first; short labels in the narrow list column" }).toEqual(["Patienten", "Registrieren", "Personal"]);
-    await expect(anna.locator("#patients-parts-tab-register")).toHaveAttribute("aria-selected", "true");
+    // Where the patient goes stands filled in: the only UHS she may write, and its first
+    // free place once the category is chosen.
+    await expect(anna.locator("#register-at"), "one line instead of the choices").toContainText("Bei UHS Eingang");
+    await expect(anna.locator("#aid_station"), "the choice behind ändern").toBeHidden();
+    await anna.locator("#tag").fill("DE-0044");
+    await anna.locator("input[name=category]").nth(1).check();
+    await expect(anna.locator("#register-at")).toContainText("Bei UHS Eingang · Platz 1");
+    await audit(anna, "Registration dialog");
+    await shot(anna, "register-dialog");
+    // The main way to finish opens the record on its first form, ready to type.
+    await anna.getByRole("button", { name: "Registrieren und Akte öffnen" }).click();
+    await expect(anna.locator("#register-dialog")).toBeHidden();
+    await expect(anna.locator("#record-title")).toHaveText("Patient DE-0044");
+    await expect(anna.locator("#f-identity-family_name"), "Personalien first, the cursor in it").toBeFocused();
+    await expect(anna.locator("#f-identity-family_name"), "and on screen").toBeInViewport();
+    await anna.locator("[aria-labelledby=section-identity] .editor").getByRole("button", { name: "Abbrechen" }).click();
+    await expect(anna.locator("#register-open-record"), "+ Patient above the record, for the next one").toBeVisible();
+    // [itest->dsn~page-tabs~7]
+    // The list and staff requests are tabs; registering is a dialog (ADR-0123).
+    await expect.poll(() => anna.locator(".master .parts").getByRole("tab").allInnerTexts(), { message: "separate tasks, the list first; short labels in the narrow list column" }).toEqual(["Patienten", "Personal"]);
     // Declared with the view (ADR-0103): a path ending in a tab's key opens that tab.
     await anna.goto(`${server.url}med.stations/patients/staff`);
     await expect(anna.locator("#patients-parts-tab-staff"), "opened on its tab, not as a record").toHaveAttribute("aria-selected", "true");
@@ -501,7 +520,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~treatment-places~3]
     await anna.locator("#place").selectOption({ label: "Platz 2" });
     await expect(anna.locator(".patient-card[data-tag='DE-0044'] .patient-card__meta"), "the list shows the treatment place").toContainText("Platz 2");
-    // [itest->dsn~place-plan~3]
+    // [itest->dsn~place-plan~4]
     // UHS-14: working at one UHS, *Patienten* shows who lies where, one list with the plan.
     await expect(anna.locator("#place optgroup"), "the place by triage category first (here: none)").toHaveAttribute("label", "ohne Kategorie");
     await anna.locator("#working-aid-station").selectOption({ label: "UHS Eingang" });
@@ -518,15 +537,27 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(waiting.locator(".patient-card")).toHaveAttribute("data-tag", "DE-0044");
     await expect(plan.locator(".place-plan__summary")).toHaveText("5 von 5 frei · 1 ohne Platz");
     await plan.getByRole("button", { name: "Platz 2 belegen" }).click();
+    await expect(plan.getByRole("list", { name: "Platz 2 belegen" }).getByRole("button").first(), "a new patient first (ADR-0123)").toHaveText("Neuer Patient");
     await plan.getByRole("list", { name: "Platz 2 belegen" }).getByRole("button", { name: /DE-0044/ }).click();
     await expect(plan.locator(".place-tile[data-place='p2'] .patient-card"), "put on the free place").toHaveAttribute("data-tag", "DE-0044");
     await expect(waiting, "nobody waits").toHaveCount(0);
     await expect(anna.locator(".patient-card[data-tag='DE-0044'] .patient-card__place"), "the card names the place").toHaveText("Platz 2");
+    await audit(anna, "Place plan");
     // Registration proposes the first free place of the chosen category.
-    await patientsPart(anna, "register");
+    await openRegister(anna);
     await anna.locator("input[name=category]").nth(2).check();
     await expect(anna.locator("#register-place"), "a free place proposed").toHaveValue("p1");
-    await audit(anna, "Place plan");
+    await closeRegister(anna);
+    // With nobody waiting, a free place registers a new patient there at once, its place set
+    // whatever the category (ADR-0123).
+    await plan.getByRole("button", { name: "Platz 3 belegen" }).click();
+    await expect(anna.locator("#tag"), "the dialog, the number first").toBeFocused();
+    await anna.locator("input[name=category]").nth(2).check();
+    await expect(anna.locator("#register-at"), "that place").toContainText("Bei UHS Eingang · Platz 3");
+    await expect(anna.locator("#register-place")).toHaveValue("p3");
+    await anna.locator("#register-change").click();
+    await expect(anna.locator("#aid_station"), "ändern shows the choices").toBeFocused();
+    await closeRegister(anna);
     await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
     await expect(plan, "places only for one UHS; otherwise the list of all").toHaveCount(0);
     await patientsPart(anna, "list");
@@ -850,8 +881,7 @@ test("ORDO in the browser", async ({ browser }) => {
 
     // [itest->dsn~command-palette~1]
   await test.step("the command palette works with the keyboard alone", async () => {
-    await patientsPart(anna, "register");
-    await anna.locator("#tag").focus();
+    await openRegister(anna);
     await anna.keyboard.press("Control+k");
     await expect(anna.locator("#palette"), "Ctrl+K opens the command palette").toHaveAttribute("open", "");
     await expect(anna.locator("#palette-input"), "the search field has the focus").toBeFocused();
@@ -870,6 +900,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.keyboard.press("Escape");
     await expect(anna.locator("#palette"), "Escape closes the palette").not.toHaveAttribute("open", "");
     await expect(anna.locator("#tag"), "focus returns to where it was").toBeFocused();
+    await closeRegister(anna);
     // A patient of another UHS: only opening the record is offered (UHS-10).
     await openPalette(anna);
     await anna.keyboard.type("0043");
@@ -918,11 +949,10 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(card("DE-0044"), "at the end the focus stays").toBeFocused();
     await anna.keyboard.press("k");
     await expect(card("DE-0043"), "k: the previous one").toBeFocused();
-    await patientsPart(anna, "register");
-    await anna.locator("#tag").focus();
+    await openRegister(anna);
     await anna.keyboard.type("jk");
     await expect(anna.locator("#tag"), "in a text field j and k are typed").toHaveValue("jk");
-    await anna.locator("#tag").fill("");
+    await closeRegister(anna);
     // Anna's own profile picture (ADR-0047): set on her profile page, shown in her header.
     await openProfile(anna);
     await anna.locator("#avatar-upload").setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: patientPhoto });
@@ -987,10 +1017,10 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.keyboard.press("j");
     await expect(anna.locator("#working-aid-station"), "j moves on from a select").not.toBeFocused();
     await openView(anna, "Patienten");
-    await patientsPart(anna, "register");
-    await anna.locator("#tag").focus();
+    await openRegister(anna);
     await anna.keyboard.press("Escape");
     await expect(anna.locator("#tag"), "Esc leaves a text field").not.toBeFocused();
+    await closeRegister(anna);
     await openProfile(anna, "Dieses Gerät");
     await anna.getByLabel("Vim-Tasten verwenden").uncheck();
     await anna.goBack();
@@ -1256,6 +1286,19 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.evaluate(() => delete document.documentElement.dataset.hand);
     const backLink = (await anna.getByRole("link", { name: /Alle Patienten/ }).boundingBox())!;
     expect(backLink.x, "a 16px gutter").toBeGreaterThanOrEqual(16);
+    // [itest->dsn~place-plan~4]
+    // ADR-0123: "+ Patient" beside it, for the next one; the dialog fills the phone, its
+    // buttons within the screen.
+    const next = (await anna.locator("#register-open-record").boundingBox())!;
+    expect(Math.abs(next.y + next.height / 2 - (backLink.y + backLink.height / 2)), "in one row with Alle Patienten").toBeLessThan(8);
+    await openRegister(anna);
+    for (const name of ["Registrieren und Akte öffnen", "Registrieren, nächster Patient"]) {
+      const box = (await anna.getByRole("button", { name }).boundingBox())!;
+      expect(box.x + box.width, `${name}: within the screen`).toBeLessThanOrEqual(390 - 16);
+    }
+    expect(await anna.evaluate(() => document.documentElement.scrollWidth), "no sideways scrolling").toBeLessThanOrEqual(390);
+    await shot(anna, "register-phone", false);
+    await closeRegister(anna);
     await audit(anna, "Record on a phone");
     await shot(anna, "record-phone", false);
     await shot(anna, "record-phone-full");
@@ -1293,7 +1336,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator(".roster__entry", { hasText: "anna@localhost" }).locator("img.avatar"), "others see Anna's picture").toBeVisible();
     await expect(ben.locator(".roster__entry", { hasText: "dora@localhost" }).locator(".avatar--initials"), "without a picture: initials").toHaveText("D");
     // [itest->dsn~incident-devices~1]
-    // [itest->dsn~page-tabs~6]
+    // [itest->dsn~page-tabs~7]
     await expect(ben.getByRole("tab"), "Helfende and Geräte; the command structure is on Struktur").toHaveText(["Helfende", "Geräte"]);
     await pageTab(ben, "Geräte");
     // The incident command sees the devices of the incident's people, and blocks one of
@@ -1440,7 +1483,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(placesTile.locator(".places__unit", { hasText: "UHS Eingang" }).locator(".places__box--taken"), "the taken place, not who lies there").toHaveCount(1);
     await shot(ben, "command-places");
     // [itest->dsn~command-lage~1]
-    // [itest->dsn~page-tabs~6]
+    // [itest->dsn~page-tabs~7]
     // ADR-0099: Lage holds the map, the units and the treatment places; tabs where narrow.
     await openView(ben, "Lage");
     await expect.poll(() => ben.locator("#main .parts").getByRole("tab").allInnerTexts(), { message: "map, units and places" }).toEqual([
@@ -2389,7 +2432,7 @@ test("ORDO in the browser", async ({ browser }) => {
   await test.step("transport: the UHS requests, the command assigns a unit and follows it", async () => {
     // [itest->dsn~transport-request~3]
     await openView(ben, "Transporte");
-    // [itest->dsn~page-tabs~6]
+    // [itest->dsn~page-tabs~7]
     // Used together: columns where the page is at least 60rem wide, tabs where narrower.
     await expect(ben.locator("#page-transports-tab-requests"), "no tabs where both fit").toBeHidden();
     const [requestsBox, freeBox] = [await ben.locator("#transports-title").boundingBox(), await ben.locator("#free-units-title").boundingBox()];
@@ -2423,7 +2466,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(board.getByRole("button", { name: "Klinik hinzufügen" }), "no adding in Führung").toHaveCount(0);
     await openWorkspace(ben, "Vorbereitung");
     await openView(ben, "Einsatzmittel");
-    // [itest->dsn~page-tabs~6]
+    // [itest->dsn~page-tabs~7]
     await expect(ben.getByRole("tab"), "the units and the hospitals in tabs").toHaveText(["Einsatzmittel", "Kliniken"]);
     await pageTab(ben, "Kliniken");
     const hospitals = ben.locator("[aria-labelledby=hospitals-setup-title]");

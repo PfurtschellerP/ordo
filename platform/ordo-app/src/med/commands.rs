@@ -36,29 +36,29 @@ fn actions(core: Handle) -> Vec<Item> {
         (
             text::action_register(),
             "register patient",
-            Route::view("med.stations", "patients"),
-            "tag",
+            // The registration dialog opens (ADR-0123).
+            Action::GoClick(
+                Route::view("med.stations", "patients"),
+                "register-open".to_owned(),
+            ),
             workspace_access(core, "med.stations"),
         ),
         (
             text::action_create_aid_station(),
             "create aid_station",
             // Set up by the incident command (ADR-0086).
-            Route::view("command.prepare", "units"),
-            "aid-station-name",
+            Action::GoFocus(
+                Route::view("command.prepare", "units"),
+                "aid-station-name".to_owned(),
+            ),
             workspace_access(core, "command.prepare"),
         ),
     ]
     .into_iter()
-    .map(|(label, name, route, target, allowed)| Item {
+    .map(|(label, name, action, allowed)| Item {
         disabled: allowed.err(),
         suggested: true,
-        ..item(
-            text::group_actions(),
-            label.to_owned(),
-            Action::GoFocus(route, target.to_owned()),
-        )
-        .named(name)
+        ..item(text::group_actions(), label.to_owned(), action).named(name)
     })
     .collect()
 }

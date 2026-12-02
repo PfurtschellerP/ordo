@@ -52,6 +52,8 @@ Requirements and design are in `docs/`, traced to code and tests by milestones `
 * Patients registered by triage tag, triage with the profile's references (PRIOR,
   mSTaRT) and its history, the care record from the German profile (FHIR
   Questionnaire), medical orders, transports and discharge.
+* Registering a patient in a dialog from the patient list, the place plan or an open record:
+  number and category, then straight into the record or on to the next patient (ADR-0123).
 * Handover between UHS, units and hospitals, also as a quick handover by code, and the
   record as a PDF/A-3 with its FHIR bundle attached.
 * The crew's own workspace: their Aufträge, transports and patients.

@@ -170,21 +170,43 @@ export async function addAidStationStaff(page: Page, name: string, people: strin
   await page.keyboard.press("Escape");
 }
 
-/** Registers a patient; `category` is the index of the triage category, or none; at a UHS with places, on `place` (a label) or on none. */
-/** Shows a part of the patient list column (chapter 8.6.5, "Tabs"): "list", "register" or "staff". */
-export async function patientsPart(page: Page, part: "list" | "register" | "staff"): Promise<void> {
+/** Shows a part of the patient list column (chapter 8.6.5, "Tabs"): "list" or "staff"; closes the registration first. */
+export async function patientsPart(page: Page, part: "list" | "staff"): Promise<void> {
+  await closeRegister(page);
   const tab = page.locator(`#patients-parts-tab-${part}`);
   if (await tab.isVisible()) await tab.click();
 }
 
+/** Opens the registration dialog (ADR-0123), unless it is open: "+ Patient" at the list's head, else above the record. */
+export async function openRegister(page: Page): Promise<void> {
+  if (await page.locator("#register-dialog").isVisible()) return;
+  const head = page.locator("#register-open");
+  await ((await head.isVisible()) ? head : page.locator("#register-open-record")).click();
+  await expect(page.locator("#tag"), "the number first").toBeFocused();
+}
+
+/** Closes the registration dialog, if open. */
+export async function closeRegister(page: Page): Promise<void> {
+  const dialog = page.locator("#register-dialog");
+  if (!(await dialog.isVisible())) return;
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+}
+
+/** Registers a patient in the dialog and stays on the list; `category` is the index of the triage category, or none; at a UHS with places, on `place` (a label) or on none. A registration refused keeps the dialog open. */
 export async function register(page: Page, tag: string, category?: number, aidStation?: string, place?: string): Promise<void> {
-  await patientsPart(page, "register");
+  await openRegister(page);
+  // The choices of holder and place stand behind "ändern" (ADR-0123).
+  const change = page.locator("#register-change");
+  if (await change.isVisible()) await change.click();
   if (aidStation) await page.locator("#aid_station").selectOption({ label: aidStation });
   await page.locator("#tag").fill(tag);
   if (category !== undefined) await page.locator("input[name=category]").nth(category).check();
   const places = page.locator("#register-place");
   if (await places.isVisible()) await places.selectOption({ label: place ?? "Kein Platz" });
-  await page.getByRole("button", { name: "Registrieren" }).click();
+  await page.getByRole("button", { name: "Registrieren, nächster Patient" }).click();
+  const done = page.locator("#register-done", { hasText: `Patient ${tag} registriert` });
+  if (await done.waitFor({ timeout: 3000 }).then(() => true, () => false)) await closeRegister(page);
 }
 
 export async function openRecord(page: Page, tag: string, tab = "Dokumentation"): Promise<void> {

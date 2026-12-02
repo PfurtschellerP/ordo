@@ -2146,7 +2146,7 @@ Needs: impl, utest, itest
 Tags: should, m69
 
 #### Page tabs
-`dsn~page-tabs~6`
+`dsn~page-tabs~7`
 
 One component, `shell::ui::Parts`, shows a page's parts in tabs (WAI-ARIA tabs,
 `shell::ui::TabList`: arrow keys, Home and End; the vim keys `gt` and `gT` switch the first
@@ -2179,7 +2179,8 @@ parts (the record's sections).
 | *Vorbereitung – Struktur* | columns from 84rem | Führungsstruktur (start) · Lagekarte (end) · Kartengrundlage (below) |
 | *Führung – Lage* | beside from 84rem | Karte (end) · Einsatzmittel · Behandlungsplätze (Med package, place 30) |
 | *Führung – Transporte* | columns from 60rem | Transporte (start) · Freie Transportmittel · Kliniken (end) |
-| *Sanität – Patienten*, *Besatzung – Meine Patienten* (list column, own tabs) | always | Patienten · Registrieren · Personal anfordern (UHS only) |
+| *Sanität – Patienten* (list column, own tabs) | always | Patienten · Personal anfordern; registering is a dialog (ADR-0123) |
+| *Besatzung – Meine Patienten* | one part, no tabs | Patienten |
 | Patient record | always | its own tabs ([Record overview](#record-overview)) |
 
 Covers:

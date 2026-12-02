@@ -18,7 +18,16 @@ retag-submit = Nummer ändern
 retag-in-use = Die Karte { $tag } ist schon registriert. Bitte eine unbenutzte Karte nehmen.
 register-category = Sichtungskategorie
 register-aid-station = Patient bei
-register-submit = Registrieren
+register-submit-open = Registrieren und Akte öffnen
+# Registers and keeps the dialog open, empty, for the next patient (ADR-0123).
+register-submit-next = Registrieren, nächster Patient
+# "+ Patient": the word of the button that opens the registration (ADR-0123).
+register-new-word = Patient
+# Where the patient goes, as one line (ADR-0123).
+register-at = Bei { $holder }
+register-at-place = Bei { $holder } · { $place }
+register-change = ändern
+register-change-label = Wo der Patient hinkommt ändern
 board-empty = Noch keine Patienten registriert.
 col-retriage = Nachsichtung
 not-sent = noch nicht gesendet
@@ -94,6 +103,8 @@ place-none-title = Ohne Platz
 register-place-hint = Vorschlag: der erste freie Platz der gewählten Sichtungskategorie.
 # "Platz 2 belegen": the button of a free place.
 place-fill = { $label } belegen
+# The first choice of a free place's "Belegen": registering a new patient there (ADR-0123).
+place-new-patient = Neuer Patient
 
 ## Capacity per triage category (UHS-13)
 aid-station-capacities-legend = Kapazität nach Sichtungskategorie (optional)

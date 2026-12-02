@@ -18,7 +18,13 @@ retag-submit = Changer le numéro
 retag-in-use = La fiche { $tag } est déjà enregistrée. Veuillez prendre une fiche inutilisée.
 register-category = Catégorie de tri
 register-aid-station = Patient à
-register-submit = Enregistrer
+register-submit-open = Enregistrer et ouvrir le dossier
+register-submit-next = Enregistrer, patient suivant
+register-new-word = Patient
+register-at = À { $holder }
+register-at-place = À { $holder } · { $place }
+register-change = modifier
+register-change-label = Modifier où va le patient
 board-empty = Aucun patient enregistré pour l'instant.
 col-retriage = Retri
 not-sent = pas encore envoyé
@@ -94,6 +100,7 @@ place-none-title = Sans place
 register-place-hint = Suggestion : la première place libre de la catégorie de tri choisie.
 # "Fill place 2": the button of a free place.
 place-fill = Occuper { $label }
+place-new-patient = Nouveau patient
 
 ## Capacity per triage category (UHS-13)
 aid-station-capacities-legend = Capacité par catégorie de tri (facultatif)

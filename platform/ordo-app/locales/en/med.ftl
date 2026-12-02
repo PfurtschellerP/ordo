@@ -18,7 +18,13 @@ retag-submit = Change number
 retag-in-use = The tag { $tag } is already registered. Please take an unused tag.
 register-category = Triage category
 register-aid-station = Patient at
-register-submit = Register
+register-submit-open = Register and open record
+register-submit-next = Register, next patient
+register-new-word = Patient
+register-at = At { $holder }
+register-at-place = At { $holder } · { $place }
+register-change = change
+register-change-label = Change where the patient goes
 board-empty = No patients registered yet.
 col-retriage = Re-triage
 not-sent = not sent yet
@@ -94,6 +100,7 @@ place-none-title = Without a place
 register-place-hint = Suggestion: the first free place of the chosen triage category.
 # "Fill place 2": the button of a free place.
 place-fill = Fill { $label }
+place-new-patient = New patient
 
 ## Capacity per triage category (UHS-13)
 aid-station-capacities-legend = Capacity by triage category (optional)

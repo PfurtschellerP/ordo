@@ -637,7 +637,6 @@ no = no
 
 ## The patients page's tabs, declared for the UHS and the crew (ADR-0103).
 patients-tab = Pacientes
-register-tab = Registrar
 
 ## A person's row on the Personal page (ADR-0102).
 person-more-label = Más acciones: { $name }

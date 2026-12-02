@@ -44,7 +44,7 @@ pub struct View {
     pub own_tabs: bool,
 }
 
-// [impl->dsn~page-tabs~6]
+// [impl->dsn~page-tabs~7]
 /// A tab of a page: its key, its label, and the first place of the sections it holds.
 pub struct PageTab {
     /// Stable key, e.g. `helpers`.
