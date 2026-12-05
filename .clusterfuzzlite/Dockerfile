@@ -1,6 +1,6 @@
 # Build environment of the fuzz targets (ADR-0059): OSS-Fuzz's Rust builder with nightly
 # Rust and cargo-fuzz. Pinned by digest; Dependabot keeps it current.
-FROM gcr.io/oss-fuzz-base/base-builder-rust:v1@sha256:53035c6f510f5f949828ab2cb70f551c3c37e43d94c26579228c9f1fa5fc6a1e
+FROM gcr.io/oss-fuzz-base/base-builder-rust:v1@sha256:47c4d217c0dc7d81f4bf36a8a8ee2ed2127ddfd435b5affe2056d7de9c218dca
 RUN apt-get update -qq && apt-get install -y -qq zip >/dev/null && rm -rf /var/lib/apt/lists/*
 # The image's own nightly (Rust 1.91) is older than the workspace's rust-version; this one
 # is pinned by date. Raise it when the workspace's rust-version passes it.
