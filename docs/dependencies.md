@@ -108,7 +108,7 @@ replace it.
 | cedar-policy | Authorisation policies (ADR-0035) | 2026-11 | AWS, cedar-policy | – (the policy language is Cedar) |
 | openidconnect | Login with OpenID Connect | 2026-10 | personal (ramosbugs) | `openid` crate; the protocol is standard |
 | reqwest | HTTP client (login, map regions, address search, S3) | 2026-09 | personal (seanmonstar) | hyper directly |
-| rustls | TLS, with ring | 2026-11 | rustls | – |
+| rustls | TLS, with ring; only the server's outgoing connections (login provider, S3). rustls 0.23.48 deprecates ring for lacking post-quantum key exchange; aws-lc-rs has it but needs a C toolchain in the image: revisit | 2026-12 | rustls | aws-lc-rs |
 | object_store | Attachments: local directory or S3 | 2026-09 | Apache Arrow | `rust-s3` |
 | pmtiles | Cutting map regions (ADR-0057) | 2026-11 | Stadia Maps | own reader of the documented format |
 | tonic, tonic-prost, prost | Dex's gRPC API for local accounts (ADR-0060) | 2026-10/11 | grpc, tokio-rs | – |

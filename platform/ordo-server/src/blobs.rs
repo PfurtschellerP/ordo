@@ -67,7 +67,7 @@ impl Blobs {
     /// A store in an S3-compatible bucket, e.g. Garage. Checks once that the bucket answers.
     pub async fn s3(config: &S3Config, max_bytes: u64) -> Result<Self, std::io::Error> {
         // TLS for the S3 client uses ring, like the rest of the server (no aws-lc).
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        crate::install_tls_provider();
         let store = AmazonS3Builder::new()
             .with_endpoint(&config.endpoint)
             .with_allow_http(config.endpoint.starts_with("http://"))

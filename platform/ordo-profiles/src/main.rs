@@ -126,7 +126,9 @@ enum Seen {
 }
 
 fn client() -> Result<reqwest::Client, String> {
-    // TLS with ring, like the server.
+    // TLS with ring, like the server (deprecated in rustls 0.23.48 for lacking
+    // post-quantum key exchange; see docs/dependencies.md).
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     reqwest::Client::builder()
         .user_agent(concat!(

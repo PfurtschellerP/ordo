@@ -298,6 +298,15 @@ fn random_bytes<const N: usize>() -> [u8; N] {
 
 /// A builder for the server's HTTP clients, with TLS by ring like the rest of the server.
 pub(crate) fn http_client() -> reqwest::ClientBuilder {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_tls_provider();
     reqwest::Client::builder()
+}
+
+/// TLS for the server's own outgoing connections (login provider, S3) uses ring, which
+/// builds without a C toolchain (no aws-lc). rustls 0.23.48 deprecates it for lacking
+/// post-quantum key exchange; incoming TLS is the reverse proxy's. See
+/// `docs/dependencies.md` (rustls).
+#[allow(deprecated)]
+pub(crate) fn install_tls_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
 }

@@ -123,6 +123,8 @@ fn say(line: &str) {
 
 /// Pairs by the device flow and returns the person who approved it.
 async fn pair(o: &Options, device: DeviceId, key: &SigningKey) -> Result<UserId, Error> {
+    // TLS with ring, like the server (see docs/dependencies.md).
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let http = reqwest::Client::new();
     let public: String = key
