@@ -195,6 +195,12 @@ export async function closeRegister(page: Page): Promise<void> {
 
 /** Registers a patient in the dialog and stays on the list; `category` is the index of the triage category, or none; at a UHS with places, on `place` (a label) or on none. A registration refused keeps the dialog open. */
 export async function register(page: Page, tag: string, category?: number, aidStation?: string, place?: string): Promise<void> {
+  await fillRegistration(page, tag, category, aidStation, place);
+  await submitRegistration(page, tag);
+}
+
+/** Fills the registration dialog without sending it (see `register`). */
+export async function fillRegistration(page: Page, tag: string, category?: number, aidStation?: string, place?: string): Promise<void> {
   await openRegister(page);
   // The choices of holder and place stand behind "ändern" (ADR-0123).
   const change = page.locator("#register-change");
@@ -204,6 +210,10 @@ export async function register(page: Page, tag: string, category?: number, aidSt
   if (category !== undefined) await page.locator("input[name=category]").nth(category).check();
   const places = page.locator("#register-place");
   if (await places.isVisible()) await places.selectOption({ label: place ?? "Kein Platz" });
+}
+
+/** Sends the filled registration ("Registrieren, nächster Patient") and closes the dialog once it registered. */
+export async function submitRegistration(page: Page, tag: string): Promise<void> {
   await page.getByRole("button", { name: "Registrieren, nächster Patient" }).click();
   const done = page.locator("#register-done", { hasText: `Patient ${tag} registriert` });
   if (await done.waitFor({ timeout: 3000 }).then(() => true, () => false)) await closeRegister(page);

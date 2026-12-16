@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import readline from "node:readline";
 import { expect, Page, test } from "@playwright/test";
-import { addAidStationStaff, grantRole, loginPair, openIncident, openView, openWorkspace, patientsPart, register, status } from "../support/app";
+import { addAidStationStaff, grantRole, loginPair, openIncident, openView, openWorkspace, patientsPart, register, fillRegistration, submitRegistration, status } from "../support/app";
 import { arrival, budgets, connect, device, jsHeap, mb, note, serverMemory, SITE, wasmMemory, WORK } from "./common";
 
 const INCIDENT = "Großeinsatz";
@@ -118,9 +118,12 @@ test("a large incident: 500 patients and 10,000 log entries on two tablets", asy
   for (let i = 1; i <= 5; i++) {
     const tag = `GL-000${i}`;
     const [from, to] = i % 2 ? [anna, ben] : [ben, anna];
+    // From the click on "Registrieren", watching the other tablet meanwhile (ADR-0123: the
+    // dialog's own steps are not propagation).
+    await fillRegistration(from, tag, 2, "UHS 1");
     const start = Date.now();
-    await register(from, tag, 2, "UHS 1");
-    times.push(await arrival(to, tag, start, budgets.propagationMs + 10_000));
+    const [, time] = await Promise.all([submitRegistration(from, tag), arrival(to, tag, start, budgets.propagationMs + 10_000)]);
+    times.push(time);
   }
   const sorted = [...times].sort((a, b) => a - b);
   note(`- Five patients registered in it, each shown on the other tablet: ${times.join(", ")} ms (median ${sorted[2]} ms, budget ${budgets.propagationMs} ms)`);

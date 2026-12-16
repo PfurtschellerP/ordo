@@ -2,7 +2,7 @@
 // and an iPad (WebKit), each a browser in its own container on the bundle's network. Run
 // by field/run.sh, which starts everything and sets FIELD_WORK.
 import { expect, test } from "@playwright/test";
-import { addAidStationStaff, createAidStation, grantRole, loginPair, openIncident, openView, openWorkspace, register, status } from "../support/app";
+import { addAidStationStaff, createAidStation, grantRole, loginPair, openIncident, openView, openWorkspace, register, fillRegistration, submitRegistration, status } from "../support/app";
 import { arrival, budgets, connect, container, device, docker, jsHeap, mb, note, serverMemory, SITE, wasmMemory, WORK } from "./common";
 
 const INCIDENT = "Feldtest";
@@ -74,9 +74,12 @@ test("two tablets and the Compose bundle, as in the field", async () => {
   for (let i = 1; i <= 5; i++) {
     const tag = `FT-000${i}`;
     const [from, to] = i % 2 ? [anna, ben] : [ben, anna];
+    // From the click on "Registrieren", watching the other tablet meanwhile (ADR-0123: the
+    // dialog's own steps are not propagation).
+    await fillRegistration(from, tag, 2, UHS);
     const start = Date.now();
-    await register(from, tag, 2, UHS);
-    times.push(await arrival(to, tag, start, budgets.propagationMs + 5_000));
+    const [, time] = await Promise.all([submitRegistration(from, tag), arrival(to, tag, start, budgets.propagationMs + 5_000)]);
+    times.push(time);
   }
   const sorted = [...times].sort((a, b) => a - b);
   note(`- Five patients, each registered on one tablet and shown on the other: ${times.join(", ")} ms (median ${sorted[2]} ms, budget ${budgets.propagationMs} ms)`);
