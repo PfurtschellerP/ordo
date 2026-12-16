@@ -210,6 +210,7 @@ export async function fillRegistration(page: Page, tag: string, category?: numbe
   if (category !== undefined) await page.locator("input[name=category]").nth(category).check();
   const places = page.locator("#register-place");
   if (await places.isVisible()) await places.selectOption({ label: place ?? "Kein Platz" });
+  await expect(page.locator("#tag"), "the number stays while the dialog is filled").toHaveValue(tag);
 }
 
 /** Sends the filled registration ("Registrieren, nächster Patient") and closes the dialog once it registered. */

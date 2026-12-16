@@ -524,26 +524,31 @@ const LAST_HOLDER_KEY: &str = "ordo.register-holder";
 #[derive(Clone, Copy)]
 pub(crate) struct Registering {
     open: RwSignal<bool>,
-    /// The free place it was opened from, if any.
-    place: RwSignal<Option<med::Place>>,
     /// The button that opened it, for the focus once it closes.
     back: RwSignal<String>,
+    /// Empties the form, or fills in the free place it is opened from; set by the form.
+    reset: StoredValue<Option<Callback<Option<med::Place>>>>,
 }
 
 impl Registering {
     fn new() -> Self {
         Self {
             open: RwSignal::new(false),
-            place: RwSignal::new(None),
             back: RwSignal::new(REGISTER_OPEN.to_owned()),
+            reset: StoredValue::new(None),
         }
     }
 
-    /// Opens the dialog from the button `from`, for the free `place` if given.
+    /// Opens the dialog from the button `from`, for the free `place` if given. The form is
+    /// reset before the dialog shows, not after: a browser may focus the number field as
+    /// it opens (WebKit does), and what is typed then must stay.
     fn start(self, from: &str, place: Option<med::Place>) {
-        self.place.set(place);
+        if let Some(reset) = self.reset.get_value() {
+            reset.run(place);
+        }
         self.back.set(from.to_owned());
         self.open.set(true);
+        after_render(|| focus("tag"));
     }
 }
 
@@ -678,11 +683,10 @@ fn RegisterForm(
         });
     }
     // Each opening starts empty, or with the free place it was opened from: its UHS, its
-    // category and the place itself.
-    Effect::new(move |was: Option<bool>| {
-        let now = registering.open.get();
-        if now && was != Some(true) {
-            let from = registering.place.get_untracked();
+    // category and the place itself (run by `Registering::start`, before it shows).
+    registering
+        .reset
+        .set_value(Some(Callback::new(move |from: Option<med::Place>| {
             tag.set(String::new());
             error.set(None);
             last.set(None);
@@ -694,10 +698,11 @@ fn RegisterForm(
                 aid_station.set(w);
             }
             pinned.set(from.map(|p| p.id));
-            after_render(|| focus("tag"));
-        }
-        now
-    });
+        })));
+    // Opened before the form existed (a patient case): the number first, as from a button.
+    if registering.open.get_untracked() {
+        after_render(|| focus("tag"));
+    }
     // [impl->dsn~place-plan~4]
     // The free places of the chosen UHS; a category proposes the first one kept for it,
     // unless the dialog was opened from a place that is still free.
@@ -814,13 +819,14 @@ fn RegisterForm(
             }>{text::action_open_record()}</a>
         }
     };
+    // The form is built once and stays while the holders change (events arriving): built
+    // anew, it would drop what is being typed.
+    let none = Memo::new(move |_| list.with(Vec::is_empty));
     view! {
-        {move || {
-            if list.with(Vec::is_empty) {
-                return view! { <p class="notice">{text::no_aid_station()}</p> }.into_any();
-            }
+        <p class="notice" hidden=move || !none.get()>{text::no_aid_station()}</p>
+        {
             view! {
-                <form on:submit=submit class="form register-form">
+                <form on:submit=submit class="form register-form" hidden=move || none.get()>
                     {move || case.and_then(|c| c.get()).map(|c| view! {
                         <div class="notice register-case" role="status">
                             <p>{text::register_from_case(&c.place, &c.unit)}</p>
@@ -888,7 +894,7 @@ fn RegisterForm(
                             aid_station.set(event_target_value(&ev));
                         } prop:value=move || aid_station.get()>
                             <option value="" selected=move || aid_station.get().is_empty()>{text::aid_station_choose()}</option>
-                            {holder_options(list.get(), aid_station)}
+                            {move || holder_options(list.get(), aid_station)}
                         </select>
                         <PlaceSelect id="register-place" free=free_places place hint=text::register_place_hint() />
                     </div>
@@ -905,8 +911,7 @@ fn RegisterForm(
                     </div>
                 </form>
             }
-            .into_any()
-        }}
+        }
         {move || {
             last.get().map(|tag| view! {
                 <p id="register-done" class="notice" role="status">
