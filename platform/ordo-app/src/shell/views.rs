@@ -1279,6 +1279,28 @@ pub(crate) fn focus(id: &str) {
     });
 }
 
+/// Moves keyboard focus to `id` once the view has updated ([`after_render`]), unless the
+/// person went to another field meanwhile: on a busy device that moment can come late, and
+/// what is typed then must not land in the field the focus jumped to.
+pub(crate) fn focus_after_render(id: &'static str) {
+    let active = || {
+        web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.active_element())
+    };
+    let before = active();
+    after_render(move || {
+        let elsewhere = active().is_some_and(|now| {
+            Some(&now) != before.as_ref()
+                && now.id() != id
+                && matches!(now.tag_name().as_str(), "INPUT" | "SELECT" | "TEXTAREA")
+        });
+        if !elsewhere {
+            focus(id);
+        }
+    });
+}
+
 /// Opens the collapsed inputs of a record section (`{section}-open`), if closed, and
 /// moves the focus into them.
 pub(crate) fn open_inputs(section: &str) {

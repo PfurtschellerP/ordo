@@ -28,7 +28,7 @@ use crate::shell::nav::Route;
 use crate::shell::ui::{
     Action, Actions, Column, Icon, IncidentPeople, Part, Parts, RadioChips, Suggestions, TabsMode,
 };
-use crate::shell::views::{Nav, after_render, focus};
+use crate::shell::views::{Nav, after_render, focus, focus_after_render};
 
 pub(crate) const WORKSPACE: &str = "med.stations";
 /// Patient photos: longest edge and JPEG quality, tried in this order (ADR-0028).
@@ -548,7 +548,7 @@ impl Registering {
         }
         self.back.set(from.to_owned());
         self.open.set(true);
-        after_render(|| focus("tag"));
+        focus_after_render("tag");
     }
 }
 
@@ -701,7 +701,7 @@ fn RegisterForm(
         })));
     // Opened before the form existed (a patient case): the number first, as from a button.
     if registering.open.get_untracked() {
-        after_render(|| focus("tag"));
+        focus_after_render("tag");
     }
     // [impl->dsn~place-plan~4]
     // The free places of the chosen UHS; a category proposes the first one kept for it,
@@ -881,7 +881,7 @@ fn RegisterForm(
                             aria-label=text::register_change_label()
                             on:click=move |_| {
                                 changing.set(true);
-                                after_render(|| focus("aid_station"));
+                                focus_after_render("aid_station");
                             }>
                             {text::register_change()}
                         </button>
