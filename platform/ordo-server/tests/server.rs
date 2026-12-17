@@ -1063,7 +1063,7 @@ async fn the_incident_command_searches_an_address_through_the_geocoder() {
     running.stop().await.unwrap();
 }
 
-// [itest->dsn~ui-texts~3]
+// [itest->dsn~ui-texts~4]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_persons_language_follows_them_to_their_other_devices() {
     let dir = tempfile::tempdir().unwrap();

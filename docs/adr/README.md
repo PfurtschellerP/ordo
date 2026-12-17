@@ -128,5 +128,6 @@ A decision is never edited to mean something else: it is superseded by a new ADR
 | [0121](0121-a-map-base-of-several-areas.md) | A map base of several areas | accepted | 2026-12-01 |
 | [0122](0122-place-a-uhs-in-its-dialog.md) | Place a UHS in its dialog | accepted | 2026-12-01 |
 | [0123](0123-register-a-patient-from-where-you-are.md) | Register a patient from where you are | accepted | 2026-12-02 |
+| [0124](0124-record-forms-translated-in-the-profile.md) | Record forms translated in the profile | accepted | 2026-12-17 |
 
 To add a decision, copy the newest ADR, take the next number and set `status: proposed`.

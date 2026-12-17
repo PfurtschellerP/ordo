@@ -302,7 +302,7 @@ impl Core {
         }
     }
 
-    // [impl->dsn~ui-texts~3]
+    // [impl->dsn~ui-texts~4]
     /// Follows the person's profile from the server: tells a language chosen here without
     /// a connection, keeps the server's on the device; true when the page must show another
     /// language (not when entries could not be stored: then it applies at the next start).
@@ -411,7 +411,7 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
         if let ServerMessage::DocumentTicket(answer) = &message {
             crate::med::document::on_ticket(answer.clone());
         }
-        // [impl->dsn~ui-texts~3]
+        // [impl->dsn~ui-texts~4]
         // The person's language (ADR-0100): told, kept, or shown after a reload.
         let mut reload = false;
         core.update_value(|c| {
@@ -507,7 +507,7 @@ pub fn connect(core: Handle, revision: RwSignal<u64>) {
                         if let Some(incident) = c.incident.clone() {
                             c.send(&ClientMessage::MapTicket(incident));
                         }
-                        // [impl->dsn~ui-texts~3]
+                        // [impl->dsn~ui-texts~4]
                         c.send(&ClientMessage::GetProfile);
                         c.finish_plan();
                     }
@@ -2354,7 +2354,7 @@ pub fn browser_languages() -> Vec<String> {
         .unwrap_or_default()
 }
 
-// [impl->dsn~ui-texts~3]
+// [impl->dsn~ui-texts~4]
 /// Chooses the person's language (`None`: automatic, the browser's): kept on the device
 /// and told to the server, marked unsent until the server confirms it, so a choice made
 /// offline or lost in the reload is told on the next connection (ADR-0100).
@@ -2386,7 +2386,7 @@ pub fn forget_device() {
         let _ = storage.remove_item(PAIRING_KEY);
         let _ = storage.remove_item(REPLICA_KEY);
         let _ = storage.remove_item(PENDING_KEY);
-        // [impl->dsn~ui-texts~3]
+        // [impl->dsn~ui-texts~4]
         // The next person starts in the browser's language.
         let _ = storage.remove_item(crate::i18n::PREFERENCE);
         let _ = storage.remove_item(crate::i18n::UNSENT);

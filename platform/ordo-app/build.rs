@@ -1,10 +1,11 @@
 //! Embeds the profile catalogues the app needs, checked here so a broken profile fails the
 //! build: the ePCR forms, an HL7 FHIR Questionnaire (ADR-0037), handed to the app in ORDO's
-//! internal form model; the transport priority settings; the transport request catalogue;
-//! the routes for medical orders; the hospital catalogue; the triage algorithms; the status
-//! codes of units; the tactical symbols with their SVG files; the formats of registration
-//! cards; the settings of the helper register. And the app's texts from their Fluent
-//! files (ADR-0096, `build/fluent.rs`).
+//! internal form model, once per language it is translated into (ADR-0124); the transport
+//! priority settings; the transport request catalogue; the routes for medical orders; the
+//! hospital catalogue; the triage algorithms; the status codes of units; the tactical
+//! symbols with their SVG files; the formats of registration cards; the settings of the
+//! helper register. And the app's texts from their Fluent files (ADR-0096,
+//! `build/fluent.rs`).
 
 use std::path::Path;
 
@@ -50,7 +51,7 @@ fn embed<T: DeserializeOwned + Serialize>(
 
 fn main() {
     let app = Path::new(env!("CARGO_MANIFEST_DIR"));
-    fluent::texts(app, Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")));
+    let languages = fluent::texts(app, Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")));
     let profile = app.join("../../profiles/de");
     let med = profile.join("med");
 
@@ -65,6 +66,30 @@ fn main() {
         serde_json::to_string(&catalogue).expect("serialise"),
     )
     .expect("write the ePCR forms");
+    // [impl->dsn~record-form-translations~1]
+    // The forms once more for each language of the app the questionnaire translates into
+    // (ADR-0124); a language without translations uses the forms as they stand.
+    let mut translated = String::from(
+        "/// The ePCR forms per language with translations: (language, forms as JSON).\n\
+         pub const TRANSLATED_FORMS: &[(&str, &str)] = &[\n",
+    );
+    let own = serde_json::to_string(&catalogue).expect("serialise");
+    for language in &languages {
+        let forms = FormCatalogue::from_questionnaire_json_in(&text, Some(language))
+            .unwrap_or_else(|e| panic!("ePCR forms in {} ({language}): {e}", source.display()));
+        let json = serde_json::to_string(&forms).expect("serialise");
+        if json == own {
+            continue;
+        }
+        let file = out.join(format!("epcr-forms.{language}.json"));
+        std::fs::write(&file, json).expect("write the translated ePCR forms");
+        translated.push_str(&format!(
+            "    ({language:?}, include_str!({:?})),\n",
+            file.display().to_string()
+        ));
+    }
+    translated.push_str("];\n");
+    std::fs::write(out.join("epcr_forms.rs"), translated).expect("write the ePCR forms list");
 
     embed(
         &med,

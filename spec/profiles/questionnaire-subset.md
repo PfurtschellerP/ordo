@@ -14,6 +14,7 @@ built or loaded; other elements (`id`, `url`, `version`, `title`, `status`, `cop
 | Element | Rule |
 |---|---|
 | `resourceType` | `Questionnaire` |
+| `language` | The profile's own language (BCP 47, e.g. `de`): the language of every `text`, `display` and short label. Translations into other languages are extensions (see below). |
 | top-level `item` | `type: group`, one per form. `linkId` is the form ID (`a-z`, `0-9`, `_`). |
 | group `repeats` | `true`: a **series** form (timed entries, e.g. vital signs). Absent or `false`: a **snapshot** form (one current value per field, e.g. identity). |
 | question `item` | Direct child of a group. `linkId` is `<form>.<field>`, so it is unique in the questionnaire. Nested groups are not supported yet. |
@@ -35,6 +36,7 @@ built or loaded; other elements (`id`, `url`, `version`, `title`, `status`, `cop
 | `http://hl7.org/fhir/StructureDefinition/minValue`, `…/maxValue` | Input limits of a number. They catch typing errors; they are **not clinical limits**. |
 | `http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression` | Only on a `readOnly` `decimal` item: a **sum** of questions of the same group, written as `%resource.repeat(item).where(linkId='<form>.<field>').answer.value + …`. Nothing else is accepted: ORDO calculates only sums of documented values and never gives clinical decision support. ORDO evaluates the sum within one entry. |
 | `http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText` | A short label (`valueString`) where room is scarce, e.g. `HF` for *Herzfrequenz* on the record's overview. Without it the item's `text` is used. |
+| `http://hl7.org/fhir/StructureDefinition/translation` | A translation of a text, on the text itself: `_text` of a group, question or `display` item, `_display` of an option's or unit's `valueCoding`, `_valueString` of a `shortText`. Each has the extensions `lang` (`valueCode`, BCP 47) and `content` (`valueString`), e.g. `"_text": {"extension": [{"url": "http://hl7.org/fhir/StructureDefinition/translation", "extension": [{"url": "lang", "valueCode": "en"}, {"url": "content", "valueString": "Vital signs"}]}]}`. ORDO shows the translation into the language of its interface, else the text itself ([ADR-0124](../../docs/adr/0124-record-forms-translated-in-the-profile.md)). |
 | `urn:ordo:fhir:StructureDefinition:record-overview` | ORDO's marks for the record overview (`valueCode`, repeatable; [ADR-0088](../../docs/adr/0088-record-overview-from-the-profile.md)). On a group: `tile` shows its latest entry or current values on the overview; `quick` puts it in the quick actions. On a question: `header` shows its value in the record's header. Any other code is rejected. |
 
 ## Not supported yet

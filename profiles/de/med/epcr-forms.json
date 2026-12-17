@@ -2,7 +2,7 @@
   "resourceType": "Questionnaire",
   "id": "ordo-de-epcr",
   "url": "urn:ordo:profile:de:questionnaire:epcr",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "OrdoDeEpcr",
   "title": "Patientenprotokoll (DE)",
   "status": "draft",
@@ -16,6 +16,23 @@
     {
       "linkId": "identity",
       "text": "Personalien",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Personal details"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "extension": [
         {
@@ -27,6 +44,23 @@
         {
           "linkId": "identity.family_name",
           "text": "Name",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Family name"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "extension": [
             {
@@ -39,6 +73,23 @@
         {
           "linkId": "identity.given_name",
           "text": "Vorname",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Given name"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "extension": [
             {
@@ -51,12 +102,46 @@
         {
           "linkId": "identity.birth_date",
           "text": "Geburtsdatum",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Date of birth"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "date",
           "definition": "http://hl7.org/fhir/StructureDefinition/Patient#Patient.birthDate"
         },
         {
           "linkId": "identity.age_estimate",
           "text": "Alter, geschätzt",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Age, estimated"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -64,7 +149,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "a",
-                "display": "Jahre"
+                "display": "Jahre",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "years"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -81,13 +183,47 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "Alter"
+              "valueString": "Alter",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Age"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "item": [
             {
               "linkId": "identity.age_estimate.hint",
               "text": "Wenn das Geburtsdatum nicht bekannt ist",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "If the date of birth is not known"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -108,6 +244,23 @@
         {
           "linkId": "identity.sex",
           "text": "Geschlecht",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Sex"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "extension": [
             {
@@ -121,28 +274,96 @@
               "valueCoding": {
                 "system": "http://hl7.org/fhir/administrative-gender",
                 "code": "female",
-                "display": "weiblich"
+                "display": "weiblich",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "female"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "system": "http://hl7.org/fhir/administrative-gender",
                 "code": "male",
-                "display": "männlich"
+                "display": "männlich",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "male"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "system": "http://hl7.org/fhir/administrative-gender",
                 "code": "other",
-                "display": "divers"
+                "display": "divers",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "diverse"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "system": "http://hl7.org/fhir/administrative-gender",
                 "code": "unknown",
-                "display": "unbekannt"
+                "display": "unbekannt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "unknown"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -150,11 +371,45 @@
         {
           "linkId": "identity.features",
           "text": "Erkennungsmerkmale",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Distinguishing features"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text",
           "item": [
             {
               "linkId": "identity.features.hint",
               "text": "Kleidung, Statur, Haare, Brille, Tätowierungen – hilft bei unbekannten Patienten",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Clothing, build, hair, glasses, tattoos – helps with unknown patients"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -175,12 +430,46 @@
         {
           "linkId": "identity.language",
           "text": "Sprache, Verständigung",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Language, communication"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "definition": "http://hl7.org/fhir/StructureDefinition/Patient#Patient.communication.language",
           "item": [
             {
               "linkId": "identity.language.hint",
               "text": "z. B. Deutsch, Englisch, Gebärdensprache, Dolmetscher nötig",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "E.g. German, English, sign language, interpreter needed"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -201,24 +490,92 @@
         {
           "linkId": "identity.address",
           "text": "Anschrift",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Address"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text",
           "definition": "http://hl7.org/fhir/StructureDefinition/Patient#Patient.address"
         },
         {
           "linkId": "identity.phone",
           "text": "Telefon",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Phone"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "definition": "http://hl7.org/fhir/StructureDefinition/Patient#Patient.telecom"
         },
         {
           "linkId": "identity.contact",
           "text": "Angehörige, Kontaktperson",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Relatives, contact person"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text",
           "definition": "http://hl7.org/fhir/StructureDefinition/Patient#Patient.contact"
         },
         {
           "linkId": "identity.belongings",
           "text": "Wertsachen, Habseligkeiten",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Valuables, belongings"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text"
         }
       ]
@@ -226,68 +583,272 @@
     {
       "linkId": "encounter",
       "text": "Einsatz und Auffinden",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Incident and where found"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "item": [
         {
           "linkId": "encounter.found_location",
           "text": "Auffindeort",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Place found"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "encounter.found_time",
           "text": "Auffindezeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time found"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "encounter.arrival_time",
           "text": "Ankunft in der UHS",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Arrival at the aid station"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "encounter.brought_by",
           "text": "Gebracht durch",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Brought by"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "self",
-                "display": "selbst gekommen"
+                "display": "selbst gekommen",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "came by themselves"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "companion",
-                "display": "Begleitperson"
+                "display": "Begleitperson",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "companion"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "medic_team",
-                "display": "Sanitätstrupp"
+                "display": "Sanitätstrupp",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "first aid team"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "ems",
-                "display": "Rettungsdienst"
+                "display": "Rettungsdienst",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "ambulance service"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "police",
-                "display": "Polizei"
+                "display": "Polizei",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "police"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "security",
-                "display": "Ordnungsdienst"
+                "display": "Ordnungsdienst",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "stewards"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "other",
-                "display": "sonstige"
+                "display": "sonstige",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "other"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -295,49 +856,185 @@
         {
           "linkId": "encounter.emergency_type",
           "text": "Art des Notfalls",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Type of emergency"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "repeats": true,
           "answerOption": [
             {
               "valueCoding": {
                 "code": "injury",
-                "display": "Verletzung"
+                "display": "Verletzung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "injury"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "illness",
-                "display": "Erkrankung"
+                "display": "Erkrankung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "illness"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "intoxication",
-                "display": "Vergiftung, Alkohol, Drogen"
+                "display": "Vergiftung, Alkohol, Drogen",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "intoxication, alcohol, drugs"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "heat",
-                "display": "Hitze, Sonne"
+                "display": "Hitze, Sonne",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "heat, sun"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "cold",
-                "display": "Kälte"
+                "display": "Kälte",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "cold"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "psychological",
-                "display": "psychische Ausnahmesituation"
+                "display": "psychische Ausnahmesituation",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "psychological crisis"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "other",
-                "display": "sonstiges"
+                "display": "sonstiges",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "other"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -345,6 +1042,23 @@
         {
           "linkId": "encounter.mechanism",
           "text": "Ereignis, Unfallhergang",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Event, mechanism of injury"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text"
         }
       ]
@@ -352,21 +1066,89 @@
     {
       "linkId": "history",
       "text": "Anamnese",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "History"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "item": [
         {
           "linkId": "history.complaint",
           "text": "Beschwerden",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Symptoms"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text"
         },
         {
           "linkId": "history.onset",
           "text": "Beginn der Beschwerden",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Onset of symptoms"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "item": [
             {
               "linkId": "history.onset.hint",
               "text": "Uhrzeit oder „seit …“",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Time or “since …”"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -387,6 +1169,23 @@
         {
           "linkId": "history.allergies",
           "text": "Allergien",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Allergies"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "extension": [
             {
@@ -395,7 +1194,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "Allergien"
+              "valueString": "Allergien",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Allergies"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "definition": "http://hl7.org/fhir/StructureDefinition/AllergyIntolerance#AllergyIntolerance",
@@ -403,6 +1219,23 @@
             {
               "linkId": "history.allergies.hint",
               "text": "„keine bekannt“ ausdrücklich eintragen",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Enter “none known” explicitly"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -423,46 +1256,182 @@
         {
           "linkId": "history.medication",
           "text": "Dauermedikation",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Regular medication"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text",
           "definition": "http://hl7.org/fhir/StructureDefinition/MedicationStatement#MedicationStatement"
         },
         {
           "linkId": "history.conditions",
           "text": "Vorerkrankungen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pre-existing conditions"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text",
           "definition": "http://hl7.org/fhir/StructureDefinition/Condition#Condition"
         },
         {
           "linkId": "history.last_intake",
           "text": "Letzte Nahrungs- und Flüssigkeitsaufnahme",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Last food and fluid intake"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "history.substances",
           "text": "Alkohol, Drogen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Alcohol, drugs"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "history.pregnancy",
           "text": "Schwangerschaft",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pregnancy"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "no",
-                "display": "nein"
+                "display": "nein",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "no"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "yes",
-                "display": "ja"
+                "display": "ja",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "yes"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "unknown",
-                "display": "unbekannt"
+                "display": "unbekannt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "unknown"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -472,6 +1441,23 @@
     {
       "linkId": "vitals",
       "text": "Vitalwerte",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Vital signs"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "repeats": true,
       "extension": [
@@ -488,11 +1474,45 @@
         {
           "linkId": "vitals.time",
           "text": "Uhrzeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "vitals.heart_rate",
           "text": "Herzfrequenz",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Heart rate"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -500,7 +1520,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "/min",
-                "display": "/min"
+                "display": "/min",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "/min"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -513,7 +1550,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "HF"
+              "valueString": "HF",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "HR"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -526,6 +1580,23 @@
         {
           "linkId": "vitals.bp_systolic",
           "text": "Blutdruck systolisch",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Blood pressure, systolic"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -533,7 +1604,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "mm[Hg]",
-                "display": "mmHg"
+                "display": "mmHg",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "mmHg"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -546,7 +1634,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "RR sys."
+              "valueString": "RR sys.",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "BP sys."
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -559,6 +1664,23 @@
         {
           "linkId": "vitals.bp_diastolic",
           "text": "Blutdruck diastolisch",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Blood pressure, diastolic"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -566,7 +1688,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "mm[Hg]",
-                "display": "mmHg"
+                "display": "mmHg",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "mmHg"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -579,7 +1718,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "RR dia."
+              "valueString": "RR dia.",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "BP dia."
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -592,6 +1748,23 @@
         {
           "linkId": "vitals.resp_rate",
           "text": "Atemfrequenz",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Respiratory rate"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -599,7 +1772,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "/min",
-                "display": "/min"
+                "display": "/min",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "/min"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -612,7 +1802,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "AF"
+              "valueString": "AF",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "RR"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -625,6 +1832,23 @@
         {
           "linkId": "vitals.spo2",
           "text": "SpO₂",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "SpO₂"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -632,7 +1856,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "%",
-                "display": "%"
+                "display": "%",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "%"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -645,7 +1886,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "SpO₂"
+              "valueString": "SpO₂",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "SpO₂"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -658,6 +1916,23 @@
         {
           "linkId": "vitals.temperature",
           "text": "Temperatur",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Temperature"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -665,7 +1940,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "Cel",
-                "display": "°C"
+                "display": "°C",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "°C"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -678,7 +1970,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "Temp."
+              "valueString": "Temp.",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Temp."
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -691,6 +2000,23 @@
         {
           "linkId": "vitals.glucose",
           "text": "Blutzucker",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Blood glucose"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -698,7 +2024,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "mg/dL",
-                "display": "mg/dl"
+                "display": "mg/dl",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "mg/dl"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -711,7 +2054,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "BZ"
+              "valueString": "BZ",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "BG"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -724,6 +2084,23 @@
         {
           "linkId": "vitals.etco2",
           "text": "etCO₂",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "etCO₂"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -731,7 +2108,24 @@
               "valueCoding": {
                 "system": "http://unitsofmeasure.org",
                 "code": "mm[Hg]",
-                "display": "mmHg"
+                "display": "mmHg",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "mmHg"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -744,7 +2138,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "etCO₂"
+              "valueString": "etCO₂",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "etCO₂"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -757,6 +2168,23 @@
         {
           "linkId": "vitals.gcs_eye",
           "text": "GCS Augen öffnen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "GCS eye opening"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -769,7 +2197,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "GCS A"
+              "valueString": "GCS A",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "GCS E"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -782,6 +2227,23 @@
             {
               "linkId": "vitals.gcs_eye.hint",
               "text": "1–4",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "1–4"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -802,6 +2264,23 @@
         {
           "linkId": "vitals.gcs_verbal",
           "text": "GCS verbale Reaktion",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "GCS verbal response"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -814,7 +2293,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "GCS V"
+              "valueString": "GCS V",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "GCS V"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -827,6 +2323,23 @@
             {
               "linkId": "vitals.gcs_verbal.hint",
               "text": "1–5",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "1–5"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -847,6 +2360,23 @@
         {
           "linkId": "vitals.gcs_motor",
           "text": "GCS motorische Reaktion",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "GCS motor response"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -859,7 +2389,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "GCS M"
+              "valueString": "GCS M",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "GCS M"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -872,6 +2419,23 @@
             {
               "linkId": "vitals.gcs_motor.hint",
               "text": "1–6",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "1–6"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -892,6 +2456,23 @@
         {
           "linkId": "vitals.pain",
           "text": "Schmerz (NRS)",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pain (NRS)"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -904,7 +2485,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "NRS"
+              "valueString": "NRS",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "NRS"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -917,6 +2515,23 @@
             {
               "linkId": "vitals.pain.hint",
               "text": "0–10",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "0–10"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -937,6 +2552,23 @@
         {
           "linkId": "vitals.gcs",
           "text": "GCS gesamt",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "GCS total"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "readOnly": true,
           "extension": [
@@ -949,7 +2581,24 @@
             },
             {
               "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
-              "valueString": "GCS"
+              "valueString": "GCS",
+              "_valueString": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "GCS"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ],
           "code": [
@@ -964,6 +2613,23 @@
     {
       "linkId": "findings",
       "text": "Befund",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Findings"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "repeats": true,
       "extension": [
@@ -976,35 +2642,137 @@
         {
           "linkId": "findings.time",
           "text": "Uhrzeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "findings.consciousness",
           "text": "Bewusstsein",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Consciousness"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "alert",
-                "display": "wach"
+                "display": "wach",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "alert"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "voice",
-                "display": "reagiert auf Ansprache"
+                "display": "reagiert auf Ansprache",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "responds to voice"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "pain",
-                "display": "reagiert auf Schmerzreiz"
+                "display": "reagiert auf Schmerzreiz",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "responds to pain"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "unresponsive",
-                "display": "reagiert nicht"
+                "display": "reagiert nicht",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "unresponsive"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1012,31 +2780,116 @@
         {
           "linkId": "findings.orientation",
           "text": "Orientiert",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Oriented"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "repeats": true,
           "answerOption": [
             {
               "valueCoding": {
                 "code": "person",
-                "display": "zur Person"
+                "display": "zur Person",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "to person"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "place",
-                "display": "zum Ort"
+                "display": "zum Ort",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "to place"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "time",
-                "display": "zur Zeit"
+                "display": "zur Zeit",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "to time"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "situation",
-                "display": "zur Situation"
+                "display": "zur Situation",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "to situation"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1044,31 +2897,116 @@
         {
           "linkId": "findings.breathing",
           "text": "Atmung",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Breathing"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "open-choice",
           "repeats": true,
           "answerOption": [
             {
               "valueCoding": {
                 "code": "normal",
-                "display": "unauffällig"
+                "display": "unauffällig",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "dyspnoea",
-                "display": "Atemnot"
+                "display": "Atemnot",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "shortness of breath"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "noises",
-                "display": "Atemgeräusche"
+                "display": "Atemgeräusche",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "abnormal breath sounds"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "apnoea",
-                "display": "keine Atmung"
+                "display": "keine Atmung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "not breathing"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1076,37 +3014,139 @@
         {
           "linkId": "findings.skin",
           "text": "Haut",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Skin"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "open-choice",
           "repeats": true,
           "answerOption": [
             {
               "valueCoding": {
                 "code": "normal",
-                "display": "unauffällig"
+                "display": "unauffällig",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "pale",
-                "display": "blass"
+                "display": "blass",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "pale"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "cyanotic",
-                "display": "bläulich"
+                "display": "bläulich",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "bluish"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "sweaty",
-                "display": "kaltschweißig"
+                "display": "kaltschweißig",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "cold and clammy"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "flushed",
-                "display": "heiß, gerötet"
+                "display": "heiß, gerötet",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "hot, flushed"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1114,18 +3154,69 @@
         {
           "linkId": "findings.pupils_equal",
           "text": "Pupillen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pupils"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "isocoric",
-                "display": "isokor (seitengleich)"
+                "display": "isokor (seitengleich)",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "equal (isocoric)"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "anisocoric",
-                "display": "anisokor (seitenungleich)"
+                "display": "anisokor (seitenungleich)",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "unequal (anisocoric)"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1133,30 +3224,115 @@
         {
           "linkId": "findings.pupil_size_right",
           "text": "Pupillenweite rechts",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pupil size, right"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "narrow",
-                "display": "eng"
+                "display": "eng",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "constricted"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "medium",
-                "display": "mittel"
+                "display": "mittel",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "medium"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "wide",
-                "display": "weit"
+                "display": "weit",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "dilated"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "irregular",
-                "display": "entrundet"
+                "display": "entrundet",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "irregular"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1164,30 +3340,115 @@
         {
           "linkId": "findings.pupil_size_left",
           "text": "Pupillenweite links",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pupil size, left"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "narrow",
-                "display": "eng"
+                "display": "eng",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "constricted"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "medium",
-                "display": "mittel"
+                "display": "mittel",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "medium"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "wide",
-                "display": "weit"
+                "display": "weit",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "dilated"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "irregular",
-                "display": "entrundet"
+                "display": "entrundet",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "irregular"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1195,24 +3456,92 @@
         {
           "linkId": "findings.pupil_light_right",
           "text": "Lichtreaktion rechts",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Light reaction, right"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "prompt",
-                "display": "prompt"
+                "display": "prompt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "brisk"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "sluggish",
-                "display": "träge"
+                "display": "träge",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "sluggish"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "none",
-                "display": "keine"
+                "display": "keine",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "none"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1220,24 +3549,92 @@
         {
           "linkId": "findings.pupil_light_left",
           "text": "Lichtreaktion links",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Light reaction, left"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "prompt",
-                "display": "prompt"
+                "display": "prompt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "brisk"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "sluggish",
-                "display": "träge"
+                "display": "träge",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "sluggish"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "none",
-                "display": "keine"
+                "display": "keine",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "none"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1245,18 +3642,69 @@
         {
           "linkId": "findings.pupil_consensual",
           "text": "Konsensuelle Lichtreaktion",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Consensual light reaction"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "present",
-                "display": "vorhanden"
+                "display": "vorhanden",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "present"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "absent",
-                "display": "fehlt"
+                "display": "fehlt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "absent"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1264,11 +3712,45 @@
         {
           "linkId": "findings.pupils",
           "text": "Pupillen, Bemerkung",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pupils, remark"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "item": [
             {
               "linkId": "findings.pupils.hint",
               "text": "Was die Auswahl oben nicht erfasst",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "What the choices above do not cover"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -1289,11 +3771,45 @@
         {
           "linkId": "findings.injuries",
           "text": "Verletzungen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Injuries"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text",
           "item": [
             {
               "linkId": "findings.injuries.hint",
               "text": "Körperregion und Art",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Body region and kind"
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -1314,11 +3830,45 @@
         {
           "linkId": "findings.pain_location",
           "text": "Schmerzen, Ort",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Pain, location"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "findings.notes",
           "text": "Weitere Befunde",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Further findings"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text"
         }
       ]
@@ -1326,6 +3876,23 @@
     {
       "linkId": "diagnosis",
       "text": "Diagnose",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Diagnosis"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "repeats": true,
       "extension": [
@@ -1338,30 +3905,115 @@
         {
           "linkId": "diagnosis.time",
           "text": "Uhrzeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "diagnosis.certainty",
           "text": "Art der Diagnose",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Kind of diagnosis"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "definition": "http://hl7.org/fhir/StructureDefinition/Condition#Condition.verificationStatus",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "working",
-                "display": "Arbeitsdiagnose"
+                "display": "Arbeitsdiagnose",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "working diagnosis"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "suspected",
-                "display": "Verdachtsdiagnose"
+                "display": "Verdachtsdiagnose",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "suspected diagnosis"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "confirmed",
-                "display": "gesichert"
+                "display": "gesichert",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "confirmed"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1369,12 +4021,46 @@
         {
           "linkId": "diagnosis.text",
           "text": "Diagnose",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Diagnosis"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "definition": "http://hl7.org/fhir/StructureDefinition/Condition#Condition.code.text",
           "item": [
             {
               "linkId": "diagnosis.text.hint",
               "text": "Bleibt im Patientenprotokoll; die Transportanforderung enthält sie nicht.",
+              "_text": {
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                    "extension": [
+                      {
+                        "url": "lang",
+                        "valueCode": "en"
+                      },
+                      {
+                        "url": "content",
+                        "valueString": "Stays in the patient record; the transport request does not contain it."
+                      }
+                    ]
+                  }
+                ]
+              },
               "type": "display",
               "extension": [
                 {
@@ -1397,6 +4083,23 @@
     {
       "linkId": "measures",
       "text": "Maßnahmen",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Interventions"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "repeats": true,
       "extension": [
@@ -1413,108 +4116,414 @@
         {
           "linkId": "measures.time",
           "text": "Uhrzeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "measures.measures",
           "text": "Maßnahmen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Interventions"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "repeats": true,
           "answerOption": [
             {
               "valueCoding": {
                 "code": "positioning",
-                "display": "Lagerung"
+                "display": "Lagerung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "positioning"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "wound_care",
-                "display": "Wundversorgung"
+                "display": "Wundversorgung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "wound care"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "bleeding_control",
-                "display": "Blutstillung"
+                "display": "Blutstillung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "bleeding control"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "tourniquet",
-                "display": "Tourniquet"
+                "display": "Tourniquet",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "tourniquet"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "immobilisation",
-                "display": "Ruhigstellung"
+                "display": "Ruhigstellung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "immobilisation"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "cooling",
-                "display": "Kühlung"
+                "display": "Kühlung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "cooling"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "warming",
-                "display": "Wärmeerhalt"
+                "display": "Wärmeerhalt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "keeping warm"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "oxygen",
-                "display": "Sauerstoffgabe"
+                "display": "Sauerstoffgabe",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "oxygen"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "iv_access",
-                "display": "Venenzugang"
+                "display": "Venenzugang",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "IV access"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "infusion",
-                "display": "Infusion"
+                "display": "Infusion",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "infusion"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "airway",
-                "display": "Atemwegssicherung"
+                "display": "Atemwegssicherung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "airway management"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "ventilation",
-                "display": "Beatmung"
+                "display": "Beatmung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "ventilation"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "cpr",
-                "display": "Reanimation"
+                "display": "Reanimation",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "CPR"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "defibrillation",
-                "display": "Defibrillation"
+                "display": "Defibrillation",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "defibrillation"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "ecg",
-                "display": "EKG"
+                "display": "EKG",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "ECG"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "psychosocial",
-                "display": "Betreuung"
+                "display": "Betreuung",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "psychosocial support"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1522,11 +4531,45 @@
         {
           "linkId": "measures.details",
           "text": "Details",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Details"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text"
         },
         {
           "linkId": "measures.performed_by",
           "text": "Durchgeführt von",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Performed by"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "reference",
           "extension": [
             {
@@ -1540,6 +4583,23 @@
     {
       "linkId": "medication",
       "text": "Medikamente",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Medication"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "repeats": true,
       "extension": [
@@ -1556,17 +4616,68 @@
         {
           "linkId": "medication.time",
           "text": "Uhrzeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "medication.drug",
           "text": "Wirkstoff oder Präparat",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Drug or product"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string",
           "definition": "http://hl7.org/fhir/StructureDefinition/MedicationAdministration#MedicationAdministration.medication"
         },
         {
           "linkId": "medication.dose",
           "text": "Dosis",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Dose"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "decimal",
           "extension": [
             {
@@ -1579,48 +4690,184 @@
         {
           "linkId": "medication.dose_unit",
           "text": "Einheit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Unit"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "mg",
-                "display": "mg"
+                "display": "mg",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "mg"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "ug",
-                "display": "µg"
+                "display": "µg",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "µg"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "g",
-                "display": "g"
+                "display": "g",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "g"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "ml",
-                "display": "ml"
+                "display": "ml",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "ml"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "iu",
-                "display": "I.E."
+                "display": "I.E.",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "IU"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "l_min",
-                "display": "l/min"
+                "display": "l/min",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "l/min"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "puff",
-                "display": "Hub"
+                "display": "Hub",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "puff"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1628,73 +4875,277 @@
         {
           "linkId": "medication.route",
           "text": "Applikation",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Route"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "definition": "http://hl7.org/fhir/StructureDefinition/MedicationAdministration#MedicationAdministration.dosage.route",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "iv",
-                "display": "i.v."
+                "display": "i.v.",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "IV"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "io",
-                "display": "i.o."
+                "display": "i.o.",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "IO"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "im",
-                "display": "i.m."
+                "display": "i.m.",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "IM"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "sc",
-                "display": "s.c."
+                "display": "s.c.",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "SC"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "po",
-                "display": "p.o."
+                "display": "p.o.",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "oral"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "inhal",
-                "display": "inhalativ"
+                "display": "inhalativ",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "inhaled"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "nasal",
-                "display": "nasal"
+                "display": "nasal",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "nasal"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "buccal",
-                "display": "bukkal"
+                "display": "bukkal",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "buccal"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "rectal",
-                "display": "rektal"
+                "display": "rektal",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "rectal"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "sl",
-                "display": "sublingual"
+                "display": "sublingual",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "sublingual"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "topical",
-                "display": "topisch"
+                "display": "topisch",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "topical"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1702,6 +5153,23 @@
         {
           "linkId": "medication.ordered_by",
           "text": "Angeordnet durch",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Ordered by"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "reference",
           "extension": [
             {
@@ -1713,6 +5181,23 @@
         {
           "linkId": "medication.given_by",
           "text": "Verabreicht durch",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Given by"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "reference",
           "extension": [
             {
@@ -1726,59 +5211,229 @@
     {
       "linkId": "disposition",
       "text": "Verbleib und Übergabe",
+      "_text": {
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/translation",
+            "extension": [
+              {
+                "url": "lang",
+                "valueCode": "en"
+              },
+              {
+                "url": "content",
+                "valueString": "Disposition and handover"
+              }
+            ]
+          }
+        ]
+      },
       "type": "group",
       "item": [
         {
           "linkId": "disposition.outcome",
           "text": "Verbleib",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Disposition"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "released",
-                "display": "vor Ort entlassen"
+                "display": "vor Ort entlassen",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "discharged on scene"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "transported",
-                "display": "Transport in Klinik"
+                "display": "Transport in Klinik",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "taken to hospital"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "handed_over",
-                "display": "Übergabe an Rettungsdienst"
+                "display": "Übergabe an Rettungsdienst",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "handed over to the ambulance service"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "refused_treatment",
-                "display": "Behandlung abgelehnt"
+                "display": "Behandlung abgelehnt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "refused treatment"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "refused_transport",
-                "display": "Transport abgelehnt"
+                "display": "Transport abgelehnt",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "refused transport"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "left",
-                "display": "ohne Abmeldung gegangen"
+                "display": "ohne Abmeldung gegangen",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "left without notice"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "deceased",
-                "display": "verstorben"
+                "display": "verstorben",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "deceased"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
               "valueCoding": {
                 "code": "other",
-                "display": "sonstiges"
+                "display": "sonstiges",
+                "_display": {
+                  "extension": [
+                    {
+                      "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                      "extension": [
+                        {
+                          "url": "lang",
+                          "valueCode": "en"
+                        },
+                        {
+                          "url": "content",
+                          "valueString": "other"
+                        }
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
@@ -1786,26 +5441,111 @@
         {
           "linkId": "disposition.time",
           "text": "Uhrzeit",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Time"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "time"
         },
         {
           "linkId": "disposition.destination",
           "text": "Transportziel",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Destination"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "disposition.transport_unit",
           "text": "Transportmittel (Funkrufname)",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Transport unit (call sign)"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "disposition.handed_to",
           "text": "Übergeben an",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Handed over to"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "string"
         },
         {
           "linkId": "disposition.notes",
           "text": "Bemerkungen",
+          "_text": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/translation",
+                "extension": [
+                  {
+                    "url": "lang",
+                    "valueCode": "en"
+                  },
+                  {
+                    "url": "content",
+                    "valueString": "Remarks"
+                  }
+                ]
+              }
+            ]
+          },
           "type": "text"
         }
       ]

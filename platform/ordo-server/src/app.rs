@@ -1232,7 +1232,7 @@ impl App {
         Ok(())
     }
 
-    // [impl->dsn~ui-texts~3]
+    // [impl->dsn~ui-texts~4]
     /// The user's own profile (ADR-0100): asked for, or their language set. A set language
     /// goes to all their connections, so their other devices follow; nobody else is told.
     async fn profile(&self, session: SessionId, message: ClientMessage) -> Result<(), StoreError> {

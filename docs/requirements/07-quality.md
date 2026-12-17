@@ -731,6 +731,15 @@ Tags: must, quality
 
 Needs: dsn
 
+#### I18N-9 — Record forms in the person's language
+`req~i18n-9~1`
+
+Where the profile translates a text of the patient record's forms into the language ORDO shows, ORDO shall show the translation; otherwise it shall show the profile's own text.
+
+Tags: should, quality, m89
+
+Needs: dsn
+
 ### 5.7 Modularity
 
 #### MOD-1 — Layered structure

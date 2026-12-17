@@ -38,10 +38,21 @@ const PHOTO_STEPS: [(f64, f64); 4] = [(1600.0, 0.8), (1280.0, 0.75), (1024.0, 0.
 const PREVIEW_STEPS: [(f64, f64); 4] = [(240.0, 0.6), (200.0, 0.5), (160.0, 0.45), (120.0, 0.4)];
 const VIEW: &str = "patients";
 
-/// The ePCR forms of the profile, checked at build time (see `build.rs`).
+include!(concat!(env!("OUT_DIR"), "/epcr_forms.rs"));
+
+// [impl->dsn~record-form-translations~1]
+/// The ePCR forms of the profile, checked at build time (see `build.rs`), in the language
+/// the app shows if the profile translates them into it (ADR-0124), else as they stand.
 pub static FORMS: LazyLock<FormCatalogue> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/epcr-forms.json")))
-        .expect("ePCR forms were checked at build time")
+    let language = crate::i18n::language();
+    let json = TRANSLATED_FORMS
+        .iter()
+        .find(|(l, _)| *l == language)
+        .map_or(
+            include_str!(concat!(env!("OUT_DIR"), "/epcr-forms.json")),
+            |(_, forms)| forms,
+        );
+    serde_json::from_str(json).expect("ePCR forms were checked at build time")
 });
 
 /// Transport priority of the profile: which categories, which levels (checked at build

@@ -14,7 +14,8 @@ use fluent_syntax::ast;
 /// The language every other one is checked against, and falls back to.
 const REFERENCE: &str = "de";
 
-pub fn texts(app: &Path, out: &Path) {
+/// Returns the languages there are texts for.
+pub fn texts(app: &Path, out: &Path) -> Vec<String> {
     let locales = app.join("locales");
     println!("cargo:rerun-if-changed={}", locales.display());
     // language -> part -> file
@@ -128,6 +129,7 @@ pub fn texts(app: &Path, out: &Path) {
         std::fs::write(out.join(format!("text_{part}.rs")), code)
             .unwrap_or_else(|e| panic!("write the texts of {part}: {e}"));
     }
+    files.into_keys().collect()
 }
 
 fn read_dir(dir: &Path) -> Vec<std::path::PathBuf> {

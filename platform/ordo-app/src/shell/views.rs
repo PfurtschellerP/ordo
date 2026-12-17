@@ -1334,7 +1334,7 @@ pub(crate) fn click(id: &str) {
 
 /// Connection and outbox state, as text (OFF-5).
 // [impl->dsn~compact-navigation~4]
-// [impl->dsn~ui-texts~3]
+// [impl->dsn~ui-texts~4]
 /// The person's language (I18N-1, ADR-0100): "Automatisch" follows the browser; a choice
 /// follows the person to every device. Each language is named in itself. The page reloads
 /// to show it, unless entries could not be stored: then it applies at the next start.

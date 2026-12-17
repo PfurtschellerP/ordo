@@ -355,7 +355,7 @@ impl Store {
         Ok(())
     }
 
-    // [impl->dsn~ui-texts~3]
+    // [impl->dsn~ui-texts~4]
     /// Sets (or, with `None`, clears) the language `user` chose (ADR-0100).
     pub async fn set_language(
         &self,

@@ -154,7 +154,7 @@ pub const PREFERENCE: &str = "ordo.language";
 /// Marks a language chosen on this device while the server could not be told.
 pub const UNSENT: &str = "ordo.language-unsent";
 
-// [impl->dsn~ui-texts~3]
+// [impl->dsn~ui-texts~4]
 /// What the device does with the person's profile from the server (ADR-0100).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Follow {
@@ -168,7 +168,7 @@ pub struct Follow {
     pub confirmed: bool,
 }
 
-// [impl->dsn~ui-texts~3]
+// [impl->dsn~ui-texts~4]
 /// The person's language as the server `told` it, against the device's `kept` copy and
 /// the language `shown`: a choice the server has not confirmed yet (`unsent`, also one
 /// lost in a reload) is told until it does, as is a copy from before the language followed
@@ -301,7 +301,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~ui-texts~3]
+    // [utest->dsn~ui-texts~4]
     #[test]
     fn every_language_has_the_german_messages_with_the_same_variables() {
         for (language, part, source) in SOURCES.iter().filter(|(l, _, _)| *l != DEFAULT) {
@@ -318,7 +318,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~ui-texts~3]
+    // [utest->dsn~ui-texts~4]
     #[test]
     fn every_language_has_every_part() {
         let german: Vec<&str> = SOURCES
@@ -336,7 +336,7 @@ mod tests {
         }
     }
 
-    // [utest->dsn~ui-texts~3]
+    // [utest->dsn~ui-texts~4]
     #[test]
     fn every_message_formats_without_errors() {
         for (language, part, source) in SOURCES {
@@ -375,7 +375,7 @@ mod tests {
         assert_eq!(language(), DEFAULT);
     }
 
-    // [utest->dsn~ui-texts~3]
+    // [utest->dsn~ui-texts~4]
     #[test]
     fn the_language_follows_the_person_and_a_choice_made_offline_is_told_later() {
         let browser = ["en-GB".to_owned()];

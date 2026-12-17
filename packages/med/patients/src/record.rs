@@ -1095,6 +1095,162 @@ mod tests {
         assert_eq!(orders, [Some("o1".to_owned()), None]);
     }
 
+    /// FHIR's translation extension into `lang`, as the value of a `_text` and the like.
+    fn translation(lang: &str, content: &str) -> String {
+        format!(
+            r#"{{ "extension": [{{ "url": "http://hl7.org/fhir/StructureDefinition/translation",
+              "extension": [{{ "url": "lang", "valueCode": "{lang}" }},
+                            {{ "url": "content", "valueString": "{content}" }}] }}] }}"#
+        )
+    }
+
+    // [utest->dsn~record-form-translations~1]
+    #[test]
+    fn forms_are_read_in_the_language_asked_for() {
+        let json = format!(
+            r#"{{ "resourceType": "Questionnaire", "language": "de", "item": [
+              {{ "linkId": "vitals", "text": "Vitalwerte", "_text": {group}, "type": "group",
+                 "repeats": true, "item": [
+                {{ "linkId": "vitals.heart_rate", "text": "Herzfrequenz", "_text": {field},
+                   "type": "decimal", "extension": [
+                  {{ "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit",
+                     "valueCoding": {{ "code": "a", "display": "Jahre", "_display": {unit} }} }},
+                  {{ "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-shortText",
+                     "valueString": "HF", "_valueString": {short} }} ],
+                   "item": [{{ "linkId": "vitals.heart_rate.hint", "text": "pro Minute",
+                     "_text": {hint}, "type": "display" }}] }},
+                {{ "linkId": "vitals.skin", "text": "Haut", "type": "choice", "answerOption": [
+                  {{ "valueCoding": {{ "code": "pale", "display": "blass", "_display": {pale} }} }},
+                  {{ "valueCoding": {{ "code": "flushed", "display": "gerötet" }} }} ] }} ] }} ] }}"#,
+            group = translation("en", "Vital signs"),
+            field = translation("en", "Heart rate"),
+            unit = translation("en", "years"),
+            short = translation("en", "HR"),
+            hint = translation("en", "per minute"),
+            pale = translation("en", "pale"),
+        );
+        let read =
+            |language| FormCatalogue::from_questionnaire_json_in(&json, language).expect("valid");
+        for language in [Some("en"), Some("en-GB")] {
+            let forms = read(language);
+            let vitals = forms.form("vitals").expect("vitals");
+            assert_eq!(vitals.label, "Vital signs");
+            let rate = vitals.field("heart_rate").expect("heart rate");
+            assert_eq!(rate.label, "Heart rate");
+            assert_eq!(rate.unit.as_deref(), Some("years"));
+            assert_eq!(rate.short.as_deref(), Some("HR"));
+            assert_eq!(rate.hint.as_deref(), Some("per minute"));
+            let skin = vitals.field("skin").expect("skin");
+            assert_eq!(
+                skin.options
+                    .iter()
+                    .map(|o| o.label.as_str())
+                    .collect::<Vec<_>>(),
+                ["pale", "gerötet"],
+                "a text without translation stays as it is"
+            );
+        }
+        for language in [None, Some("fr")] {
+            let forms = read(language);
+            let vitals = forms.form("vitals").expect("vitals");
+            assert_eq!(
+                vitals.label, "Vitalwerte",
+                "{language:?}: the profile's own text"
+            );
+            assert_eq!(
+                vitals.field("heart_rate").and_then(|f| f.short.as_deref()),
+                Some("HF")
+            );
+        }
+        let broken = json.replace(r#""url": "lang", "valueCode": "en""#, r#""url": "lang""#);
+        assert!(
+            FormCatalogue::from_questionnaire_json(&broken).is_err(),
+            "a translation without its language is refused"
+        );
+    }
+
+    // [utest->dsn~record-form-translations~1]
+    #[test]
+    fn the_de_forms_have_every_text_in_english() {
+        let source = include_str!("../../../../profiles/de/med/epcr-forms.json");
+        let json: serde_json::Value = serde_json::from_str(source).expect("JSON");
+        assert_eq!(json["language"], "de");
+        fn has_english(element: &serde_json::Value) -> bool {
+            element["extension"].as_array().is_some_and(|all| {
+                all.iter().any(|t| {
+                    t["url"] == "http://hl7.org/fhir/StructureDefinition/translation"
+                        && t["extension"].as_array().is_some_and(|parts| {
+                            parts
+                                .iter()
+                                .any(|p| p["url"] == "lang" && p["valueCode"] == "en")
+                                && parts.iter().any(|p| {
+                                    p["url"] == "content"
+                                        && p["valueString"]
+                                            .as_str()
+                                            .is_some_and(|c| !c.trim().is_empty())
+                                })
+                        })
+                })
+            })
+        }
+        fn missing(value: &serde_json::Value, path: &str, out: &mut Vec<String>) {
+            match value {
+                serde_json::Value::Object(map) => {
+                    for (key, text) in [
+                        ("text", "_text"),
+                        ("display", "_display"),
+                        ("valueString", "_valueString"),
+                    ] {
+                        if map.contains_key(key) && !map.get(text).is_some_and(has_english) {
+                            out.push(format!("{path}/{key}"));
+                        }
+                    }
+                    for (key, child) in map {
+                        if !key.starts_with('_') {
+                            missing(child, &format!("{path}/{key}"), out);
+                        }
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for (i, child) in items.iter().enumerate() {
+                        missing(child, &format!("{path}/{i}"), out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        missing(&json["item"], "item", &mut out);
+        assert!(out.is_empty(), "texts without English: {out:#?}");
+        // The same forms, fields and options; only the texts differ.
+        let ids = |forms: &FormCatalogue| {
+            forms
+                .forms
+                .iter()
+                .map(|f| {
+                    let fields: Vec<(String, Vec<String>)> = f
+                        .fields
+                        .iter()
+                        .map(|d| {
+                            (
+                                d.id.clone(),
+                                d.options.iter().map(|o| o.id.clone()).collect(),
+                            )
+                        })
+                        .collect();
+                    (f.id.clone(), fields)
+                })
+                .collect::<Vec<_>>()
+        };
+        let de = FormCatalogue::from_questionnaire_json(source).expect("German");
+        let en = FormCatalogue::from_questionnaire_json_in(source, Some("en")).expect("English");
+        assert_eq!(ids(&de), ids(&en));
+        assert_eq!(
+            en.form("vitals").map(|f| f.label.as_str()),
+            Some("Vital signs")
+        );
+    }
+
     #[test]
     fn the_profile_catalogue_is_valid() {
         catalogue().check().expect("valid");

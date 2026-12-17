@@ -17,7 +17,7 @@ fn main() {
     leptos::mount::mount_to_body(shell::views::App);
 }
 
-// [impl->dsn~ui-texts~3]
+// [impl->dsn~ui-texts~4]
 /// The texts' language: the person's, as the device keeps it, else the first of the
 /// browser's languages ORDO has texts for, else German (ADR-0096, ADR-0100); the page's
 /// `lang` follows, for screen readers and hyphenation.

@@ -3077,7 +3077,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await openIncident(ben, INCIDENT);
   });
 
-  // [itest->dsn~ui-texts~3]
+  // [itest->dsn~ui-texts~4]
   // Late in the scenario: the reloads it takes drop the kept map region in Playwright's
   // WebKit, whose throwaway profiles lose large Cache Storage entries on reload.
   await test.step("the language follows the person, and the page shows it at once", async () => {
@@ -3088,6 +3088,32 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect.poll(() => ben.evaluate(() => localStorage.getItem("ordo.language-unsent")), { message: "told to the server" }).toBeNull();
     await ben.locator("#language").selectOption("");
     await expect(ben.locator("#profile-me-title"), "back to the browser's language").toHaveText("Ich");
+  });
+
+  // [itest->dsn~record-form-translations~1]
+  await test.step("the record's forms read in English where the profile translates them", async () => {
+    // Anna has chosen no language, so a device with an English browser shows English.
+    const reader = await newDevice(browser, "en-GB");
+    await reader.goto(server.url);
+    await reader.getByRole("button", { name: "Sign in" }).click();
+    await reader.locator("#login").fill("anna@example.org");
+    await reader.locator("#password").fill("password");
+    await reader.locator("#submit-login").click();
+    await reader.getByRole("button", { name: `Open: ${INCIDENT}` }).click();
+    await expect(reader.locator(".app-header__title")).toBeVisible();
+    // The patient's own address; a device just paired may still be catching up, so again
+    // until it has the patient.
+    await expect(async () => {
+      await reader.goto(`${server.url}patient/DE-0044`);
+      await expect(reader.locator("#record-title")).toHaveText("Patient DE-0044", { timeout: 3000 });
+    }).toPass({ timeout: 30_000 });
+    const docs = reader.getByRole("tab", { name: /^Doc(umentation|s)$/ });
+    if ((await docs.getAttribute("aria-selected")) !== "true") await docs.click();
+    await expect(reader.locator("#section-identity"), "the form's name from the profile's translation").toHaveText("Personal details");
+    await expect(reader.locator("#section-vitals")).toHaveText("Vital signs");
+    await expect(reader.locator("#main"), "no German form names left").not.toContainText("Vitalwerte");
+    await audit(reader, "Record in English");
+    await reader.context().close();
   });
 
   // [itest->dsn~device-revocation~1]
@@ -3102,11 +3128,11 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator(".device-card h3"), "named after its browser and system").toHaveText(/^\w+ auf \w+ · …\w{6} \(dieses Gerät\)$/);
     await expect(ben.locator(".device-card dt", { hasText: "Person" }), "no person shown for own devices").toHaveCount(0);
 
-    // Dora, an administrator, sees all devices.
+    // Dora, an administrator, sees all devices (Anna's English one of the step before too).
     await openWorkspace(dora, "Zugriff");
     await openView(dora, "Geräte");
     await expect(dora.locator("#devices-title")).toHaveText("Geräte");
-    await expect(dora.locator(".device-card"), "an admin sees all devices, the guest's phone and tablet too").toHaveCount(14);
+    await expect(dora.locator(".device-card"), "an admin sees all devices, the guest's phone and tablet too").toHaveCount(15);
     await expect(dora.locator(".device-card h3", { hasText: "Laptop Einsatzplanung" }), "with the name chosen at pairing").toContainText("dieses Gerät");
     await audit(dora, "Devices");
     const tablet = dora.locator(".device-card", { hasText: "Ben Weber" });
@@ -3115,7 +3141,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await audit(dora, "Revoke confirmation", [1200]);
     await shot(dora, "devices-revoke");
     await dora.getByRole("button", { name: "Ja, sperren" }).click();
-    await expect(dora.locator(".device-card"), "the revoked tablet is gone from the list").toHaveCount(13);
+    await expect(dora.locator(".device-card"), "the revoked tablet is gone from the list").toHaveCount(14);
     await expect.poll(() => announced(dora)).toContain("gesperrt");
 
     // Ben's tablet is cut off at once and deletes its key and data.

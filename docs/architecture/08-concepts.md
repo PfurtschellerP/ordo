@@ -2029,8 +2029,9 @@ profile. Core, modules and packages contain no regional data (I18N-4).
 
 The first catalogue exists: `profiles/de/med/epcr-forms.json`, the ePCR forms as an HL7
 FHIR Questionnaire ([ADR-0027](../adr/0027-epcr-forms-from-the-profile.md),
-[ADR-0037](../adr/0037-epcr-forms-as-fhir-questionnaire.md)). The app checks it at build time and
-embeds it; loading effective profiles from the server comes later.
+[ADR-0037](../adr/0037-epcr-forms-as-fhir-questionnaire.md)), with its texts also in English
+([ADR-0124](../adr/0124-record-forms-translated-in-the-profile.md)). The app checks it at build
+time and embeds it; loading effective profiles from the server comes later.
 
 ```
 profiles/de/

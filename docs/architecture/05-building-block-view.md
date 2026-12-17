@@ -1441,6 +1441,29 @@ Needs: impl, utest, itest
 
 Tags: must, m6
 
+#### Translated record forms
+`dsn~record-form-translations~1`
+
+A profile translates the texts of its forms inside the Questionnaire, with FHIR's
+`translation` extension on the text itself
+([ADR-0124](../adr/0124-record-forms-translated-in-the-profile.md),
+[subset](../../spec/profiles/questionnaire-subset.md)); the Questionnaire's `language` names
+its own language. The reader takes, per text, the translation into a given language, else
+the profile's own text: form and field labels, hints, options, short labels and units.
+The app's build reads the forms once per language of the app and embeds each catalogue;
+the app uses the one of the language it shows ([UI texts](#ui-texts)), so a change of
+language takes effect with the page's reload. IDs, codes and stored values are the same in
+every language. The handover document keeps the profile's language. Tests check that the
+English forms of the DE profile have every text translated.
+
+Covers:
+
+* [req~i18n-9~1](../requirements/07-quality.md#i18n-9--record-forms-in-the-persons-language)
+
+Needs: impl, utest, itest
+
+Tags: should, m89
+
 #### Record overview
 `dsn~record-overview~4`
 
@@ -1822,7 +1845,7 @@ palette (`palette.rs`). Texts are Fluent files per part (*UI texts*); each part'
 below (so a package writes `text::…` for all it may use).
 
 #### UI texts
-`dsn~ui-texts~3`
+`dsn~ui-texts~4`
 
 The app's texts are Fluent files, one per part of the app and language:
 `platform/ordo-app/locales/<language>/<part>.ftl` (`shell`, `shared`, `med`, `admin`), in
@@ -1847,8 +1870,9 @@ variables is formatted once and kept, so it can be a `&'static str`; workspaces 
 name their labels as functions (`nav::Label`). Plurals and other forms are Fluent
 selectors; values of ORDO's types (triage categories, states, durations) map to messages in
 `text.rs`. Dates and the decimal separator are messages too (`date-of`,
-`decimal-separator`): English writes dates year first. Labels from a profile (forms,
-statuses, triage aids) stay in the profile's language. Tests check that every other
+`decimal-separator`): English writes dates year first. Labels from a profile (statuses,
+triage aids) stay in the profile's language; the record's forms take the profile's
+translation, if it has one ([Translated record forms](#translated-record-forms)). Tests check that every other
 language has every part, the same messages with the same variables, and that every message
 formats without errors.
 

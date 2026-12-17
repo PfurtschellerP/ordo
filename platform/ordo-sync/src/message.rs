@@ -392,7 +392,7 @@ pub struct Avatar {
     pub name: Option<String>,
 }
 
-// [impl->dsn~ui-texts~3]
+// [impl->dsn~ui-texts~4]
 /// The user's own profile (ADR-0100): what follows them to every device. Never sent about
 /// anyone else.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1002,7 +1002,7 @@ mod tests {
         );
     }
 
-    // [utest->dsn~ui-texts~3]
+    // [utest->dsn~ui-texts~4]
     #[test]
     fn profile_messages_round_trip_and_only_language_tags_are_kept() {
         for message in [

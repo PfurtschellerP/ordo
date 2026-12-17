@@ -14,6 +14,9 @@
 //!   label, a `display` child with `questionnaire-itemControl` for a hint, and ORDO's
 //!   `record-overview` marks (ADR-0088): `tile` and `quick` on a group, `header` on a
 //!   question.
+//! * Translations: FHIR's `translation` extension on a text (`_text`, `_display`,
+//!   `_valueString`); the forms are read in one language, each text in its translation
+//!   into it or else as it stands (ADR-0124).
 //! * Codes: `item.code` (e.g. LOINC) and `item.definition` (FHIR element).
 //! * Sums: a read-only `decimal` item with the SDC `calculatedExpression`, restricted to
 //!   a sum of questions of the same group. Anything else is rejected: ORDO calculates
@@ -40,6 +43,7 @@ const OVERVIEW: &str = "urn:ordo:fhir:StructureDefinition:record-overview";
 const LOINC: &str = "http://loinc.org";
 const REFERENCE_RESOURCE: &str =
     "http://hl7.org/fhir/StructureDefinition/questionnaire-referenceResource";
+const TRANSLATION: &str = "http://hl7.org/fhir/StructureDefinition/translation";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,6 +59,8 @@ struct Item {
     link_id: String,
     #[serde(default)]
     text: Option<String>,
+    #[serde(rename = "_text", default)]
+    text_element: Element,
     #[serde(rename = "type")]
     item_type: String,
     #[serde(default)]
@@ -84,6 +90,8 @@ struct Coding {
     code: String,
     #[serde(default)]
     display: Option<String>,
+    #[serde(rename = "_display", default)]
+    display_element: Element,
 }
 
 #[derive(Deserialize)]
@@ -108,6 +116,53 @@ struct Extension {
     value_code: Option<String>,
     #[serde(default)]
     value_string: Option<String>,
+    #[serde(rename = "_valueString", default)]
+    value_string_element: Element,
+    /// Parts of a complex extension, e.g. `lang` and `content` of a translation.
+    #[serde(default)]
+    extension: Vec<Extension>,
+}
+
+/// The extensions of a primitive value (FHIR JSON `_<name>`), here its translations.
+#[derive(Deserialize, Default)]
+struct Element {
+    #[serde(default)]
+    extension: Vec<Extension>,
+}
+
+// [impl->dsn~record-form-translations~1]
+/// The text in `language`: its translation into it (by the primary language subtag, so
+/// `en-GB` serves `en`), else the text as it stands. A translation without `lang` or
+/// `content` is rejected.
+fn translated(
+    link_id: &str,
+    text: Option<&String>,
+    element: &Element,
+    language: Option<&str>,
+) -> Result<Option<String>, CatalogueError> {
+    let primary = |tag: &str| {
+        tag.split(['-', '_'])
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    let mut found = None;
+    for translation in element.extension.iter().filter(|e| e.url == TRANSLATION) {
+        let part = |name: &str| translation.extension.iter().find(|e| e.url == name);
+        let (Some(lang), Some(content)) = (
+            part("lang").and_then(|e| e.value_code.as_deref()),
+            part("content").and_then(|e| e.value_string.as_deref()),
+        ) else {
+            return Err(unsupported(link_id, "a translation needs lang and content"));
+        };
+        if found.is_none()
+            && language.is_some_and(|l| primary(l) == primary(lang))
+            && !content.trim().is_empty()
+        {
+            found = Some(content.to_owned());
+        }
+    }
+    Ok(found.or_else(|| text.cloned()))
 }
 
 #[derive(Deserialize)]
@@ -130,10 +185,17 @@ impl Item {
             .and_then(|e| e.value_decimal.or(e.value_integer.map(|i| i as f64)))
     }
 
-    fn short(&self) -> Option<String> {
-        self.extension(SHORT_TEXT)
-            .and_then(|e| e.value_string.clone())
-            .filter(|s| !s.trim().is_empty())
+    fn short(&self, language: Option<&str>) -> Result<Option<String>, CatalogueError> {
+        let Some(e) = self.extension(SHORT_TEXT) else {
+            return Ok(None);
+        };
+        Ok(translated(
+            &self.link_id,
+            e.value_string.as_ref(),
+            &e.value_string_element,
+            language,
+        )?
+        .filter(|s| !s.trim().is_empty()))
     }
 
     // [impl->dsn~record-overview~4]
@@ -156,8 +218,14 @@ impl Item {
             .collect()
     }
 
-    fn label(&self) -> String {
-        self.text.clone().unwrap_or_else(|| self.link_id.clone())
+    fn label(&self, language: Option<&str>) -> Result<String, CatalogueError> {
+        Ok(translated(
+            &self.link_id,
+            self.text.as_ref(),
+            &self.text_element,
+            language,
+        )?
+        .unwrap_or_else(|| self.link_id.clone()))
     }
 }
 
@@ -171,7 +239,7 @@ fn field_id(group: &str, link_id: &str) -> Result<String, CatalogueError> {
 }
 
 /// Reads a sum: `%resource.repeat(item).where(linkId='g.a').answer.value + …`.
-fn sum(group: &str, item: &Item) -> Result<Sum, CatalogueError> {
+fn sum(group: &str, item: &Item, language: Option<&str>) -> Result<Sum, CatalogueError> {
     let expression = item
         .extension(CALCULATED)
         .and_then(|e| e.value_expression.as_ref())
@@ -208,10 +276,10 @@ fn sum(group: &str, item: &Item) -> Result<Sum, CatalogueError> {
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Sum {
         id: field_id(group, &item.link_id)?,
-        label: item.label(),
+        label: item.label(language)?,
         of,
         code: code(item),
-        short: item.short(),
+        short: item.short(language)?,
     })
 }
 
@@ -230,7 +298,7 @@ fn code(item: &Item) -> Option<String> {
         .map(|(_, path)| format!("fhir:{path}"))
 }
 
-fn field(group: &str, item: &Item) -> Result<Field, CatalogueError> {
+fn field(group: &str, item: &Item, language: Option<&str>) -> Result<Field, CatalogueError> {
     let link_id = &item.link_id;
     if !item.enable_when.is_empty() {
         return Err(unsupported(link_id, "enableWhen is not supported yet"));
@@ -285,7 +353,14 @@ fn field(group: &str, item: &Item) -> Result<Field, CatalogueError> {
     let mut hint = None;
     for child in &item.item {
         match child.item_type.as_str() {
-            "display" => hint = child.text.clone(),
+            "display" => {
+                hint = translated(
+                    &child.link_id,
+                    child.text.as_ref(),
+                    &child.text_element,
+                    language,
+                )?;
+            }
             _ => {
                 return Err(unsupported(
                     &child.link_id,
@@ -294,40 +369,56 @@ fn field(group: &str, item: &Item) -> Result<Field, CatalogueError> {
             }
         }
     }
+    let unit = match item.extension(UNIT).and_then(|e| e.value_coding.as_ref()) {
+        Some(c) => Some(
+            translated(link_id, c.display.as_ref(), &c.display_element, language)?
+                .unwrap_or_else(|| c.code.clone()),
+        ),
+        None => None,
+    };
+    let options = item
+        .answer_option
+        .iter()
+        .map(|o| {
+            let c = &o.value_coding;
+            Ok(Choice {
+                id: c.code.clone(),
+                label: translated(link_id, c.display.as_ref(), &c.display_element, language)?
+                    .unwrap_or_else(|| c.code.clone()),
+            })
+        })
+        .collect::<Result<Vec<_>, CatalogueError>>()?;
     Ok(Field {
         id: field_id(group, link_id)?,
-        label: item.label(),
+        label: item.label(language)?,
         field_type,
-        unit: item
-            .extension(UNIT)
-            .and_then(|e| e.value_coding.as_ref())
-            .map(|c| c.display.clone().unwrap_or_else(|| c.code.clone())),
+        unit,
         min: item.number(MIN),
         max: item.number(MAX),
-        options: item
-            .answer_option
-            .iter()
-            .map(|o| Choice {
-                id: o.value_coding.code.clone(),
-                label: o
-                    .value_coding
-                    .display
-                    .clone()
-                    .unwrap_or_else(|| o.value_coding.code.clone()),
-            })
-            .collect(),
+        options,
         // [impl->dsn~open-choice~1]
         open: item.item_type == "open-choice",
         code: code(item),
         hint,
-        short: item.short(),
+        short: item.short(language)?,
         header: !item.marks(&["header"])?.is_empty(),
     })
 }
 
 impl FormCatalogue {
-    /// Reads the forms from a FHIR R4 `Questionnaire` in JSON and checks them.
+    /// Reads the forms from a FHIR R4 `Questionnaire` in JSON and checks them, with the
+    /// texts as they stand (the profile's own language).
     pub fn from_questionnaire_json(json: &str) -> Result<Self, CatalogueError> {
+        Self::from_questionnaire_json_in(json, None)
+    }
+
+    // [impl->dsn~record-form-translations~1]
+    /// Reads the forms like [`Self::from_questionnaire_json`], each text in its translation
+    /// into `language` where the questionnaire has one (ADR-0124).
+    pub fn from_questionnaire_json_in(
+        json: &str,
+        language: Option<&str>,
+    ) -> Result<Self, CatalogueError> {
         let questionnaire: Questionnaire = serde_json::from_str(json).map_err(|e| {
             CatalogueError::Unsupported(format!("not a readable Questionnaire: {e}"))
         })?;
@@ -347,7 +438,7 @@ impl FormCatalogue {
             }
             let mut form = Form {
                 id: group.link_id.clone(),
-                label: group.label(),
+                label: group.label(language)?,
                 kind: if group.repeats {
                     FormKind::Series
                 } else {
@@ -376,8 +467,8 @@ impl FormCatalogue {
                         ));
                     }
                     ("display", _) => {}
-                    (_, true) => form.sums.push(sum(&group.link_id, item)?),
-                    (_, false) => form.fields.push(field(&group.link_id, item)?),
+                    (_, true) => form.sums.push(sum(&group.link_id, item, language)?),
+                    (_, false) => form.fields.push(field(&group.link_id, item, language)?),
                 }
             }
             forms.push(form);
