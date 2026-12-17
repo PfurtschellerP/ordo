@@ -175,7 +175,7 @@ the build fails.
 | 86 — Auswahl | `m86` | One control for choosing one of a few: segments or chips over native radio buttons, all four themes in one row (UX-20, ADR-0112) |
 | 87 — One main menu | `m87` | The menu at ORDO's mark on every device, the bottom bar only views, left-handed use mirrors it (UX-11, UX-12, ADR-0113) |
 | 88 — Struktur, Hand, Datum | `m88` | Day marks in lists and day and time on their own (UX-21, ADR-0114), calmer position cards (CMD-3, ADR-0115), the thumb side on phones (UX-22, ADR-0116) |
-| 89 — Record forms translated | `m89` | The record's forms in the person's language where the profile translates them, English for the DE profile (I18N-9, ADR-0124) |
+| 89 — Record forms translated | `m89` | The record's forms in the person's language where the profile translates them, English, French and Spanish for the DE profile (I18N-9, ADR-0124) |
 
 To add a requirement to the current milestone, add the milestone tag to it **and** to
 the design items that cover it. Requirements and design items must always carry at

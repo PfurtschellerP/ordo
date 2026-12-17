@@ -4,7 +4,7 @@ name = "Deutschland"
 version = "0.1.0"
 format = 1
 extends = []
-languages = ["de", "en"]
+languages = ["de", "en", "fr", "es"]
 
 [[source]]
 topic = "command"

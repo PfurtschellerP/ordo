@@ -12,7 +12,8 @@ ORDO's interface is in German, English, French and Spanish (I18N-1,
 from the profile's HL7 FHIR Questionnaire ([ADR-0037](0037-epcr-forms-as-fhir-questionnaire.md)),
 which has German texts only. In the English interface the record therefore showed
 "Personalien", "Vitalwerte" and "reagiert auf Ansprache". The product owner found this on
-2026-12-01 and agreed on 2026-12-17 to translate the forms, starting with English.
+2026-12-01 and agreed on 2026-12-17 to translate the forms, first into English, then into
+French and Spanish.
 
 About 200 texts are concerned: forms, fields, hints, options, short labels and units. They
 are regional data, so they belong in the profile, not in the app's Fluent files (rule 6 of
@@ -44,8 +45,9 @@ to, and a form author edits one file.
 * A profile's manifest names its languages, its own first (`languages`). The profile tool
   checks them against the translations: every text in each further language, none in a
   language not named.
-* The DE profile gets English first. French and Spanish follow when asked for; until then
-  those interfaces show the German forms.
+* The DE profile has its forms in English, French and Spanish, so every language of the
+  interface shows them in its own. The translations are ORDO's own and await review by
+  medical staff who speak the language.
 * The other profile catalogues in TOML (order settings, hospitals, transport priorities,
   triage aids) keep one language for now. Translating them is decided separately.
 
@@ -55,8 +57,8 @@ to, and a form author edits one file.
   the record model.
 * Good, because the translations are standard FHIR and travel with the Questionnaire.
 * Bad, because the JSON is much longer: FHIR's form of the extension takes about 15 lines
-  per text, so English made the DE file three times as large (52 KB to 170 KB). Editing
-  by hand gets harder; a form editor for FHIR helps.
+  per text and language, so three languages made the DE file seven times as large (52 KB
+  to 366 KB). Editing by hand gets harder; a form editor for FHIR helps.
 * Neutral: each language adds a copy of the form catalogue to the app (11 KB, about 3 KB
   compressed).
 

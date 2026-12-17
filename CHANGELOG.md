@@ -54,8 +54,8 @@ Requirements and design are in `docs/`, traced to code and tests by milestones `
   Questionnaire), medical orders, transports and discharge.
 * Registering a patient in a dialog from the patient list, the place plan or an open record:
   number and category, then straight into the record or on to the next patient (ADR-0123).
-* The care record's forms in English too, translated in the profile's Questionnaire with
-  FHIR's own translation extension (ADR-0124).
+* The care record's forms in English, French and Spanish too, translated in the profile's
+  Questionnaire with FHIR's own translation extension (ADR-0124).
 * Handover between UHS, units and hospitals, also as a quick handover by code, and the
   record as a PDF/A-3 with its FHIR bundle attached.
 * The crew's own workspace: their Aufträge, transports and patients.

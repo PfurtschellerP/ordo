@@ -1249,6 +1249,12 @@ mod tests {
             en.form("vitals").map(|f| f.label.as_str()),
             Some("Vital signs")
         );
+        for (language, vitals) in [("fr", "Paramètres vitaux"), ("es", "Constantes vitales")] {
+            let forms = FormCatalogue::from_questionnaire_json_in(source, Some(language))
+                .expect("translated");
+            assert_eq!(ids(&de), ids(&forms), "{language}");
+            assert_eq!(forms.form("vitals").map(|f| f.label.as_str()), Some(vitals));
+        }
     }
 
     #[test]
