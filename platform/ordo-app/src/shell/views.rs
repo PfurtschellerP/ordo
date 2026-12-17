@@ -775,7 +775,7 @@ fn Workspace(
     }));
     // The workspace shown last, for a patient's own address.
     let last = RwSignal::new(saved.with_value(|s| s.as_ref().map(|r| r.workspace.clone())));
-    // [impl->dsn~patient-address~1]
+    // [impl->dsn~patient-address~2]
     // `/patient/<tag>` opens the record in the workspace the person works in, if it shows
     // patients, else in the first one that does (ADR-0093); the address stays.
     let route = Memo::new(move |_| {

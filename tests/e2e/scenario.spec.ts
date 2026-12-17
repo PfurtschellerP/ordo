@@ -2876,7 +2876,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(quick).toContainText("Schnellübergabe offen");
     await expect(quick.locator(".handover-code__image"), "the code, drawn on the device").toBeVisible();
     const link = await quick.locator(".handover-code__link").getAttribute("href");
-    // [itest->dsn~patient-address~1]
+    // [itest->dsn~patient-address~2]
     expect(link, "the patient's own address; the code names no clinical data").toMatch(/\/patient\/DE-0077\?handover=[0-9A-Z]{26}$/);
     await expect.poll(() => medic.evaluate(() => location.pathname), { message: "the record at its own address" }).toBe("/patient/DE-0077");
     await expect.poll(() => title(medic), { message: "in the crew's workspace" }).toContain("Sanität – Besatzung");
@@ -3101,12 +3101,11 @@ test("ORDO in the browser", async ({ browser }) => {
     await reader.locator("#submit-login").click();
     await reader.getByRole("button", { name: `Open: ${INCIDENT}` }).click();
     await expect(reader.locator(".app-header__title")).toBeVisible();
-    // The patient's own address; a device just paired may still be catching up, so again
-    // until it has the patient.
-    await expect(async () => {
-      await reader.goto(`${server.url}patient/DE-0044`);
-      await expect(reader.locator("#record-title")).toHaveText("Patient DE-0044", { timeout: 3000 });
-    }).toPass({ timeout: 30_000 });
+    // [itest->dsn~patient-address~2]
+    // The patient's own address on a device just paired: it may still be catching up; the
+    // record opens once the patient's events are there.
+    await reader.goto(`${server.url}patient/DE-0044`);
+    await expect(reader.locator("#record-title"), "the record opens once the device knows the patient").toHaveText("Patient DE-0044");
     const docs = reader.getByRole("tab", { name: /^Doc(umentation|s)$/ });
     if ((await docs.getAttribute("aria-selected")) !== "true") await docs.click();
     await expect(reader.locator("#section-identity"), "the form's name from the profile's translation").toHaveText("Personal details");

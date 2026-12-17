@@ -251,6 +251,15 @@ pub fn PatientsView(
                 })
             })
     });
+    // [impl->dsn~patient-address~2]
+    // Whether this device knows the patient of the address yet: a device still catching up,
+    // or one that takes a patient by a quick handover's code, gets the patient's events a
+    // moment later. The record opens as soon as they arrive.
+    let known = Memo::new(move |_| {
+        record
+            .get()
+            .is_some_and(|tag| register.with(|r| r.patient(&tag).is_some()))
+    });
     // [impl->dsn~page-tabs~7]
     // The list and staff requests are separate tasks: tabs (feedback of 2026-11-22), the
     // list first; registering is a dialog (ADR-0123). They are declared with the view
@@ -317,10 +326,11 @@ pub fn PatientsView(
                 {parts}
             </div>
             <div class="detail">
-                {move || match (record.get(), visible.get()) {
-                    (Some(tag), true) => view! { <PatientRecord core revision nav tag register records /> }.into_any(),
-                    (Some(_), false) => view! { <section class="card"><p class="notice">{text::crew_not_held()}</p></section> }.into_any(),
-                    (None, _) => view! { <section class="card"><p>{text::choose_patient()}</p></section> }.into_any(),
+                {move || match (record.get(), visible.get(), known.get()) {
+                    (Some(tag), true, true) => view! { <PatientRecord core revision nav tag register records /> }.into_any(),
+                    (Some(_), true, false) => view! { <section class="card"><p class="notice" role="status">{text::not_found()}</p></section> }.into_any(),
+                    (Some(_), false, _) => view! { <section class="card"><p class="notice">{text::crew_not_held()}</p></section> }.into_any(),
+                    (None, _, _) => view! { <section class="card"><p>{text::choose_patient()}</p></section> }.into_any(),
                 }}
             </div>
         </div>

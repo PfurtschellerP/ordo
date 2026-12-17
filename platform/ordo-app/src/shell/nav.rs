@@ -172,7 +172,7 @@ const SEGMENT: &AsciiSet = &NON_ALPHANUMERIC
 pub const PATIENT: &str = "patient";
 
 impl Route {
-    // [impl->dsn~patient-address~1]
+    // [impl->dsn~patient-address~2]
     /// A patient's own address, `/patient/<tag>`.
     pub fn patient(tag: &str) -> Self {
         Self::record(PATIENT, "patients", tag)
@@ -277,7 +277,7 @@ mod tests {
         assert_eq!(Route::from_path(&view.to_path()), Some(view));
     }
 
-    // [utest->dsn~patient-address~1]
+    // [utest->dsn~patient-address~2]
     #[test]
     fn a_patient_has_an_address_of_its_own() {
         let route = Route::patient("DE 0042");

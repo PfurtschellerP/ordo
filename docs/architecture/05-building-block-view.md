@@ -1646,13 +1646,15 @@ Needs: impl, itest
 Tags: should, m70
 
 #### Patient address
-`dsn~patient-address~1`
+`dsn~patient-address~2`
 
 Every link to a patient (lists, bell, handovers, quick handover codes) is
 `/patient/<tag>`. The shell places it in the workspace shown last, if that workspace has a
 view *Patienten* the person may open, else in the first one that has; the address stays
 in the browser. Old addresses (`/med.stations/patients/<tag>`) still work. The record's back
-link leads to the patients view of its workspace.
+link leads to the patients view of its workspace. A device that does not know the patient
+yet (it is still catching up, or it takes the patient by a quick handover's code and gets
+the patient's events a moment later) says so and opens the record as soon as they arrive.
 
 Covers:
 
