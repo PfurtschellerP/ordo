@@ -105,15 +105,17 @@ Needs: impl, itest
 Tags: must, m1
 
 #### Connection liveness
-`dsn~connection-liveness~1`
+`dsn~connection-liveness~2`
 
 A network can vanish without closing the connection, e.g. when a tablet leaves the Wi-Fi:
 the WebSocket then looks open for minutes, and the device would show "connected" while
 nothing arrives. So the app watches the line itself. When it has heard nothing from the
 server for 10 s, it sends `ping`, which the server answers with `pong`.
-When it has heard nothing for 25 s, or a connection attempt hangs that long, it gives the
-connection up, shows "offline" and connects anew; late events of the abandoned connection
-are ignored. The outbox keeps every input meanwhile. Found by the field-near test.
+When it has heard nothing for 25 s, it gives the connection up, shows "offline" and
+connects anew; late events of the abandoned connection are ignored. A connection attempt
+that hangs is given up after 10 s already: one begun while the network was gone would
+otherwise hold back the next for up to half a minute once the network is back. The outbox
+keeps every input meanwhile. Found by the field-near test.
 
 Covers:
 

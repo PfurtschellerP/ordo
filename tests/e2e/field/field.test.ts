@@ -91,7 +91,7 @@ test("two tablets and the Compose bundle, as in the field", async () => {
   const network = "ordo-field_internal";
   const cut = Date.now();
   docker("network", "disconnect", network, container("tablet-ipad"));
-  // [itest->dsn~connection-liveness~1]
+  // [itest->dsn~connection-liveness~2]
   // The WebSocket stays open; the app notices the silence.
   await expect.poll(() => status(anna), { message: "the iPad notices", timeout: budgets.offlineNoticedMs + 10_000, intervals: [500] }).toContain("Offline");
   const noticed = Date.now() - cut;

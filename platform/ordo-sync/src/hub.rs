@@ -829,7 +829,7 @@ impl<P: AccessPolicy> Hub<P> {
         match message {
             ClientMessage::Hello(_) => unreachable!("handled above"),
             ClientMessage::Push(events) => self.push(session, events, now_ms),
-            // [impl->dsn~connection-liveness~1]
+            // [impl->dsn~connection-liveness~2]
             ClientMessage::Ping => {
                 if self.session_version(session).is_some() {
                     vec![Outgoing {

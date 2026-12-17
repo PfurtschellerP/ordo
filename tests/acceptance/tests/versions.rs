@@ -69,7 +69,7 @@ fn the_oldest_version_works_and_others_or_none_are_refused() {
     ));
 }
 
-// [utest->dsn~connection-liveness~1]
+// [utest->dsn~connection-liveness~2]
 #[test]
 fn a_ping_is_answered() {
     let mut world = World::new();

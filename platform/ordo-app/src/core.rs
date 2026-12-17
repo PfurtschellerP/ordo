@@ -35,8 +35,11 @@ const REPLICA_KEY: &str = "ordo.replica";
 const RECONNECT_MS: i32 = 3_000;
 /// Silence after which the app asks the server whether the line is alive (`ping`).
 const PING_AFTER_MS: u64 = 10_000;
-/// Silence (or a hanging connection attempt) after which the app gives the connection up.
+/// Silence after which the app gives an open connection up.
 const DEAD_AFTER_MS: u64 = 25_000;
+/// How long a connection attempt may hang before the app gives it up and tries anew: one
+/// begun while the network was gone must not hold back the next once it is back.
+const ATTEMPT_DEAD_AFTER_MS: u64 = 10_000;
 /// How often the app checks the line.
 const WATCH_EVERY_MS: i32 = 5_000;
 
@@ -640,10 +643,10 @@ pub fn short_device(device: &DeviceId) -> String {
     id[id.len() - 6..].to_owned()
 }
 
-// [impl->dsn~connection-liveness~1]
+// [impl->dsn~connection-liveness~2]
 /// Watches the line every few seconds: after a quiet spell it pings the server; after a
-/// long one, or a connection attempt that hangs, it gives the connection up and connects
-/// anew. A vanished network (a tablet out of the Wi-Fi) often leaves the WebSocket open.
+/// long one, or a connection attempt that hangs for a shorter while, it gives the
+/// connection up and connects anew. A vanished network (a tablet out of the Wi-Fi) often leaves the WebSocket open.
 fn watch_line(core: Handle, revision: RwSignal<u64>) {
     let start = core
         .try_update_value(|c| !std::mem::replace(&mut c.watching, true))
@@ -658,7 +661,7 @@ fn watch_line(core: Handle, revision: RwSignal<u64>) {
             }
             let quiet = now_ms().saturating_sub(c.heard_ms);
             let waiting = c.connection == Connection::Connecting;
-            if quiet > DEAD_AFTER_MS && (waiting || c.welcomed) {
+            if (waiting && quiet > ATTEMPT_DEAD_AFTER_MS) || (c.welcomed && quiet > DEAD_AFTER_MS) {
                 // Give it up: its late events are ignored, a new attempt follows.
                 c.generation += 1;
                 if let Some(socket) = c.socket.take() {
