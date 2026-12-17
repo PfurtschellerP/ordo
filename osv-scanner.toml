@@ -15,6 +15,14 @@ id = "RUSTSEC-2026-0459"
 reason = "SQLite stale memory with a crafted write-ahead log: the server opens only its own database files in its data volume; the fix is blocked until sqlx allows libsqlite3-sys 0.39."
 
 [[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono is unmaintained (no known vulnerability); ORDO does not use it directly, it comes with cedar-policy, openidconnect and object_store."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0542"
+reason = "humantime is unmaintained because chrono is (no known vulnerability); only via object_store, server only."
+
+[[IgnoredVulns]]
 id = "RUSTSEC-2026-0194"
 reason = "quick-xml 0.38 (via citationberg and hayagriva in Typst, ADR-0089): quadratic time on a tag with many attributes. Reached only when a template loads XML itself; ORDO's handover templates come from reviewed profiles and get only ORDO's own JSON and the patient's photo. Accepted by the product owner on 2026-11-21; remove when Typst moves citationberg to quick-xml 0.41 or later."
 
