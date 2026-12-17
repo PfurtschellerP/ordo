@@ -1442,7 +1442,7 @@ Needs: impl, utest, itest
 Tags: must, m6
 
 #### Translated record forms
-`dsn~record-form-translations~1`
+`dsn~record-form-translations~2`
 
 A profile translates the texts of its forms inside the Questionnaire, with FHIR's
 `translation` extension on the text itself
@@ -1453,8 +1453,11 @@ the profile's own text: form and field labels, hints, options, short labels and 
 The app's build reads the forms once per language of the app and embeds each catalogue;
 the app uses the one of the language it shows ([UI texts](#ui-texts)), so a change of
 language takes effect with the page's reload. IDs, codes and stored values are the same in
-every language. The handover document keeps the profile's language. Tests check that the
-English forms of the DE profile have every text translated.
+every language. The handover document keeps the profile's language. The profile tool
+(`ordo-profiles check`, in CI) checks a profile's `languages` against its FHIR resources:
+their `language` is the first, the profile's own; every text is translated into each
+further language and into no other; a further language is translated in the profile or
+named by a profile it extends; and a profile has the own language of those it extends.
 
 Covers:
 

@@ -40,7 +40,7 @@ const VIEW: &str = "patients";
 
 include!(concat!(env!("OUT_DIR"), "/epcr_forms.rs"));
 
-// [impl->dsn~record-form-translations~1]
+// [impl->dsn~record-form-translations~2]
 /// The ePCR forms of the profile, checked at build time (see `build.rs`), in the language
 /// the app shows if the profile translates them into it (ADR-0124), else as they stand.
 pub static FORMS: LazyLock<FormCatalogue> = LazyLock::new(|| {

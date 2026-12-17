@@ -1104,7 +1104,7 @@ mod tests {
         )
     }
 
-    // [utest->dsn~record-form-translations~1]
+    // [utest->dsn~record-form-translations~2]
     #[test]
     fn forms_are_read_in_the_language_asked_for() {
         let json = format!(
@@ -1169,7 +1169,7 @@ mod tests {
         );
     }
 
-    // [utest->dsn~record-form-translations~1]
+    // [utest->dsn~record-form-translations~2]
     #[test]
     fn the_de_forms_have_every_text_in_english() {
         let source = include_str!("../../../../profiles/de/med/epcr-forms.json");

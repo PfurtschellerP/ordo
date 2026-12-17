@@ -66,7 +66,7 @@ fn main() {
         serde_json::to_string(&catalogue).expect("serialise"),
     )
     .expect("write the ePCR forms");
-    // [impl->dsn~record-form-translations~1]
+    // [impl->dsn~record-form-translations~2]
     // The forms once more for each language of the app the questionnaire translates into
     // (ADR-0124); a language without translations uses the forms as they stand.
     let mut translated = String::from(

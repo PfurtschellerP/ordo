@@ -2063,7 +2063,7 @@ name = "Deutschland"
 version = "0.1.0"   # content version
 format = 1          # profile format version (I18N-8)
 extends = []        # a state profile says: extends = ["de"]
-languages = ["de", "en"]
+languages = ["de", "en"] # own language first, then those the forms are fully translated into (checked)
 
 [[source]]          # documents the profile's content is taken from
 topic = "command"

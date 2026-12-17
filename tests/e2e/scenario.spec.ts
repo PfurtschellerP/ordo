@@ -3090,7 +3090,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(ben.locator("#profile-me-title"), "back to the browser's language").toHaveText("Ich");
   });
 
-  // [itest->dsn~record-form-translations~1]
+  // [itest->dsn~record-form-translations~2]
   await test.step("the record's forms read in English where the profile translates them", async () => {
     // Anna has chosen no language, so a device with an English browser shows English.
     const reader = await newDevice(browser, "en-GB");

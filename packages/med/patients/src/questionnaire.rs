@@ -130,7 +130,7 @@ struct Element {
     extension: Vec<Extension>,
 }
 
-// [impl->dsn~record-form-translations~1]
+// [impl->dsn~record-form-translations~2]
 /// The text in `language`: its translation into it (by the primary language subtag, so
 /// `en-GB` serves `en`), else the text as it stands. A translation without `lang` or
 /// `content` is rejected.
@@ -412,7 +412,7 @@ impl FormCatalogue {
         Self::from_questionnaire_json_in(json, None)
     }
 
-    // [impl->dsn~record-form-translations~1]
+    // [impl->dsn~record-form-translations~2]
     /// Reads the forms like [`Self::from_questionnaire_json`], each text in its translation
     /// into `language` where the questionnaire has one (ADR-0124).
     pub fn from_questionnaire_json_in(

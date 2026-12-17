@@ -26,7 +26,8 @@ pub struct Manifest {
     pub format: u32,
     /// Profiles this one extends.
     pub extends: Vec<String>,
-    /// Languages of the labels.
+    /// Languages of the labels: first the profile's own, then those its FHIR resources
+    /// (the record's forms) are translated into, completely ([`validate_languages`]).
     pub languages: Vec<String>,
     /// Documents the content is based on.
     #[serde(default)]
@@ -135,6 +136,192 @@ pub fn validate(profiles: &BTreeMap<String, Profile>) -> Vec<String> {
         }
     }
     problems
+}
+
+/// FHIR's extension for a translated text (ADR-0124).
+const TRANSLATION: &str = "http://hl7.org/fhir/StructureDefinition/translation";
+
+/// The texts of a FHIR resource that people read: `text`, `display` and an extension's
+/// `valueString` (e.g. a short label).
+const TEXTS: [&str; 3] = ["text", "display", "valueString"];
+
+// [impl->dsn~record-form-translations~2]
+/// Problems with the languages a profile names (`languages`) against its FHIR resources
+/// (every `*.json` with a `resourceType`, e.g. the record's forms; ADR-0124): a resource's
+/// `language` is the profile's own, the first of `languages`; every text is translated into
+/// each further language, and into no other; a further language comes from the profile's
+/// own translations or from a profile it extends; and the own language is that of the
+/// profiles it extends.
+pub fn validate_languages(profiles: &BTreeMap<String, Profile>) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (dir, profile) in profiles {
+        let m = &profile.manifest;
+        let Some(own) = m.languages.first() else {
+            continue; // reported by `validate`
+        };
+        for parent in m.extends.iter().filter_map(|p| profiles.get(p)) {
+            if parent.manifest.languages.first() != Some(own) {
+                problems.push(format!(
+                    "{dir}: its own language {own} differs from that of {}",
+                    parent.manifest.id
+                ));
+            }
+        }
+        let further = &m.languages[1..];
+        let mut translated = std::collections::BTreeSet::new();
+        let root = profile.path.parent().unwrap_or(Path::new("."));
+        for file in json_files(root) {
+            let name = file
+                .strip_prefix(root)
+                .unwrap_or(&file)
+                .display()
+                .to_string();
+            let resource: serde_json::Value = match std::fs::read_to_string(&file)
+                .map_err(|e| e.to_string())
+                .and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
+            {
+                Ok(v) => v,
+                Err(e) => {
+                    problems.push(format!("{dir}/{name}: {e}"));
+                    continue;
+                }
+            };
+            if resource.get("resourceType").is_none() {
+                continue;
+            }
+            if resource["language"].as_str() != Some(own.as_str()) {
+                problems.push(format!(
+                    "{dir}/{name}: `language` must be {own}, the profile's own language"
+                ));
+            }
+            let mut texts = Vec::new();
+            collect_texts(&resource, String::new(), &mut texts);
+            let mut missing: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+            for (path, langs) in texts {
+                match langs {
+                    Err(e) => problems.push(format!("{dir}/{name}: {path}: {e}")),
+                    Ok(langs) => {
+                        for lang in &langs {
+                            if !further.contains(lang) {
+                                problems.push(format!(
+                                    "{dir}/{name}: {path}: translated into {lang}, which `languages` does not name"
+                                ));
+                            }
+                        }
+                        for lang in further {
+                            if !langs.contains(lang) {
+                                missing.entry(lang).or_default().push(path.clone());
+                            }
+                        }
+                        translated.extend(langs);
+                    }
+                }
+            }
+            for (lang, paths) in missing {
+                let shown: Vec<&str> = paths.iter().take(3).map(String::as_str).collect();
+                let count = match paths.len() {
+                    1 => "1 text".to_owned(),
+                    n => format!("{n} texts"),
+                };
+                problems.push(format!(
+                    "{dir}/{name}: {count} not translated into {lang}, e.g. {}",
+                    shown.join(", ")
+                ));
+            }
+        }
+        for lang in further {
+            let inherited = m
+                .extends
+                .iter()
+                .filter_map(|p| profiles.get(p))
+                .any(|p| p.manifest.languages.contains(lang));
+            if !translated.contains(lang) && !inherited {
+                problems.push(format!(
+                    "{dir}: names {lang} in `languages`, but nothing in it is translated into {lang}"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// Every `*.json` file below `dir`, sorted.
+fn json_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return files;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files.extend(json_files(&path));
+        } else if path.extension().is_some_and(|e| e == "json") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    files
+}
+
+/// Each text below `value` (see [`TEXTS`]) with its path and the languages it is
+/// translated into, or why its translations cannot be read.
+fn collect_texts(
+    value: &serde_json::Value,
+    path: String,
+    out: &mut Vec<(String, Result<Vec<String>, String>)>,
+) {
+    match value {
+        serde_json::Value::Object(map) => {
+            // Paths start at the nearest item's `linkId`, the name form authors know.
+            let path = map
+                .get("linkId")
+                .and_then(serde_json::Value::as_str)
+                .map_or(path, str::to_owned);
+            for key in TEXTS {
+                if map.get(key).is_some_and(serde_json::Value::is_string) {
+                    let langs = map
+                        .get(&format!("_{key}"))
+                        .map_or(Ok(Vec::new()), translations);
+                    out.push((format!("{path}/{key}"), langs));
+                }
+            }
+            for (key, child) in map {
+                if !key.starts_with('_') {
+                    collect_texts(child, format!("{path}/{key}"), out);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for (i, child) in items.iter().enumerate() {
+                collect_texts(child, format!("{path}/{i}"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The languages of the translations on a text's element (`_text`, …).
+fn translations(element: &serde_json::Value) -> Result<Vec<String>, String> {
+    let mut langs = Vec::new();
+    for ext in element["extension"].as_array().into_iter().flatten() {
+        if ext["url"] != TRANSLATION {
+            continue;
+        }
+        let part = |name: &str| {
+            ext["extension"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|p| p["url"] == name)
+        };
+        let lang = part("lang").and_then(|p| p["valueCode"].as_str());
+        let content = part("content").and_then(|p| p["valueString"].as_str());
+        match (lang, content) {
+            (Some(lang), Some(c)) if !c.trim().is_empty() => langs.push(lang.to_owned()),
+            _ => return Err("a translation needs `lang` and a non-empty `content`".to_owned()),
+        }
+    }
+    Ok(langs)
 }
 
 /// Days after which a source checked by hand is due again.
@@ -413,5 +600,105 @@ mod tests {
         let profiles = load(&root).expect("profiles load");
         assert!(!profiles.is_empty());
         assert_eq!(validate(&profiles), Vec::<String>::new());
+        assert_eq!(validate_languages(&profiles), Vec::<String>::new());
+    }
+
+    /// A profile `id` in a temporary directory, with `profile.toml` and a forms file.
+    fn profile(root: &Path, id: &str, extends: &str, languages: &str, forms: Option<&str>) {
+        let dir = root.join(id);
+        std::fs::create_dir_all(dir.join("med")).expect("dir");
+        std::fs::write(
+            dir.join("profile.toml"),
+            format!(
+                "id = \"{id}\"\nname = \"{id}\"\nversion = \"1\"\nformat = 1\nextends = [{extends}]\nlanguages = [{languages}]\n"
+            ),
+        )
+        .expect("manifest");
+        if let Some(forms) = forms {
+            std::fs::write(dir.join("med/forms.json"), forms).expect("forms");
+        }
+    }
+
+    fn forms(language: &str, text_translations: &str) -> String {
+        format!(
+            r#"{{ "resourceType": "Questionnaire", "language": "{language}", "item": [
+              {{ "linkId": "vitals", "text": "Vitalwerte", "_text": {{ "extension": [{text_translations}] }},
+                 "type": "group" }} ] }}"#
+        )
+    }
+
+    fn translation(lang: &str, content: &str) -> String {
+        format!(
+            r#"{{ "url": "http://hl7.org/fhir/StructureDefinition/translation", "extension": [
+              {{ "url": "lang", "valueCode": "{lang}" }}, {{ "url": "content", "valueString": "{content}" }} ] }}"#
+        )
+    }
+
+    // [utest->dsn~record-form-translations~2]
+    #[test]
+    fn the_languages_named_match_the_translations() {
+        let root =
+            std::env::temp_dir().join(format!("ordo-profiles-languages-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let en = translation("en", "Vital signs");
+        profile(&root, "xx", "", r#""de", "en""#, Some(&forms("de", &en)));
+        profile(&root, "xx-a", r#""xx""#, r#""de", "en""#, None);
+        let check = || validate_languages(&load(&root).expect("load"));
+        assert_eq!(
+            check(),
+            Vec::<String>::new(),
+            "complete, and inherited by xx-a"
+        );
+
+        // A language named but not translated; one translated but not named.
+        profile(
+            &root,
+            "xx",
+            "",
+            r#""de", "en", "fr""#,
+            Some(&forms("de", &translation("es", "Signos vitales"))),
+        );
+        let problems = check().join("\n");
+        assert!(
+            problems.contains("translated into es, which `languages` does not name"),
+            "{problems}"
+        );
+        assert!(
+            problems.contains("1 text not translated into en, e.g. vitals/text"),
+            "{problems}"
+        );
+        assert!(
+            problems.contains("1 text not translated into fr"),
+            "{problems}"
+        );
+        assert!(
+            problems.contains("names fr in `languages`, but nothing in it is translated into fr"),
+            "{problems}"
+        );
+
+        // The resource in another language than the profile's own; a child with another
+        // own language; a translation without its content.
+        profile(&root, "xx", "", r#""de""#, Some(&forms("en", "")));
+        profile(&root, "xx-a", r#""xx""#, r#""fr""#, None);
+        let problems = check().join("\n");
+        assert!(problems.contains("`language` must be de"), "{problems}");
+        assert!(
+            problems.contains("xx-a: its own language fr differs from that of xx"),
+            "{problems}"
+        );
+        profile(&root, "xx-a", r#""xx""#, r#""de""#, None);
+        profile(
+            &root,
+            "xx",
+            "",
+            r#""de", "en""#,
+            Some(&forms("de", &translation("en", " "))),
+        );
+        assert!(
+            check()
+                .join("\n")
+                .contains("a translation needs `lang` and a non-empty `content`")
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

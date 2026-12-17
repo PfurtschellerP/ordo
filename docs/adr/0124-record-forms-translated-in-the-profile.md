@@ -41,6 +41,9 @@ to, and a form author edits one file.
   every language, so a record reads alike on every device.
 * The handover document stays in the profile's language: it goes to a hospital of the
   profile's region ([ADR-0089](0089-handover-document-from-typst-templates.md)).
+* A profile's manifest names its languages, its own first (`languages`). The profile tool
+  checks them against the translations: every text in each further language, none in a
+  language not named.
 * The DE profile gets English first. French and Spanish follow when asked for; until then
   those interfaces show the German forms.
 * The other profile catalogues in TOML (order settings, hospitals, transport priorities,

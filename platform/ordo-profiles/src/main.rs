@@ -7,7 +7,8 @@
 //! ordo-profiles accept   [--root profiles] (--all | ID…)
 //! ```
 //!
-//! `check` validates the manifests and that the register is current (offline, in CI).
+//! `check` validates the manifests, the languages they name against the translations of
+//! their FHIR resources, and that the register is current (offline, in CI).
 //! `register` regenerates the register table. `watch` fetches every source and reports
 //! changed or unreachable ones (exit code 2), for the weekly job. `accept` records, after a
 //! maintainer reviewed the changes, today's date and the current fingerprint.
@@ -18,7 +19,7 @@ use std::time::Duration;
 
 use ordo_profiles::{
     MANUAL_DAYS, Profile, Watch, fingerprint, load, manual_due, register_table, splice_register,
-    today, validate,
+    today, validate, validate_languages,
 };
 
 struct Args {
@@ -79,7 +80,8 @@ fn main() -> ExitCode {
 
 fn check(a: &Args) -> Result<ExitCode, String> {
     let profiles = load(&a.root)?;
-    let problems = validate(&profiles);
+    let mut problems = validate(&profiles);
+    problems.extend(validate_languages(&profiles));
     for p in &problems {
         eprintln!("{p}");
     }
