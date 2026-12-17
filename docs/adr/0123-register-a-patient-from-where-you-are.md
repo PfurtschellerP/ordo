@@ -26,8 +26,8 @@ The product owner found this too many on 2026-12-01 and chose from a concept on
 
 Chosen: the first of each, as the product owner decided.
 
-* "+ Patient" stands at the head of *Patienten* (above the place plan, UHS-14) and beside
-  *Alle Patienten* above an open record. It opens the registration in the edit dialog
+* "+ Patient" stands at the head of *Patienten* (above the place plan, UHS-14) and, until
+  2026-12-17, beside *Alle Patienten* above an open record. It opens the registration in the edit dialog
   ([ADR-0102](0102-building-blocks-screen-space-and-calm-pages.md)), with the number field
   focused. The tab *Registrieren* is gone; the command palette's *Patient registrieren*
   opens the dialog.
@@ -44,6 +44,10 @@ Chosen: the first of each, as the product owner decided.
   for many patients in a row.
 * Unchanged: no category is preselected, and a card registered before opens its record
   instead (PAT-12).
+* Changed on 2026-12-17 after the product owner's test: "+ Patient" stands at the head of
+  *Patienten* only, not above an open record; one place to start is clearer. Next to
+  *ändern*, *ohne Platz* lets a patient wait without a place in one tap, for when there
+  are more patients than places.
 
 ### Consequences
 
@@ -51,7 +55,9 @@ Chosen: the first of each, as the product owner decided.
   none to get back to the form.
 * Good, because the place plan, where staff look anyway, is where they register.
 * Bad, because a choice of UHS or place other than the one proposed is one tap further
-  away (*ändern*).
+  away (*ändern*); letting a patient wait without a place is one tap (*ohne Platz*).
+* Bad, since 2026-12-17: from an open record, the next registration starts with the way
+  back to the list (*Alle Patienten*).
 * Open: whether *Personalien* or the first assessment should come first after
   registering; to revisit with feedback from UHS staff.
 

@@ -242,7 +242,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(dora.locator("#info-app"), "the app's version").toContainText("Protokolle: Abgleich");
     // The version the workspace builds, from Cargo.toml.
     const version = /^version = "(.+)"$/m.exec(fs.readFileSync(path.join(__dirname, "..", "..", "Cargo.toml"), "utf8"))![1];
-    await expect(dora.locator("#info-server"), "the server's, asked from it").toContainText(new RegExp(`${version.replace(/\./g, "\\.")}, (Build|lokaler Build)`));
+    await expect(dora.locator("#info-server"), "the server's, asked from it").toContainText(new RegExp(`${version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, (Build|lokaler Build)`));
     await expect(dora.locator(".notices__source"), "with the source code of this build").toHaveAttribute("href", /^https:\/\/github\.com\/PfurtschellerP\/ordo/);
     await audit(dora, "Info");
     await openWorkspace(dora, "Zugriff");
@@ -435,7 +435,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(anna.locator("#working-aid-station option:checked"), "UHS-9: the UHS whose staff list names her").toHaveText("UHS Eingang");
     await anna.locator("#working-aid-station").selectOption({ label: "Alle UHS" });
     await expect(anna.locator("#aid_station option"), "UHS-10: she registers only where she is on the staff list").toHaveText(["UHS wählen", "UHS Eingang"]);
-    // [itest->dsn~place-plan~4]
+    // [itest->dsn~place-plan~5]
     // ADR-0123: "+ Patient" at the list's head opens the registration, the number first.
     await anna.locator("#register-open").click();
     await expect(anna.locator("#tag"), "the number first").toBeFocused();
@@ -454,6 +454,16 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.locator("#tag").fill("DE-0044");
     await anna.locator("input[name=category]").nth(1).check();
     await expect(anna.locator("#register-at")).toContainText("Bei UHS Eingang · Platz 1");
+    // More patients than places: one tap and the patient waits; another category proposes
+    // nothing while waiting, "Platz vorschlagen" brings the place back.
+    await anna.locator("#register-no-place").click();
+    await expect(anna.locator("#register-at"), "waits without a place").toContainText("Bei UHS Eingang · ohne Platz");
+    await anna.locator("input[name=category]").nth(0).check();
+    await expect(anna.locator("#register-at"), "still waiting").toContainText("ohne Platz");
+    await anna.locator("input[name=category]").nth(1).check();
+    await anna.locator("#register-propose-place").click();
+    await expect(anna.locator("#register-at"), "the proposal back").toContainText("Bei UHS Eingang · Platz 1");
+    await expect(anna.locator("#register-no-place")).toBeVisible();
     await audit(anna, "Registration dialog");
     await shot(anna, "register-dialog");
     // The main way to finish opens the record on its first form, ready to type.
@@ -463,7 +473,7 @@ test("ORDO in the browser", async ({ browser }) => {
     await expect(anna.locator("#f-identity-family_name"), "Personalien first, the cursor in it").toBeFocused();
     await expect(anna.locator("#f-identity-family_name"), "and on screen").toBeInViewport();
     await anna.locator("[aria-labelledby=section-identity] .editor").getByRole("button", { name: "Abbrechen" }).click();
-    await expect(anna.locator("#register-open-record"), "+ Patient above the record, for the next one").toBeVisible();
+    await expect(anna.locator("#register-open-record"), "registering starts at the list's head only").toHaveCount(0);
     // [itest->dsn~page-tabs~7]
     // The list and staff requests are tabs; registering is a dialog (ADR-0123).
     await expect.poll(() => anna.locator(".master .parts").getByRole("tab").allInnerTexts(), { message: "separate tasks, the list first; short labels in the narrow list column" }).toEqual(["Patienten", "Personal"]);
@@ -520,7 +530,7 @@ test("ORDO in the browser", async ({ browser }) => {
     // [itest->dsn~treatment-places~3]
     await anna.locator("#place").selectOption({ label: "Platz 2" });
     await expect(anna.locator(".patient-card[data-tag='DE-0044'] .patient-card__meta"), "the list shows the treatment place").toContainText("Platz 2");
-    // [itest->dsn~place-plan~4]
+    // [itest->dsn~place-plan~5]
     // UHS-14: working at one UHS, *Patienten* shows who lies where, one list with the plan.
     await expect(anna.locator("#place optgroup"), "the place by triage category first (here: none)").toHaveAttribute("label", "ohne Kategorie");
     await anna.locator("#working-aid-station").selectOption({ label: "UHS Eingang" });
@@ -1286,11 +1296,9 @@ test("ORDO in the browser", async ({ browser }) => {
     await anna.evaluate(() => delete document.documentElement.dataset.hand);
     const backLink = (await anna.getByRole("link", { name: /Alle Patienten/ }).boundingBox())!;
     expect(backLink.x, "a 16px gutter").toBeGreaterThanOrEqual(16);
-    // [itest->dsn~place-plan~4]
-    // ADR-0123: "+ Patient" beside it, for the next one; the dialog fills the phone, its
+    // [itest->dsn~place-plan~5]
+    // ADR-0123: the next patient from the list's head; the dialog fills the phone, its
     // buttons within the screen.
-    const next = (await anna.locator("#register-open-record").boundingBox())!;
-    expect(Math.abs(next.y + next.height / 2 - (backLink.y + backLink.height / 2)), "in one row with Alle Patienten").toBeLessThan(8);
     await openRegister(anna);
     for (const name of ["Registrieren und Akte öffnen", "Registrieren, nächster Patient"]) {
       const box = (await anna.getByRole("button", { name }).boundingBox())!;
@@ -1299,6 +1307,8 @@ test("ORDO in the browser", async ({ browser }) => {
     expect(await anna.evaluate(() => document.documentElement.scrollWidth), "no sideways scrolling").toBeLessThanOrEqual(390);
     await shot(anna, "register-phone", false);
     await closeRegister(anna);
+    // Registering took her back to the list; the record again.
+    await openRecord(anna, "DE-0044", "Übersicht");
     await audit(anna, "Record on a phone");
     await shot(anna, "record-phone", false);
     await shot(anna, "record-phone-full");

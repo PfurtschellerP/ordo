@@ -28,6 +28,11 @@ register-at = Bei { $holder }
 register-at-place = Bei { $holder } · { $place }
 register-change = ändern
 register-change-label = Wo der Patient hinkommt ändern
+# Without a place: the patient waits, more patients than places (ADR-0123).
+register-at-waiting = Bei { $holder } · ohne Platz
+register-no-place = ohne Platz
+register-no-place-label = Ohne Platz registrieren: der Patient wartet, bis ein Platz frei ist
+register-propose-place = Platz vorschlagen
 board-empty = Noch keine Patienten registriert.
 col-retriage = Nachsichtung
 not-sent = noch nicht gesendet

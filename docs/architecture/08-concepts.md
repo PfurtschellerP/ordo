@@ -1354,7 +1354,7 @@ Needs: impl, utest, itest
 Tags: should, m57
 
 #### Place plan
-`dsn~place-plan~4`
+`dsn~place-plan~5`
 
 The view *Patienten* of the Med workspace is one list (feedback of 2026-11-19). When one UHS
 with places is chosen as the working UHS, its patients stand on their places: one zone per
@@ -1371,8 +1371,9 @@ The plan is where patients get their places (feedback of 2026-11-19); the record
 choice of place for moves. Registering starts there too
 ([ADR-0123](../adr/0123-register-a-patient-from-where-you-are.md)):
 
-* "+ Patient" at the head of *Patienten* and beside *Alle Patienten* above an open record
-  opens the registration in the edit dialog, the number field focused.
+* "+ Patient" at the head of *Patienten* opens the registration in the edit dialog, the
+  number field focused. It is the only button for it; an open record has none (product
+  owner, 2026-12-17).
 * For those who write the UHS (ADR-0082), a free tile is a button *Platz … belegen*. It
   lists *Neuer Patient* first, then the patients without a place; choosing one of them
   sends `patients.placeAssigned`. With nobody waiting it opens the registration at once.
@@ -1384,6 +1385,10 @@ choice of place for moves. Registering starts there too
   with the free places. Choosing a triage category proposes the first free place kept for
   it (or for no category); the person can change it or choose *Kein Platz*. This is an
   organisational proposal from the documented category, not a triage decision.
+* With more patients than places, a patient waits: *ohne Platz* beside *ändern* takes the
+  proposed place away ("Bei UHS Eingang · ohne Platz") and stays for the next patients
+  until the dialog closes; *Platz vorschlagen* brings the proposal back. The patient then
+  stands under *Ohne Platz* in the plan.
 * *Registrieren und Akte öffnen* comes first and opens the record with the profile's first
   form ready for input; *Registrieren, nächster Patient* keeps the dialog open and empty.
 * A patient's card shows the place first, also in the list of all UHS.

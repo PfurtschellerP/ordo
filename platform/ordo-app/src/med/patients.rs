@@ -220,8 +220,8 @@ pub fn PatientsView(
         core::incident_people(core)
     });
     provide_context(IncidentPeople(people.into(), core));
-    // [impl->dsn~place-plan~4]
-    // One registration dialog for the list's head, the place plan and the record (ADR-0123).
+    // [impl->dsn~place-plan~5]
+    // One registration dialog for the list's head and the place plan (ADR-0123).
     let registering = Registering::new();
     provide_context(registering);
     // [impl->dsn~reports~5]
@@ -538,10 +538,9 @@ const REGISTER_OPEN: &str = "register-open";
 /// Where the device keeps the holder it registered a patient with last (ADR-0123).
 const LAST_HOLDER_KEY: &str = "ordo.register-holder";
 
-// [impl->dsn~place-plan~4]
+// [impl->dsn~place-plan~5]
 /// Registering a patient (ADR-0123): one dialog for the page, opened by "+ Patient" at the
-/// list's head and above an open record, and by a free place of the plan, which sets the
-/// place and its category.
+/// list's head and by a free place of the plan, which sets the place and its category.
 #[derive(Clone, Copy)]
 pub(crate) struct Registering {
     open: RwSignal<bool>,
@@ -573,7 +572,7 @@ impl Registering {
     }
 }
 
-// [impl->dsn~place-plan~4]
+// [impl->dsn~place-plan~5]
 /// "+ Patient": opens the registration dialog (ADR-0102, ADR-0123).
 #[component]
 fn RegisterButton(id: &'static str) -> impl IntoView {
@@ -622,7 +621,7 @@ fn open_new_record(nav: Nav, tag: &str) {
     }
 }
 
-// [impl->dsn~place-plan~4]
+// [impl->dsn~place-plan~5]
 /// The registration (PAT-1, ADR-0123): the card's number and the triage category to answer;
 /// where the patient goes and their place stand filled in as one line with "ändern".
 #[component]
@@ -644,6 +643,9 @@ fn RegisterForm(
     let changing = RwSignal::new(false);
     // The free place the dialog was opened from: kept while it stays free.
     let pinned = RwSignal::new(None::<String>);
+    // "ohne Platz": the patient waits without a place, no place is proposed; kept for the
+    // next patients until the dialog closes (more patients than places).
+    let waiting = RwSignal::new(false);
     // Which button sent the form: the record opens next, or the next patient.
     let then_open = StoredValue::new(true);
     // [impl->dsn~patient-holder~1]
@@ -712,6 +714,7 @@ fn RegisterForm(
             error.set(None);
             last.set(None);
             changing.set(false);
+            waiting.set(false);
             category.set(from.as_ref().and_then(|p| p.category));
             if from.is_some()
                 && let Some(w) = working.map(|w| w.0.get_untracked()).filter(|w| offers(w))
@@ -724,7 +727,7 @@ fn RegisterForm(
     if registering.open.get_untracked() {
         focus_after_render("tag");
     }
-    // [impl->dsn~place-plan~4]
+    // [impl->dsn~place-plan~5]
     // The free places of the chosen UHS; a category proposes the first one kept for it,
     // unless the dialog was opened from a place that is still free.
     let place = RwSignal::new(String::new());
@@ -733,16 +736,29 @@ fn RegisterForm(
         let holder = holder_of_key(&aid_station.get());
         register.with(|r| free_places(core, r, holder.as_ref()))
     });
-    Effect::new(move || {
+    let proposed = move || {
         let kept = pinned
             .get()
             .filter(|id| free_places.with(|f| f.iter().any(|p| &p.id == id)));
-        let proposed = kept.or_else(|| {
+        kept.or_else(|| {
             category
                 .get()
                 .and_then(|c| free_places.with(|free| propose_place(free, c)))
-        });
-        place.set(proposed.unwrap_or_default());
+        })
+        .unwrap_or_default()
+    };
+    // Not while waiting; the buttons "ohne Platz" and "Platz vorschlagen" set the place.
+    Effect::new(move || {
+        let place_now = proposed();
+        if !waiting.get_untracked() {
+            place.set(place_now);
+        }
+    });
+    // A place chosen by hand ends the waiting.
+    Effect::new(move || {
+        if !place.get().is_empty() {
+            waiting.set(false);
+        }
     });
     // The line "Bei UHS Eingang · Platz 3": shown once a holder is chosen, until "ändern".
     let holder_name = Memo::new(move |_| {
@@ -894,10 +910,29 @@ fn RegisterForm(
                             let holder = holder_name.get().unwrap_or_default();
                             match place_label.get() {
                                 Some(place) => text::register_at_place(holder, place),
+                                None if waiting.get() => text::register_at_waiting(holder),
                                 None => text::register_at(holder),
                             }
                         }}</span>
                         " "
+                        // More patients than places: one tap and the patient waits.
+                        <button type="button" id="register-no-place" class="button button--small button--quiet"
+                            aria-label=text::register_no_place_label()
+                            hidden=move || place_label.with(Option::is_none)
+                            on:click=move |_| {
+                                waiting.set(true);
+                                place.set(String::new());
+                            }>
+                            {text::register_no_place()}
+                        </button>
+                        <button type="button" id="register-propose-place" class="button button--small button--quiet"
+                            hidden=move || !waiting.get() || free_places.with(Vec::is_empty)
+                            on:click=move |_| {
+                                waiting.set(false);
+                                place.set(proposed());
+                            }>
+                            {text::register_propose_place()}
+                        </button>
                         <button type="button" id="register-change" class="button button--small button--quiet"
                             aria-label=text::register_change_label()
                             on:click=move |_| {
@@ -944,7 +979,7 @@ fn RegisterForm(
     }
 }
 
-// [impl->dsn~place-plan~4]
+// [impl->dsn~place-plan~5]
 /// The free treatment places of `holder`, if it is a UHS: its places no present patient
 /// holds.
 pub(crate) fn free_places(
@@ -993,7 +1028,7 @@ pub(crate) fn assign_chosen_place(
     }
 }
 
-// [impl->dsn~place-plan~4]
+// [impl->dsn~place-plan~5]
 /// A choice among free treatment places, by the category they are kept for, with "Kein
 /// Platz"; hidden while there are none.
 #[component]
@@ -1168,7 +1203,7 @@ fn PatientLink(card: Card, nav: Nav, selected: Signal<Option<String>>) -> impl I
 }
 
 // [impl->dsn~uhs-discharge~1]
-// [impl->dsn~place-plan~4]
+// [impl->dsn~place-plan~5]
 /// *Patienten* (UHS-2, UHS-14): for one UHS with places, its patients on their places, by
 /// the triage category the places are kept for, the free places with "Belegen", and the
 /// patients without a place below, so nobody is lost; otherwise the patients in their units.
@@ -1321,7 +1356,7 @@ fn PatientList(
     };
     view! {
         <section aria-labelledby="board-title" class="card">
-            // [impl->dsn~place-plan~4]
+            // [impl->dsn~place-plan~5]
             // "+ Patient" at the head of the list and its place plan (ADR-0123).
             <div class="section-head">
                 <h2 id="board-title" class="section-head__title">{text::patients_title()}</h2>
@@ -1413,7 +1448,7 @@ fn PlacesBoard(
                                                 move || filling.with(|f| f.as_deref() == Some(id.as_str()))
                                             };
                                             let list_id = format!("fill-{id}");
-                                            // [impl->dsn~place-plan~4]
+                                            // [impl->dsn~place-plan~5]
                                             // Nobody waits: "Belegen" registers a new patient
                                             // there at once (ADR-0123).
                                             let fill_new = registering.filter(|_| writable && choices.is_empty()).map(|registering| {
@@ -1601,11 +1636,8 @@ fn PatientRecord(
     // sheet, which carries the patient's head; two faint sheets behind it.
     view! {
         <article class="record record--file" aria-labelledby="record-title">
-            // [impl->dsn~place-plan~4]
-            // The next patient from the open record (ADR-0123).
             <div class="record__bar">
                 {back_link}
-                <RegisterButton id="register-open-record" />
             </div>
             <TabList id="record" label=text::record_tabs() tabs=crate::med::record::tabs() chosen file=true />
             <div class="record__sheet">

@@ -177,11 +177,12 @@ export async function patientsPart(page: Page, part: "list" | "staff"): Promise<
   if (await tab.isVisible()) await tab.click();
 }
 
-/** Opens the registration dialog (ADR-0123), unless it is open: "+ Patient" at the list's head, else above the record. */
+/** Opens the registration dialog (ADR-0123), unless it is open: "+ Patient" at the list's head, back to the list first where a record covers it. */
 export async function openRegister(page: Page): Promise<void> {
   if (await page.locator("#register-dialog").isVisible()) return;
   const head = page.locator("#register-open");
-  await ((await head.isVisible()) ? head : page.locator("#register-open-record")).click();
+  if (!(await head.isVisible())) await page.getByRole("link", { name: /Alle Patienten/ }).click();
+  await head.click();
   await expect(page.locator("#tag"), "the number first").toBeFocused();
 }
 
